@@ -3,11 +3,13 @@ import {
   reviewTypeLabels,
   type ReviewType,
 } from '../lib/review-types';
-import { bindRovingTabs } from '../lib/ui-client';
+import { bindRovingTabs, shufflePinnedElements } from '../lib/ui-client';
 const root = document.querySelector<HTMLElement>('[data-record-list]');
 if (root) {
   const PAGE_SIZE = 20;
   const filters = root.dataset.filters === 'true';
+  const listContainer = root.querySelector<HTMLElement>('.article-list');
+  if (listContainer) shufflePinnedElements(listContainer, '[data-article]');
   const rows = [...root.querySelectorAll<HTMLElement>('[data-article]')];
   const chips = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-tag-kind]'),

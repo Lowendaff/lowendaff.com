@@ -67,3 +67,25 @@ export function comparePostOrder(
   if (updDiff !== 0) return updDiff;
   return (a.id ?? '').localeCompare(b.id ?? '');
 }
+
+/**
+ * Fisher–Yates shuffle of pinned items (`pinned === true`) while keeping all
+ * pinned items ahead of unpinned items and preserving the relative order of
+ * unpinned items.
+ */
+export function shufflePinnedItems<T extends { pinned?: boolean }>(
+  items: readonly T[],
+  random: () => number = Math.random,
+): T[] {
+  const pinned: T[] = [];
+  const rest: T[] = [];
+  for (const item of items) {
+    if (item.pinned) pinned.push(item);
+    else rest.push(item);
+  }
+  for (let i = pinned.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pinned[i], pinned[j]] = [pinned[j], pinned[i]];
+  }
+  return [...pinned, ...rest];
+}

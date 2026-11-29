@@ -11,6 +11,7 @@ import { buildShareLinks } from '../src/lib/share.ts';
 import {
   comparePostOrder,
   parseReviewTimestampMs,
+  shufflePinnedItems,
 } from '../src/lib/post-sort.ts';
 
 test('Article graph links real authorship, dates, publisher, canonical page and breadcrumbs', () => {
@@ -245,5 +246,44 @@ test('Post ordering honors pinned posts first and strictly sorts timestamps with
       'viafacil-ar-vps',
       'gomami-hkg-turin-vps',
     ],
+  );
+});
+
+test('shufflePinnedItems randomizes pinned posts while preserving unpinned chronological order', () => {
+  const sorted = [
+    { id: 'mejiro-hk-arm', pinned: true },
+    { id: 'gomami-hkg-turin-vps', pinned: true },
+    { id: 'linkdata-iq-erbil-vps', pinned: false },
+    { id: 'metrovps-bd-dhaka-vps', pinned: false },
+  ];
+
+  // Deterministic RNG 0.0 -> swaps index 1 with index 0
+  assert.deepEqual(
+    shufflePinnedItems(sorted, () => 0).map((x) => x.id),
+    [
+      'gomami-hkg-turin-vps',
+      'mejiro-hk-arm',
+      'linkdata-iq-erbil-vps',
+      'metrovps-bd-dhaka-vps',
+    ],
+  );
+  // Deterministic RNG 0.99 -> keeps index 1 at index 1
+  assert.deepEqual(
+    shufflePinnedItems(sorted, () => 0.99).map((x) => x.id),
+    [
+      'mejiro-hk-arm',
+      'gomami-hkg-turin-vps',
+      'linkdata-iq-erbil-vps',
+      'metrovps-bd-dhaka-vps',
+    ],
+  );
+
+  // Single pinned or zero pinned items remain stable
+  assert.deepEqual(
+    shufflePinnedItems([
+      { id: 'only-pin', pinned: true },
+      { id: 'unpin-1', pinned: false },
+    ]).map((x) => x.id),
+    ['only-pin', 'unpin-1'],
   );
 });

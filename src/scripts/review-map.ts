@@ -5,12 +5,15 @@ import {
   type ReviewPlace,
 } from '../lib/review-map-client.ts';
 import { isReviewType } from '../lib/review-types.ts';
-import { bindRovingTabs } from '../lib/ui-client.ts';
+import { bindRovingTabs, shufflePinnedElements } from '../lib/ui-client.ts';
 import type { createReviewGlobe } from './review-globe';
 
 export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
   const root = document.querySelector<HTMLElement>('[data-review-map]');
   if (!root) return;
+  root
+    .querySelectorAll<HTMLElement>('.atlas-articles')
+    .forEach((list) => shufflePinnedElements(list, '[data-map-article]'));
   const { places } = JSON.parse(
     root.querySelector('[data-map-data]')!.textContent!,
   ) as { places: ReviewPlace[] };

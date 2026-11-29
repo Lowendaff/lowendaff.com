@@ -1,3 +1,5 @@
+import { shufflePinnedItems } from './post-sort.ts';
+
 /** Safely decode a URL hash fragment without throwing URIError on malformed percent sequences. */
 export function safeDecodeHash(raw = window.location.hash): string {
   const trimmed = raw.startsWith('#') ? raw.slice(1) : raw;
@@ -94,4 +96,34 @@ export function shuffleChildren(container: HTMLElement) {
     [items[i], items[j]] = [items[j], items[i]];
   }
   container.append(...items);
+}
+
+/**
+ * Randomly reorder `data-pinned="true"` items inside `container` while keeping
+ * them ahead of unpinned items and preserving leading/trailing non-item nodes
+ * (such as feed carousels or empty-state blocks).
+ */
+export function shufflePinnedElements(
+  container: HTMLElement,
+  selector: string,
+  random: () => number = Math.random,
+) {
+  const items = Array.from(container.querySelectorAll<HTMLElement>(selector));
+  if (items.length <= 1) return;
+  let pinnedCount = 0;
+  let firstUnpinned: HTMLElement | null = null;
+  for (const el of items) {
+    if (el.dataset.pinned === 'true') pinnedCount++;
+    else if (!firstUnpinned) firstUnpinned = el;
+  }
+  if (pinnedCount <= 1) return;
+  const ordered = shufflePinnedItems(
+    items.map((el) => ({ el, pinned: el.dataset.pinned === 'true' })),
+    random,
+  );
+  const anchor: ChildNode | null =
+    firstUnpinned ?? items[items.length - 1].nextSibling;
+  for (let i = 0; i < pinnedCount; i++) {
+    container.insertBefore(ordered[i].el, anchor);
+  }
 }
