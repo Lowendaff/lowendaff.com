@@ -588,6 +588,43 @@
   gap: 3px;
   flex-shrink: 0;
 }
+.unlock-status-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-family:
+    'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Noto Sans SC Variable',
+    sans-serif;
+  color: var(--text-secondary);
+}
+.unlock-status-cell.is-unlocked {
+  color: var(--text);
+  font-weight: 500;
+}
+.unlock-status-cell.is-unlocked > svg {
+  color: var(--success);
+}
+.unlock-status-cell.is-partial {
+  color: var(--text);
+  font-weight: 500;
+}
+.unlock-status-cell.is-partial > svg {
+  color: var(--warning);
+}
+.unlock-status-cell.is-blocked.is-muted {
+  color: var(--muted);
+}
+.unlock-status-cell.is-blocked > svg {
+  color: var(--danger);
+}
+.unlock-status-cell.is-unknown > svg {
+  color: var(--warning);
+}
 
 .route-toolbar {
   display: flex;

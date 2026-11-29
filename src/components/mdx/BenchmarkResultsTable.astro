@@ -1,9 +1,14 @@
 ---
 import Flag from '../Flag.astro';
+import Icon from '../Icon.astro';
 import UnlockServiceIcon from './UnlockServiceIcon.astro';
 import { countryLabel } from '../../lib/records';
 import { compactRouteHops } from '../../lib/route-hops';
-import { extractUnlockFlagCodes, isUnlockTable } from '../../lib/unlock-media';
+import {
+  extractUnlockFlagCodes,
+  isUnlockTable,
+  resolveUnlockStatusBadge,
+} from '../../lib/unlock-media';
 interface Props {
   headers: string[];
   rows: string[][];
@@ -14,6 +19,7 @@ interface Props {
 const { headers, rows, links, caption, routeHops } = Astro.props;
 const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
 const unlockTable = !routeHops && isUnlockTable(headers);
+const statusColIndex = unlockTable ? headers.indexOf('状态') : -1;
 const regionColIndex = unlockTable ? headers.indexOf('区域') : -1;
 ---
 
@@ -45,6 +51,8 @@ const regionColIndex = unlockTable ? headers.indexOf('区域') : -1;
                   ? 'noopener noreferrer sponsored'
                   : 'noopener noreferrer'
                 : undefined;
+              const statusBadge =
+                i === statusColIndex ? resolveUnlockStatusBadge(cell) : null;
               const flagCodes =
                 i === regionColIndex ? extractUnlockFlagCodes(cell) : [];
               const regionTitle =
@@ -94,6 +102,17 @@ const regionColIndex = unlockTable ? headers.indexOf('区域') : -1;
                     >
                       {cell}
                     </a>
+                  ) : statusBadge ? (
+                    <span
+                      class:list={[
+                        'unlock-status-cell',
+                        `is-${statusBadge.tone}`,
+                        statusBadge.mutedText && 'is-muted',
+                      ]}
+                    >
+                      <Icon name={statusBadge.icon} size={15} />
+                      <span>{cell}</span>
+                    </span>
                   ) : flagCodes.length > 0 ? (
                     <span class="unlock-region-cell" title={regionTitle}>
                       <span class="unlock-region-flags" aria-hidden="true">

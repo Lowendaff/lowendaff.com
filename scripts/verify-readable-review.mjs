@@ -7,6 +7,7 @@ import {
   extractUnlockFlagCodes,
   isUnlockTable,
   resolveUnlockPlatformIcon,
+  resolveUnlockStatusBadge,
 } from '../src/lib/unlock-media.ts';
 
 const options = {
@@ -202,6 +203,34 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
   assert.deepEqual(extractUnlockFlagCodes('UK'), ['UK']);
   assert.deepEqual(extractUnlockFlagCodes('—'), []);
   assert.deepEqual(extractUnlockFlagCodes('待填写'), []);
+
+  assert.deepEqual(resolveUnlockStatusBadge('可用'), {
+    icon: 'check-circle-line',
+    tone: 'unlocked',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge('仅自制内容'), {
+    icon: 'check-circle-line',
+    tone: 'partial',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge('不支持'), {
+    icon: 'close-circle-line',
+    tone: 'blocked',
+    mutedText: true,
+  });
+  assert.deepEqual(resolveUnlockStatusBadge('WAF 拦截'), {
+    icon: 'close-circle-line',
+    tone: 'blocked',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge('结果未确定'), {
+    icon: 'question-line',
+    tone: 'unknown',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge('超时'), {
+    icon: 'question-line',
+    tone: 'unknown',
+  });
+  assert.equal(resolveUnlockStatusBadge('—'), null);
+  assert.equal(resolveUnlockStatusBadge('待填写'), null);
 
   for (const name of [
     'Netflix',

@@ -15,6 +15,58 @@ const FLAG_ALIASES: Record<string, string> = {
 
 const MISSING_CELLS = new Set(['', '—', '–', '-', 'N/A', 'busy', '待填写']);
 
+export type UnlockVerdictTone = 'unlocked' | 'partial' | 'blocked' | 'unknown';
+
+export interface UnlockStatusBadge {
+  icon: 'check-circle-line' | 'close-circle-line' | 'question-line';
+  tone: UnlockVerdictTone;
+  mutedText?: boolean;
+}
+
+const UNLOCKED_STATUSES = new Set(['可用', '解锁', '已解锁', '支持', 'yes']);
+
+const PARTIAL_STATUSES = new Set(['仅自制内容', 'originalsonly']);
+
+const BLOCKED_MUTED_STATUSES = new Set([
+  '不支持',
+  '不可用',
+  '未解锁',
+  'no',
+  '无地址',
+  'noaddress',
+]);
+
+const BLOCKED_ACTIVE_STATUSES = new Set([
+  'waf 拦截',
+  'blockedwaf',
+  '已封锁',
+  '封锁',
+]);
+
+export function resolveUnlockStatusBadge(
+  cell: string,
+): UnlockStatusBadge | null {
+  const trimmed = cell.trim();
+  if (MISSING_CELLS.has(trimmed)) return null;
+  const norm = trimmed.toLowerCase();
+  if (UNLOCKED_STATUSES.has(norm) || UNLOCKED_STATUSES.has(trimmed)) {
+    return { icon: 'check-circle-line', tone: 'unlocked' };
+  }
+  if (PARTIAL_STATUSES.has(norm) || PARTIAL_STATUSES.has(trimmed)) {
+    return { icon: 'check-circle-line', tone: 'partial' };
+  }
+  if (BLOCKED_MUTED_STATUSES.has(norm) || BLOCKED_MUTED_STATUSES.has(trimmed)) {
+    return { icon: 'close-circle-line', tone: 'blocked', mutedText: true };
+  }
+  if (
+    BLOCKED_ACTIVE_STATUSES.has(norm) ||
+    BLOCKED_ACTIVE_STATUSES.has(trimmed)
+  ) {
+    return { icon: 'close-circle-line', tone: 'blocked' };
+  }
+  return { icon: 'question-line', tone: 'unknown' };
+}
+
 export function isUnlockTable(headers: readonly string[]): boolean {
   return headers[0] === '服务' && headers.includes('区域');
 }
