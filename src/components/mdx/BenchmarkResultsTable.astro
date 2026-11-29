@@ -1,5 +1,9 @@
 ---
+import Flag from '../Flag.astro';
+import UnlockServiceIcon from './UnlockServiceIcon.astro';
+import { countryLabel } from '../../lib/records';
 import { compactRouteHops } from '../../lib/route-hops';
+import { extractUnlockFlagCodes, isUnlockTable } from '../../lib/unlock-media';
 interface Props {
   headers: string[];
   rows: string[][];
@@ -9,6 +13,8 @@ interface Props {
 }
 const { headers, rows, links, caption, routeHops } = Astro.props;
 const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
+const unlockTable = !routeHops && isUnlockTable(headers);
+const regionColIndex = unlockTable ? headers.indexOf('区域') : -1;
 ---
 
 <div
@@ -39,6 +45,12 @@ const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
                   ? 'noopener noreferrer sponsored'
                   : 'noopener noreferrer'
                 : undefined;
+              const flagCodes =
+                i === regionColIndex ? extractUnlockFlagCodes(cell) : [];
+              const regionTitle =
+                flagCodes.length > 0
+                  ? flagCodes.map((code) => countryLabel(code)).join(' / ')
+                  : undefined;
               return i === 0 ? (
                 <th scope="row">
                   {link ? (
@@ -48,8 +60,20 @@ const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
                       target={external ? '_blank' : undefined}
                       rel={rel}
                     >
-                      {cell}
+                      {unlockTable ? (
+                        <span class="unlock-service-cell">
+                          <UnlockServiceIcon name={cell} />
+                          <span class="unlock-service-name">{cell}</span>
+                        </span>
+                      ) : (
+                        cell
+                      )}
                     </a>
+                  ) : unlockTable ? (
+                    <span class="unlock-service-cell">
+                      <UnlockServiceIcon name={cell} />
+                      <span class="unlock-service-name">{cell}</span>
+                    </span>
                   ) : (
                     cell
                   )}
@@ -70,6 +94,15 @@ const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
                     >
                       {cell}
                     </a>
+                  ) : flagCodes.length > 0 ? (
+                    <span class="unlock-region-cell" title={regionTitle}>
+                      <span class="unlock-region-flags" aria-hidden="true">
+                        {flagCodes.map((code) => (
+                          <Flag code={code} size={13} />
+                        ))}
+                      </span>
+                      <span>{cell}</span>
+                    </span>
                   ) : (
                     cell
                   )}

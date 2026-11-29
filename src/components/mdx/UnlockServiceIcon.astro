@@ -1,0 +1,32 @@
+---
+import { resolveUnlockPlatformIcon } from '../../lib/unlock-media';
+
+interface Props {
+  name: string;
+  size?: number;
+}
+
+const { name, size = 16 } = Astro.props;
+const spec = resolveUnlockPlatformIcon(name);
+const styleParts: string[] = [];
+if (spec.lightColor) styleParts.push(`--svc-light:${spec.lightColor}`);
+if (spec.darkColor) styleParts.push(`--svc-dark:${spec.darkColor}`);
+const inlineStyle = styleParts.length > 0 ? styleParts.join(';') : undefined;
+const svgWidth = spec.wide ? Math.round(size * 1.25) : size;
+const svgHeight = spec.wide ? Math.round(size * 0.88) : size;
+---
+
+<span
+  class:list={['unlock-service-icon', spec.isFallback && 'is-fallback']}
+  style={inlineStyle}
+  aria-hidden="true"
+>
+  <svg
+    width={svgWidth}
+    height={svgHeight}
+    viewBox={spec.viewBox}
+    stroke-width={spec.strokeWidth}
+    focusable="false"
+    set:html={spec.body}
+  />
+</span>

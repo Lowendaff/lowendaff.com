@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseReadableReview } from '../src/lib/readable-review.ts';
 import { compactRouteHops } from '../src/lib/route-hops.ts';
+import {
+  collectPostUnlockFlags,
+  extractUnlockFlagCodes,
+  isUnlockTable,
+  resolveUnlockPlatformIcon,
+} from '../src/lib/unlock-media.ts';
 
 const options = {
   format: 'review-markdown',
@@ -183,4 +189,46 @@ test('prose, code, short links and lookalike URLs never become embeds', () => {
       'paragraph',
       prose,
     );
+});
+
+test('streaming unlock platform icons and multi-region flag codes resolve deterministically', () => {
+  assert.equal(
+    isUnlockTable(['服务', '状态', '区域', '解锁方式', '检测备注']),
+    true,
+  );
+  assert.equal(isUnlockTable(['跳数', '应答地址（脱敏）', 'ASN']), false);
+  assert.deepEqual(extractUnlockFlagCodes('JP'), ['JP']);
+  assert.deepEqual(extractUnlockFlagCodes('HK/MO'), ['HK', 'MO']);
+  assert.deepEqual(extractUnlockFlagCodes('UK'), ['UK']);
+  assert.deepEqual(extractUnlockFlagCodes('—'), []);
+  assert.deepEqual(extractUnlockFlagCodes('待填写'), []);
+
+  for (const name of [
+    'Netflix',
+    'YouTube Premium',
+    'Disney+',
+    'Prime Video',
+    'Apple TV+',
+    'Spotify',
+    'Bahamut Anime',
+    'Bilibili',
+    'U-NEXT',
+    'TVer',
+    'BBC iPlayer',
+    'myTV SUPER',
+    '未知流媒体服务',
+  ]) {
+    const spec = resolveUnlockPlatformIcon(name);
+    assert.match(spec.viewBox, /^0 \d+ (24 (14|16|18|24)|48 48)$/);
+    assert.ok(spec.body.includes('<path') || spec.body.includes('<rect'));
+  }
+
+  const parsed = convert(
+    '## 服务解锁测试\n\n### IPv4\n\n#### Multination\n\n| 服务 | 状态 | 区域 | 解锁方式 | 检测备注 |\n| --- | --- | --- | --- | --- |\n| Netflix | 可用 | HK/MO | 原生 | — |\n| Disney+ | 可用 | ES | 原生 | — |',
+  );
+  assert.deepEqual(collectPostUnlockFlags({ review: parsed }).sort(), [
+    'ES',
+    'HK',
+    'MO',
+  ]);
 });

@@ -2,6 +2,7 @@ import { getCollection } from 'astro:content';
 import type { APIRoute } from 'astro';
 import flagpack from '@iconify-json/flagpack/icons.json';
 import { EXOTIC_TERRITORIES } from '../../lib/exotic';
+import { collectPostUnlockFlags } from '../../lib/unlock-media';
 
 const icons = flagpack.icons as Record<string, { body: string }>;
 const aliases: Record<string, string> = {
@@ -19,7 +20,12 @@ export async function getStaticPaths() {
       needed.add(key);
     }
   };
-  for (const post of posts) register(post.data.country);
+  for (const post of posts) {
+    register(post.data.country);
+    for (const code of collectPostUnlockFlags(post.data)) {
+      register(code);
+    }
+  }
   for (const item of EXOTIC_TERRITORIES) register(item.code);
   return [...needed].sort().map((key) => ({ params: { key } }));
 }
