@@ -29,7 +29,10 @@ const EXOTIC_KEYWORDS = new Set([
 ]);
 
 export function isExoticPost(post: CollectionEntry<'posts'>): boolean {
-  const { country, categories = [], tags = [] } = post.data;
+  const { exotic, country, categories = [], tags = [] } = post.data;
+  if (typeof exotic === 'boolean') {
+    return exotic;
+  }
   for (const token of [...categories, ...tags]) {
     if (
       EXOTIC_KEYWORDS.has(token.trim().toLowerCase()) ||

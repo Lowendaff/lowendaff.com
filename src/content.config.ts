@@ -191,6 +191,7 @@ const posts = defineCollection({
       coverAlt: z.string().trim().min(1).optional(),
       draft: z.boolean().default(false),
       pinned: z.boolean().default(false),
+      exotic: z.boolean().optional(),
       country: z.string().regex(/^([A-Z]{2})?$/),
       location: z.string(),
       geo: reviewGeoSchema,
