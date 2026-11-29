@@ -154,6 +154,7 @@ coverage/
 __pycache__/
 *.py[cod]
 .DS_Store
+.impeccable/
 .openviking/
 .agents/*
 !.agents/skills/

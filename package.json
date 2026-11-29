@@ -1,6 +1,7 @@
 {
   "name": "lowendaff-ui",
   "version": "0.1.0",
+  "description": "基于 Astro 7 构建的全球 VPS 与独立服务器硬件跑分、IP 质量、流媒体解锁与回程路由静态测评站点。",
   "private": true,
   "type": "module",
   "scripts": {
