@@ -275,6 +275,14 @@ export async function createReviewGlobe(
   const stageBox =
     root.querySelector<HTMLElement>('.atlas-globe-stage') ?? viewport;
   const markerLayer = root.querySelector<HTMLElement>('[data-globe-markers]')!;
+  let leaderLayer = root.querySelector<SVGSVGElement>('[data-globe-leaders]');
+  if (!leaderLayer) {
+    leaderLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    leaderLayer.setAttribute('class', 'atlas-leaders');
+    leaderLayer.setAttribute('data-globe-leaders', '');
+    leaderLayer.setAttribute('aria-hidden', 'true');
+    stageBox.insertBefore(leaderLayer, markerLayer);
+  }
   const coordinateLabel = root.querySelector<HTMLElement>(
     '[data-globe-coordinates]',
   )!;
@@ -602,8 +610,12 @@ export async function createReviewGlobe(
     | undefined;
   let selectedId = '';
   let hoveredId = '';
+  let userZoomed = false;
+  const neighborAngleById = new Map<string, number>();
   let markers: {
     button: HTMLButtonElement;
+    pin: HTMLSpanElement;
+    leader: SVGLineElement;
     position: Vec3;
     normal: Vec3;
     place: Place;
@@ -611,6 +623,8 @@ export async function createReviewGlobe(
     labelWidth: number;
     labelHeight: number;
     prevAnchor?: GlobeLabelAnchor;
+    prevOffsetX?: number;
+    prevOffsetY?: number;
   }[] = [];
 
   const events = new AbortController();
@@ -665,6 +679,7 @@ export async function createReviewGlobe(
         const [a, b] = [...activeCanvasPointers.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y);
         if (previousPinchDist > 0 && dist > 0) {
+          userZoomed = true;
           scaleFactor *= Math.pow(previousPinchDist / dist, ZOOM_SPEED);
           requestDraw();
         }
@@ -694,6 +709,7 @@ export async function createReviewGlobe(
     (event) => {
       event.preventDefault();
       cancelGuidedMotion();
+      userZoomed = true;
       const step = Math.pow(0.95, ZOOM_SPEED);
       if (event.deltaY < 0) scaleFactor *= step;
       else if (event.deltaY > 0) scaleFactor /= step;
@@ -880,7 +896,7 @@ export async function createReviewGlobe(
       y: number;
     }[] = [];
     for (const marker of markers) {
-      const { button, position, normal } = marker;
+      const { button, pin, leader, position, normal } = marker;
       const vx =
         viewMatrix[0] * position[0] +
         viewMatrix[4] * position[1] +
@@ -912,9 +928,12 @@ export async function createReviewGlobe(
         y < 18 ||
         y > stageHeight - 18;
       if (button.hidden !== hidden) button.hidden = hidden;
-      if (!hidden) {
-        button.style.left = `${x}px`;
-        button.style.top = `${y}px`;
+      if (pin.hidden !== hidden) pin.hidden = hidden;
+      if (hidden) {
+        leader.style.display = 'none';
+      } else {
+        pin.style.left = `${x}px`;
+        pin.style.top = `${y}px`;
         visibleMarkers.push({ marker, x, y });
       }
     }
@@ -937,17 +956,31 @@ export async function createReviewGlobe(
         count: marker.place.count,
         active: selectedId === marker.place.id || hoveredId === marker.place.id,
         prevAnchor: marker.prevAnchor,
+        prevOffsetX: marker.prevOffsetX,
+        prevOffsetY: marker.prevOffsetY,
       })),
       stageWidth,
       stageHeight,
     );
 
     for (let i = 0; i < visibleMarkers.length; i++) {
-      const { marker } = visibleMarkers[i];
+      const { marker, x, y } = visibleMarkers[i];
       const placement = placements[i];
+      const isActive =
+        selectedId === marker.place.id || hoveredId === marker.place.id;
+      const activeAttr = String(isActive);
       marker.prevAnchor = placement.anchor;
+      marker.prevOffsetX = placement.offsetX;
+      marker.prevOffsetY = placement.offsetY;
+
       if (marker.button.dataset.anchor !== placement.anchor) {
         marker.button.dataset.anchor = placement.anchor;
+      }
+      if (marker.button.dataset.active !== activeAttr) {
+        marker.button.dataset.active = activeAttr;
+      }
+      if (marker.pin.dataset.active !== activeAttr) {
+        marker.pin.dataset.active = activeAttr;
       }
       const hiddenAttr = String(placement.labelHidden);
       if (marker.button.dataset.labelHidden !== hiddenAttr) {
@@ -955,6 +988,26 @@ export async function createReviewGlobe(
       }
       if (marker.label.hidden !== placement.labelHidden) {
         marker.label.hidden = placement.labelHidden;
+      }
+      if (placement.labelHidden) {
+        marker.button.style.left = `${x}px`;
+        marker.button.style.top = `${y}px`;
+        marker.leader.style.display = 'none';
+      } else {
+        marker.button.style.left = `${placement.labelX}px`;
+        marker.button.style.top = `${placement.labelY}px`;
+        if (placement.showLeader) {
+          marker.leader.style.display = '';
+          marker.leader.setAttribute('x1', placement.leaderStartX.toFixed(1));
+          marker.leader.setAttribute('y1', placement.leaderStartY.toFixed(1));
+          marker.leader.setAttribute('x2', placement.leaderEndX.toFixed(1));
+          marker.leader.setAttribute('y2', placement.leaderEndY.toFixed(1));
+          if (marker.leader.dataset.active !== activeAttr) {
+            marker.leader.dataset.active = activeAttr;
+          }
+        } else {
+          marker.leader.style.display = 'none';
+        }
       }
     }
 
@@ -992,7 +1045,9 @@ export async function createReviewGlobe(
         overAction:
           event.target instanceof Element &&
           stage.contains(event.target) &&
-          Boolean(event.target.closest('.atlas-marker, .atlas-controls')),
+          Boolean(
+            event.target.closest('.atlas-marker, .atlas-pin, .atlas-controls'),
+          ),
       };
       keyboardNavigation = false;
       requestDraw();
@@ -1085,6 +1140,10 @@ export async function createReviewGlobe(
     if (canvas.width !== nextW || canvas.height !== nextH) {
       canvas.width = nextW;
       canvas.height = nextH;
+      for (const marker of markers) {
+        marker.labelWidth = 0;
+        marker.labelHeight = 0;
+      }
     }
     cameraFov =
       (Math.atan(baseHalfTan * (height / stageHeight)) * 360) / Math.PI;
@@ -1175,6 +1234,7 @@ export async function createReviewGlobe(
   function zoom(direction: string) {
     flight = undefined;
     clearInertia();
+    userZoomed = true;
     cameraPos = vecSetLength(
       cameraPos,
       Math.max(
@@ -1193,13 +1253,14 @@ export async function createReviewGlobe(
       signal: events.signal,
     }),
   );
-  root
-    .querySelector('[data-globe-home]')
-    ?.addEventListener(
-      'click',
-      () => move(home.latitude, home.longitude, homeDistance()),
-      { signal: events.signal },
-    );
+  root.querySelector('[data-globe-home]')?.addEventListener(
+    'click',
+    () => {
+      userZoomed = false;
+      move(home.latitude, home.longitude, homeDistance());
+    },
+    { signal: events.signal },
+  );
 
   canvas.addEventListener(
     'keydown',
@@ -1210,6 +1271,7 @@ export async function createReviewGlobe(
         zoom(event.key === '-' ? 'out' : 'in');
       } else if (event.key === 'Home') {
         event.preventDefault();
+        userZoomed = false;
         move(home.latitude, home.longitude, homeDistance());
       } else if (
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)
@@ -1236,13 +1298,26 @@ export async function createReviewGlobe(
       requestDraw();
     },
     focus(place: Place) {
-      move(
-        place.latitude,
-        place.longitude,
-        stageBox.clientWidth < 500 ? 3.45 : 3.08,
-      );
+      const mobile = stageBox.clientWidth < 500;
+      const baseDist = mobile ? 3.45 : 3.08;
+      const neighborDeg = neighborAngleById.get(place.id) ?? 180;
+      const clusterDist =
+        neighborDeg < 5
+          ? mobile
+            ? 2.72
+            : 2.42
+          : neighborDeg < 10
+            ? mobile
+              ? 3.05
+              : 2.72
+            : baseDist;
+      const currentDist = vecLength(cameraPos);
+      const targetDist =
+        userZoomed && currentDist < clusterDist ? currentDist : clusterDist;
+      move(place.latitude, place.longitude, targetDist);
     },
     resetHome() {
+      userZoomed = false;
       move(home.latitude, home.longitude, homeDistance());
     },
     setPlaces(places: Place[], selected = '') {
@@ -1258,20 +1333,63 @@ export async function createReviewGlobe(
       if (samePlaces) {
         for (let i = 0; i < markers.length; i++) {
           markers[i].place = places[i];
-          markers[i].button.setAttribute(
-            'aria-pressed',
-            String(selected === places[i].id),
-          );
+          const isSel = String(selected === places[i].id);
+          markers[i].button.setAttribute('aria-pressed', isSel);
+          markers[i].pin.dataset.selected = isSel;
         }
         requestDraw();
         return;
       }
       hoveredId = '';
+      neighborAngleById.clear();
+      const unitVectors = places.map((p) =>
+        vecNormalize(globePoint(p.latitude, p.longitude, 1)),
+      );
+      for (let i = 0; i < places.length; i++) {
+        let minDeg = 180;
+        for (let j = 0; j < places.length; j++) {
+          if (i === j) continue;
+          const d = Math.max(
+            -1,
+            Math.min(1, vecDot(unitVectors[i], unitVectors[j])),
+          );
+          const deg = (Math.acos(d) * 180) / Math.PI;
+          if (deg < minDeg) minDeg = deg;
+        }
+        neighborAngleById.set(places[i].id, minDeg);
+      }
+
       const focused = markerLayer.contains(document.activeElement)
         ? (document.activeElement as HTMLElement).dataset.placeId
         : undefined;
       markerLayer.replaceChildren();
+      leaderLayer!.replaceChildren();
       markers = places.map((place) => {
+        const leader = document.createElementNS(
+          'http://www.w3.org/2000/svg',
+          'line',
+        );
+        leader.setAttribute('class', 'atlas-leader');
+        leader.style.display = 'none';
+        leaderLayer!.append(leader);
+
+        const pin = document.createElement('span');
+        pin.className = 'atlas-pin atlas-marker-dot';
+        pin.dataset.pinId = place.id;
+        pin.dataset.selected = String(selected === place.id);
+        pin.setAttribute('aria-hidden', 'true');
+        pin.addEventListener('click', () => onSelect(place.id));
+        pin.addEventListener('pointerenter', () => {
+          hoveredId = place.id;
+          requestDraw();
+        });
+        pin.addEventListener('pointerleave', () => {
+          if (hoveredId === place.id) {
+            hoveredId = '';
+            requestDraw();
+          }
+        });
+
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'atlas-marker';
@@ -1285,16 +1403,13 @@ export async function createReviewGlobe(
             : `${place.city}，${place.count} 条测评`,
         );
         button.setAttribute('aria-pressed', String(selected === place.id));
-        const dot = document.createElement('span');
-        dot.className = 'atlas-marker-dot';
-        dot.setAttribute('aria-hidden', 'true');
         const label = document.createElement('span');
         label.className = 'atlas-marker-label';
         label.textContent = place.city;
         const count = document.createElement('small');
         count.textContent = String(place.count);
         label.append(count);
-        button.append(dot, label);
+        button.append(label);
         button.addEventListener('click', () => onSelect(place.id));
         button.addEventListener('pointerenter', () => {
           hoveredId = place.id;
@@ -1316,11 +1431,13 @@ export async function createReviewGlobe(
             requestDraw();
           }
         });
-        markerLayer.append(button);
+        markerLayer.append(pin, button);
         const position = globePoint(place.latitude, place.longitude, 1.006);
         return {
           place,
           button,
+          pin,
+          leader,
           label,
           labelWidth: 0,
           labelHeight: 0,
@@ -1353,6 +1470,7 @@ export async function createReviewGlobe(
         gl!.deleteProgram(program);
       }
       canvas.remove();
+      leaderLayer?.replaceChildren();
       markerLayer.replaceChildren();
     },
   };

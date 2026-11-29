@@ -700,7 +700,7 @@ test('layoutGlobeLabels fans close neighbors like Grand Rapids and Detroit into 
   assert.equal(nearLeftEdge[1].anchor, 'right');
   assert.equal(nearLeftEdge[1].labelHidden, false);
 
-  // 4-city regional cluster fans into all 4 cardinal anchors with 0 hidden labels
+  // 4-city regional cluster fans into non-overlapping positions with 0 hidden labels
   const quad = layoutGlobeLabels(
     [
       {
@@ -744,22 +744,315 @@ test('layoutGlobeLabels fans close neighbors like Grand Rapids and Detroit into 
     520,
   );
   assert(quad.every((p) => !p.labelHidden));
-  assert.equal(new Set(quad.map((p) => p.anchor)).size, 4);
 
-  // Active city always keeps its label visible even in a 6-city tight stack
-  const dense = layoutGlobeLabels(
-    Array.from({ length: 6 }, (_, idx) => ({
-      id: `city-${idx}`,
-      x: 260 + idx * 2,
-      y: 260 + idx * 2,
-      labelWidth: 90,
-      labelHeight: 28,
-      count: 1,
-      active: idx === 5,
-    })),
-    560,
-    520,
+  // Dense 10-city East Asia cluster (Tokyo, Osaka, Nagoya, Fukuoka, Seoul, Taipei, Shanghai, Ningbo, Shenzhen, Hong Kong) keeps every city visible with zero pill overlap
+  const eastAsiaDense = layoutGlobeLabels(
+    [
+      {
+        id: 'jp-tokyo',
+        x: 420,
+        y: 232,
+        labelWidth: 78,
+        labelHeight: 30,
+        count: 2,
+        active: false,
+      },
+      {
+        id: 'jp-osaka',
+        x: 401,
+        y: 238,
+        labelWidth: 78,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'jp-nagoya',
+        x: 410,
+        y: 235,
+        labelWidth: 82,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'jp-fukuoka',
+        x: 378,
+        y: 244,
+        labelWidth: 86,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'kr-seoul',
+        x: 368,
+        y: 218,
+        labelWidth: 74,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'tw-taipei',
+        x: 332,
+        y: 288,
+        labelWidth: 76,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'cn-shanghai',
+        x: 336,
+        y: 250,
+        labelWidth: 92,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'cn-ningbo',
+        x: 338,
+        y: 260,
+        labelWidth: 80,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'cn-shenzhen',
+        x: 298,
+        y: 302,
+        labelWidth: 94,
+        labelHeight: 30,
+        count: 1,
+        active: false,
+      },
+      {
+        id: 'hk-hong-kong',
+        x: 300,
+        y: 306,
+        labelWidth: 102,
+        labelHeight: 30,
+        count: 3,
+        active: true,
+      },
+    ],
+    752,
+    486,
   );
-  assert.equal(dense[5].labelHidden, false);
-  assert(dense.some((p) => p.labelHidden));
+  assert.equal(
+    eastAsiaDense.filter((p) => p.labelHidden).length,
+    0,
+    `Expected 0 hidden labels in 10-city East Asia cluster, got: ${eastAsiaDense
+      .filter((p) => p.labelHidden)
+      .map((p) => p.id)
+      .join(', ')}`,
+  );
+});
+
+test('all published cities (including Osaka next to Tokyo) stay 100% visible and non-overlapping across 360° globe rotation on desktop and mobile', async () => {
+  const { readPosts } = await import('./review-url-files.mjs');
+  const rawPosts = await readPosts(process.cwd());
+  const posts = rawPosts.map((p) => ({ id: p.id, data: p.data }));
+
+  function simulateFrame(places, camLat, camLon, dist, sw, sh, isEn, prevMap) {
+    const width = sw + 760;
+    const height = sh + 680;
+    const offsetX = (width - sw) / 2;
+    const offsetY = (height - sh) / 2;
+    const baseHalfTan = Math.tan((40 * Math.PI) / 360);
+    const cameraFov = (Math.atan(baseHalfTan * (height / sh)) * 360) / Math.PI;
+    const f = 1 / Math.tan((cameraFov * Math.PI) / 360);
+    const proj0 = f / (width / height);
+    const proj5 = f;
+    const eye = globePoint(camLat, camLon, dist);
+    const eLen = Math.hypot(...eye);
+    const [zx, zy, zz] = eye.map((v) => v / eLen);
+    let xx = zz;
+    const xy = 0;
+    let xz = -zx;
+    const xLen = Math.hypot(xx, xz) || 1;
+    xx /= xLen;
+    xz /= xLen;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    const sphereRadius =
+      height /
+      (2 *
+        Math.tan((cameraFov * Math.PI) / 360) *
+        Math.sqrt(Math.max(0.04, dist * dist - 1)));
+    const maxStageRadius = Math.max(80, Math.floor(Math.min(sw, sh) / 2 - 8));
+    const activeClipRadius = Math.min(
+      maxStageRadius,
+      Math.ceil(sphereRadius + 2),
+    );
+    const maxMarkerRadius = Math.max(0, activeClipRadius - 4);
+
+    const visible = [];
+    for (const p of places) {
+      const pos = globePoint(p.latitude, p.longitude, 1.006);
+      const norm = pos.map((v) => v / Math.hypot(...pos));
+      const dot = norm[0] * zx + norm[1] * zy + norm[2] * zz;
+      const vx =
+        xx * pos[0] +
+        xy * pos[1] +
+        xz * pos[2] -
+        (xx * eye[0] + xy * eye[1] + xz * eye[2]);
+      const vy =
+        yx * pos[0] +
+        yy * pos[1] +
+        yz * pos[2] -
+        (yx * eye[0] + yy * eye[1] + yz * eye[2]);
+      const vz =
+        zx * pos[0] +
+        zy * pos[1] +
+        zz * pos[2] -
+        (zx * eye[0] + zy * eye[1] + zz * eye[2]);
+      const w = Math.max(1e-5, -vz);
+      const x = (((proj0 * vx) / w) * 0.5 + 0.5) * width - offsetX;
+      const y = ((-(proj5 * vy) / w) * 0.5 + 0.5) * height - offsetY;
+      const dx = x - sw / 2;
+      const dy = y - sh / 2;
+      const hidden =
+        dot < 1 / dist + 0.025 ||
+        dx * dx + dy * dy > maxMarkerRadius * maxMarkerRadius ||
+        x < 12 ||
+        x > sw - 12 ||
+        y < 18 ||
+        y > sh - 18;
+      if (!hidden) {
+        const lw = isEn
+          ? Math.round(p.city.length * 7.6 + 38)
+          : sw < 460
+            ? Math.round(p.city.length * 11.5 + 32)
+            : Math.round(p.city.length * 13 + 38);
+        const lh = sw < 460 ? 25 : 31;
+        const prev = prevMap.get(p.id);
+        visible.push({
+          id: p.id,
+          x,
+          y,
+          labelWidth: lw,
+          labelHeight: lh,
+          count: p.articles.length,
+          active: false,
+          prevAnchor: prev?.anchor,
+          prevOffsetX: prev?.offsetX,
+          prevOffsetY: prev?.offsetY,
+        });
+      }
+    }
+    const placements = layoutGlobeLabels(visible, sw, sh);
+    for (const pl of placements) {
+      prevMap.set(pl.id, pl);
+    }
+    return { visible, placements };
+  }
+
+  for (const [viewName, sw, sh, dist] of [
+    ['desktop', 752, 486, 3.4],
+    ['mobile', 342, 340, 3.8],
+  ]) {
+    for (const locale of ['zh', 'en']) {
+      const { places } = buildReviewMap(posts, locale);
+      const prevMap = new Map();
+      for (let lon = -180; lon < 180; lon += 5) {
+        const { visible, placements } = simulateFrame(
+          places,
+          places[0].latitude,
+          lon,
+          dist,
+          sw,
+          sh,
+          locale === 'en',
+          prevMap,
+        );
+        const hiddenIds = placements
+          .filter((p) => p.labelHidden)
+          .map((p) => p.id);
+        assert.deepEqual(
+          hiddenIds,
+          [],
+          `${viewName} [${locale}] lon=${lon}: hidden labels ${hiddenIds.join(', ')}`,
+        );
+        // Verify zero pill-vs-pill overlap when labelX/labelY are populated
+        for (let i = 0; i < placements.length; i++) {
+          const a = placements[i];
+          if (typeof a.labelX !== 'number') continue;
+          const va = visible[i];
+          for (let j = i + 1; j < placements.length; j++) {
+            const b = placements[j];
+            const vb = visible[j];
+            const ox =
+              Math.min(
+                a.labelX + va.labelWidth / 2,
+                b.labelX + vb.labelWidth / 2,
+              ) -
+              Math.max(
+                a.labelX - va.labelWidth / 2,
+                b.labelX - vb.labelWidth / 2,
+              );
+            const oy =
+              Math.min(
+                a.labelY + va.labelHeight / 2,
+                b.labelY + vb.labelHeight / 2,
+              ) -
+              Math.max(
+                a.labelY - va.labelHeight / 2,
+                b.labelY - vb.labelHeight / 2,
+              );
+            assert(
+              ox <= 0.5 || oy <= 0.5,
+              `${viewName} [${locale}] lon=${lon}: ${a.id} overlaps ${b.id} by ${ox.toFixed(1)}x${oy.toFixed(1)}px`,
+            );
+          }
+        }
+      }
+    }
+  }
+});
+
+test('buildReviewMap rejects inconsistent coordinates or English city names within the same country and city', () => {
+  assert.throws(
+    () =>
+      buildReviewMap([
+        post({
+          country: 'JP',
+          permalink: '/reviews/osaka-a-20261128/',
+          geo: { city: '大阪', latitude: 34.6937, longitude: 135.5023 },
+          en: { city: 'Osaka' },
+        }),
+        post({
+          country: 'JP',
+          permalink: '/reviews/osaka-b-20261130/',
+          geo: { city: '大阪', latitude: 35.6762, longitude: 139.6503 },
+          en: { city: 'Osaka' },
+        }),
+      ]),
+    /coordinate mismatch/i,
+  );
+  assert.throws(
+    () =>
+      buildReviewMap(
+        [
+          post({
+            country: 'JP',
+            permalink: '/reviews/osaka-a-20261128/',
+            geo: { city: '大阪', latitude: 34.6937, longitude: 135.5023 },
+            en: { city: 'Osaka' },
+          }),
+          post({
+            country: 'JP',
+            permalink: '/reviews/osaka-b-20261130/',
+            geo: { city: '大阪', latitude: 34.6937, longitude: 135.5023 },
+            en: { city: 'Osaka-shi' },
+          }),
+        ],
+        'en',
+      ),
+    /English city mismatch/i,
+  );
 });

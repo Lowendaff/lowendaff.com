@@ -59,11 +59,46 @@ interface MapPost {
 export function buildReviewMap(posts: MapPost[], locale: Locale = 'zh') {
   const isEn = locale === 'en';
   const places = new Map<string, ReviewPlace>();
+  const canonicalCheck = new Map<
+    string,
+    { latitude: number; longitude: number; enCity?: string }
+  >();
   for (const post of posts) {
     const { data } = post;
     if (data.draft || data.kind !== 'review') continue;
     if (!data.permalink) throw new Error(`${data.title}: missing permalink`);
     const geo = reviewGeoSchema.parse(data.geo);
+    const canonicalKey = reviewPlaceId(data.country, geo.city);
+    const normalizedEnCity = data.en?.city?.trim();
+    const seen = canonicalCheck.get(canonicalKey);
+    if (seen) {
+      if (
+        Math.abs(seen.latitude - geo.latitude) > 0.05 ||
+        Math.abs(seen.longitude - geo.longitude) > 0.05
+      ) {
+        throw new Error(
+          `${data.title}: coordinate mismatch for ${data.country}/${geo.city} (${geo.latitude}, ${geo.longitude}) vs (${seen.latitude}, ${seen.longitude})`,
+        );
+      }
+      if (
+        seen.enCity &&
+        normalizedEnCity &&
+        seen.enCity.toLowerCase() !== normalizedEnCity.toLowerCase()
+      ) {
+        throw new Error(
+          `${data.title}: English city mismatch for ${data.country}/${geo.city} ("${normalizedEnCity}" vs "${seen.enCity}")`,
+        );
+      }
+      if (!seen.enCity && normalizedEnCity) {
+        seen.enCity = normalizedEnCity;
+      }
+    } else {
+      canonicalCheck.set(canonicalKey, {
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        enCity: normalizedEnCity,
+      });
+    }
     const displayCity = isEn ? (data.en?.city ?? geo.city) : geo.city;
     const enHrefFallback = () => {
       if (data.en?.permalink) return data.en.permalink;
