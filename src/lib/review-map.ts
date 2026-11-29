@@ -1,5 +1,5 @@
 import { z } from 'astro/zod';
-import { comparePostOrder } from './post-sort.ts';
+import { rankPostsWithVendorPinCap } from './post-sort.ts';
 import type { ReviewType } from './review-types.ts';
 import {
   filterReviewPlaces,
@@ -74,22 +74,23 @@ export function buildReviewMap(posts: MapPost[]) {
     place.articles.push(article);
     places.set(id, place);
   }
-  const newest = (a: MapArticle, b: MapArticle) =>
-    comparePostOrder(
-      {
-        id: a.href,
-        pinned: a.pinned,
-        publishedAt: a.date,
-        testedAt: a.testedAt,
-      },
-      {
-        id: b.href,
-        pinned: b.pinned,
-        publishedAt: b.date,
-        testedAt: b.testedAt,
-      },
-    );
-  for (const place of places.values()) place.articles.sort(newest);
+  for (const place of places.values()) {
+    place.articles = rankPostsWithVendorPinCap(
+      place.articles.map((article) => ({
+        article,
+        id: article.href,
+        vendor: article.vendor,
+        pinned: article.pinned,
+        publishedAt: article.date,
+        testedAt: article.testedAt,
+      })),
+    ).map(({ item, chronoRank, pinCandidate, activePinned }) => ({
+      ...item.article,
+      pinned: activePinned,
+      pinCandidate,
+      chronoRank,
+    }));
+  }
   return {
     places: [...places.values()].sort(
       (a, b) =>

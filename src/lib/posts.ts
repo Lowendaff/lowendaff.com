@@ -1,6 +1,6 @@
 import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
-import { comparePostOrder } from './post-sort';
+import { rankPostsWithVendorPinCap } from './post-sort';
 import { assertUniqueReviewUrls } from './review-url';
 
 /** One publication filter for routes, directories and feeds. Drafts never ship. */
@@ -14,25 +14,18 @@ export async function getPublishedEntries(
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.id))
       throw new Error(`Post filenames must be flat kebab-case: ${post.id}`);
   }
-  return posts.sort((a, b) =>
-    comparePostOrder(
-      {
-        id: a.id,
-        pinned: a.data.pinned,
-        publishedAt: a.data.publishedAt,
-        updatedAt: a.data.updatedAt,
-        testedAt: a.data.testedAt,
-      },
-      {
-        id: b.id,
-        pinned: b.data.pinned,
-        publishedAt: b.data.publishedAt,
-        updatedAt: b.data.updatedAt,
-        testedAt: b.data.testedAt,
-      },
-      options,
-    ),
-  );
+  return rankPostsWithVendorPinCap(
+    posts.map((post) => ({
+      post,
+      id: post.id,
+      vendor: post.data.vendor,
+      pinned: post.data.pinned,
+      publishedAt: post.data.publishedAt,
+      updatedAt: post.data.updatedAt,
+      testedAt: post.data.testedAt,
+    })),
+    options,
+  ).map(({ item }) => item.post);
 }
 
 export async function getPublishedPosts(

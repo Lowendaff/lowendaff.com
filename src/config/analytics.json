@@ -8,6 +8,15 @@
       "type": "ga4",
       "enabled": true,
       "measurementId": "G-QJ1LPFHGL9"
+    },
+    {
+      "name": "umami",
+      "type": "script",
+      "enabled": true,
+      "src": "https://um.lumin.eu.org/script.js",
+      "attributes": {
+        "data-website-id": "9081cd4d-0a45-4b36-a0a0-ef456fef6add"
+      }
     }
   ]
 }

@@ -18,7 +18,12 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   class="atlas-article"
   data-map-article
   data-review-type={article.reviewType}
+  data-vendor={article.vendor}
   data-pinned={article.pinned ? 'true' : undefined}
+  data-pin-candidate={article.pinCandidate ? 'true' : undefined}
+  data-chrono-rank={
+    article.chronoRank !== undefined ? String(article.chronoRank) : undefined
+  }
 >
   <a href={article.href}>
     <div class="atlas-article-meta">

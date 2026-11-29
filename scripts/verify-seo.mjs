@@ -11,6 +11,8 @@ import { buildShareLinks } from '../src/lib/share.ts';
 import {
   comparePostOrder,
   parseReviewTimestampMs,
+  rankPostsWithVendorPinCap,
+  resolveRandomPinnedOrder,
   shufflePinnedItems,
 } from '../src/lib/post-sort.ts';
 
@@ -286,4 +288,131 @@ test('shufflePinnedItems randomizes pinned posts while preserving unpinned chron
     ]).map((x) => x.id),
     ['only-pin', 'unpin-1'],
   );
+});
+
+test('Per-vendor multi-pin cap picks exactly 1 random pinned post per vendor and returns others to chronological slots', () => {
+  const raw = [
+    {
+      id: 'nnc-lax',
+      vendor: 'nnc',
+      pinned: true,
+      publishedAt: '2026-11-28',
+      testedAt: '2026-11-28 10:00 CST',
+    },
+    {
+      id: 'starrydns-osaka',
+      vendor: 'StarryDNS',
+      pinned: false,
+      publishedAt: '2026-11-28',
+      testedAt: '2026-11-28 15:00 CST',
+    },
+    {
+      id: 'nnc-tyo',
+      vendor: 'NNC',
+      pinned: true,
+      publishedAt: '2026-11-28',
+      testedAt: '2026-11-28 20:00 CST',
+    },
+    {
+      id: 'gomami-hkg',
+      vendor: 'GoMami',
+      pinned: true,
+      publishedAt: '2026-11-25',
+      testedAt: '2026-11-26 23:56 CST',
+    },
+    {
+      id: 'nnc-sg',
+      vendor: ' NNC ',
+      pinned: true,
+      publishedAt: '2026-11-28',
+      testedAt: '2026-11-28 12:00 CST',
+    },
+    {
+      id: 'mejiro-hk',
+      vendor: 'MEJIRO Network',
+      pinned: true,
+      publishedAt: '2026-11-29',
+      testedAt: '2026-11-29 14:05 CST',
+    },
+  ];
+
+  // Build-time deterministic ranking: at most 1 activePinned per vendor (newest),
+  // while nnc-sg and nnc-lax keep pinCandidate=true, activePinned=false in chronological order
+  const ranked = rankPostsWithVendorPinCap(raw);
+  assert.deepEqual(
+    ranked.map((r) => ({
+      id: r.item.id,
+      active: r.activePinned,
+      cand: r.pinCandidate,
+      chrono: r.chronoRank,
+    })),
+    [
+      { id: 'mejiro-hk', active: true, cand: true, chrono: 0 },
+      { id: 'nnc-tyo', active: true, cand: true, chrono: 1 },
+      { id: 'gomami-hkg', active: true, cand: true, chrono: 5 },
+      { id: 'starrydns-osaka', active: false, cand: false, chrono: 2 },
+      { id: 'nnc-sg', active: false, cand: true, chrono: 3 },
+      { id: 'nnc-lax', active: false, cand: true, chrono: 4 },
+    ],
+  );
+
+  // Client-side Scheme A across 400 random draws
+  const buildRendered = ranked.map((r) => ({
+    id: r.item.id,
+    vendor: r.item.vendor,
+    pinCandidate: r.pinCandidate,
+    chronoRank: r.chronoRank,
+  }));
+
+  let seed = 123456789;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+
+  const seenNncWinners = new Set();
+  const seenVendorTopOrders = new Set();
+
+  for (let i = 0; i < 400; i++) {
+    const out = resolveRandomPinnedOrder(buildRendered, rng);
+    assert.equal(out.length, 6);
+
+    const top3 = out.slice(0, 3);
+    const bottom3 = out.slice(3);
+    assert.ok(top3.every((x) => x.activePinned === true));
+    assert.ok(bottom3.every((x) => x.activePinned === false));
+
+    const topVendors = top3.map((x) => x.item.vendor.trim().toLowerCase());
+    assert.equal(new Set(topVendors).size, 3);
+    seenVendorTopOrders.add(topVendors.join('>'));
+
+    const nncWinner = top3.find(
+      (x) => x.item.vendor.trim().toLowerCase() === 'nnc',
+    );
+    assert.ok(nncWinner);
+    seenNncWinners.add(nncWinner.item.id);
+
+    // Non-winning NNC candidates and unpinned posts must strictly follow chronological rank
+    for (let j = 1; j < bottom3.length; j++) {
+      assert.ok(
+        bottom3[j - 1].item.chronoRank < bottom3[j].item.chronoRank,
+        `Expected strictly ascending chronoRank in normal list: ${JSON.stringify(bottom3)}`,
+      );
+    }
+
+    // Specifically, when nnc-lax (chronoRank 4) wins, nnc-tyo (1) must appear BEFORE starrydns-osaka (2) and nnc-sg (3) AFTER!
+    if (nncWinner.item.id === 'nnc-lax') {
+      assert.deepEqual(
+        bottom3.map((x) => x.item.id),
+        ['nnc-tyo', 'starrydns-osaka', 'nnc-sg'],
+      );
+    }
+  }
+
+  assert.deepEqual([...seenNncWinners].sort(), [
+    'nnc-lax',
+    'nnc-sg',
+    'nnc-tyo',
+  ]);
+  assert.equal(seenVendorTopOrders.size, 6);
 });

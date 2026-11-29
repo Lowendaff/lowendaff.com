@@ -9,6 +9,8 @@ export interface MapArticle {
   date: string;
   testedAt?: string;
   pinned?: boolean;
+  pinCandidate?: boolean;
+  chronoRank?: number;
   reviewType: ReviewType;
 }
 

@@ -1,5 +1,5 @@
 import type { CollectionEntry } from 'astro:content';
-import { comparePostOrder } from './post-sort.ts';
+import { rankPostsWithVendorPinCap } from './post-sort.ts';
 import { reviewTypeLabels } from './review-types.ts';
 
 const localPostPath = (permalink: string) => encodeURI(permalink);
@@ -29,7 +29,7 @@ export function recordTags(
 
 /** All directory metadata belongs to the posts collection, including archive references. */
 export function getRecords(posts: CollectionEntry<'posts'>[]) {
-  return posts
+  const mapped = posts
     .filter(({ data }) => !data.draft)
     .map(({ id, data }) => ({
       id: data.recordId || id,
@@ -42,6 +42,7 @@ export function getRecords(posts: CollectionEntry<'posts'>[]) {
       country: data.country,
       pinned: Boolean(data.pinned),
       date: data.publishedAt,
+      publishedAt: data.publishedAt,
       updatedAt: data.updatedAt || '',
       testedAt: data.testedAt || '',
       href:
@@ -50,24 +51,16 @@ export function getRecords(posts: CollectionEntry<'posts'>[]) {
           : localPostPath(data.permalink!),
       external: data.kind === 'archive-reference',
       merchant: data.vendor,
+      vendor: data.vendor,
       countryTag: data.country || 'unspecified',
-    }))
-    .sort((a, b) =>
-      comparePostOrder(
-        {
-          id: a.id,
-          pinned: a.pinned,
-          publishedAt: a.date,
-          updatedAt: a.updatedAt,
-          testedAt: a.testedAt,
-        },
-        {
-          id: b.id,
-          pinned: b.pinned,
-          publishedAt: b.date,
-          updatedAt: b.updatedAt,
-          testedAt: b.testedAt,
-        },
-      ),
-    );
+    }));
+
+  return rankPostsWithVendorPinCap(mapped).map(
+    ({ item, chronoRank, pinCandidate, activePinned }) => ({
+      ...item,
+      pinned: activePinned,
+      pinCandidate,
+      chronoRank,
+    }),
+  );
 }

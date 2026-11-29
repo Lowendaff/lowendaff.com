@@ -294,6 +294,9 @@
   line-height: 1.4;
   white-space: nowrap;
 }
+.pinned-badge[hidden] {
+  display: none;
+}
 .journal-card[data-pinned='true'] {
   border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
 }

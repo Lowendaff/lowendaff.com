@@ -73,10 +73,12 @@ const cleanTitle = (raw: string) =>
         data-id={post.id}
         data-type={post.reviewType}
         data-pinned={post.pinned ? 'true' : undefined}
+        data-pin-candidate={post.pinCandidate ? 'true' : undefined}
+        data-chrono-rank={String(post.chronoRank)}
       >
         <div class="journal-card-meta">
-          {post.pinned && (
-            <span class="pinned-badge">
+          {post.pinCandidate && (
+            <span class="pinned-badge" data-pin-badge hidden={!post.pinned}>
               <Icon name="pin-line" size={12} />
               <span>置顶</span>
             </span>

@@ -1,4 +1,4 @@
-import { shufflePinnedItems } from './post-sort.ts';
+import { resolveRandomPinnedOrder } from './post-sort.ts';
 
 /** Safely decode a URL hash fragment without throwing URIError on malformed percent sequences. */
 export function safeDecodeHash(raw = window.location.hash): string {
@@ -99,9 +99,11 @@ export function shuffleChildren(container: HTMLElement) {
 }
 
 /**
- * Randomly reorder `data-pinned="true"` items inside `container` while keeping
- * them ahead of unpinned items and preserving leading/trailing non-item nodes
- * (such as feed carousels or empty-state blocks).
+ * Scheme A (one draw per page load):
+ * For all `data-pin-candidate="true"` (or `data-pinned="true"`) items inside
+ * `container`, pick 1 random winner per vendor, shuffle winners at the top, and
+ * return non-selected candidates to their natural `data-chrono-rank` positions
+ * with their `.pinned-badge` hidden. Preserves leading/trailing non-item nodes.
  */
 export function shufflePinnedElements(
   container: HTMLElement,
@@ -110,20 +112,35 @@ export function shufflePinnedElements(
 ) {
   const items = Array.from(container.querySelectorAll<HTMLElement>(selector));
   if (items.length <= 1) return;
-  let pinnedCount = 0;
-  let firstUnpinned: HTMLElement | null = null;
+  let candidateCount = 0;
   for (const el of items) {
-    if (el.dataset.pinned === 'true') pinnedCount++;
-    else if (!firstUnpinned) firstUnpinned = el;
+    if (el.dataset.pinCandidate === 'true' || el.dataset.pinned === 'true') {
+      candidateCount++;
+    }
   }
-  if (pinnedCount <= 1) return;
-  const ordered = shufflePinnedItems(
-    items.map((el) => ({ el, pinned: el.dataset.pinned === 'true' })),
+  if (candidateCount <= 1) return;
+
+  const anchor: ChildNode | null = items[items.length - 1].nextSibling;
+  const resolved = resolveRandomPinnedOrder(
+    items.map((el, idx) => ({
+      el,
+      pinCandidate:
+        el.dataset.pinCandidate === 'true' || el.dataset.pinned === 'true',
+      vendor: el.dataset.merchant ?? el.dataset.vendor ?? '',
+      chronoRank:
+        el.dataset.chronoRank !== undefined
+          ? Number(el.dataset.chronoRank)
+          : idx,
+    })),
     random,
   );
-  const anchor: ChildNode | null =
-    firstUnpinned ?? items[items.length - 1].nextSibling;
-  for (let i = 0; i < pinnedCount; i++) {
-    container.insertBefore(ordered[i].el, anchor);
+
+  for (const { item, activePinned } of resolved) {
+    const { el } = item;
+    if (activePinned) el.dataset.pinned = 'true';
+    else delete el.dataset.pinned;
+    const badge = el.querySelector<HTMLElement>('[data-pin-badge]');
+    if (badge) badge.hidden = !activePinned;
+    container.insertBefore(el, anchor);
   }
 }
