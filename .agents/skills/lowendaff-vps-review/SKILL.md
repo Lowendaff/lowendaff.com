@@ -1,0 +1,191 @@
+---
+name: lowendaff-vps-review
+description:
+  Import, author, refine, preview, validate, and publish standardized VPS
+  / virtual machine / container benchmark review posts on LowEndAFF (lowendaff_ui)
+  from lowendaff-bench (v0.1.5+, backward-compatible with v0.1.2 / v0.1.4) JSON reports. Use
+  ONLY for VPS / 云主机 / 虚拟机 / 容器 reviews (reviewType=vps), never for bare-metal Dedicated
+  Servers (use lowendaff-dedicated-review instead). Triggers when the user provides
+  a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, or VPS verdicts
+  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
+tags:
+  - lowendaff
+  - vps
+  - cloud
+  - benchmark
+  - astro
+  - review
+---
+
+# LowEndAFF VPS 测评导入与发布指南
+
+将 `lowendaff-bench`（`v0.1.5+`，向下兼容 `v0.1.2` / `v0.1.4`）在虚拟机或容器环境生成的 `--format json` 报告（符合 `schemas/bench/lowendaff-bench-vps.schema.json` 15 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）与套餐/评价信息合成为 `reviewType: 'vps'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
+
+> **类型边界**：本 Skill 仅处理 **VPS / 云主机 / 容器**（`system.platform.kind` 为 `vm` 或 `container`，`sockets`、`cores`、`raid`、`rotational` 恒为 `null`）。若报告 `system.platform.kind === "dedicated"` 或用户明确为物理裸机/独立服务器，必须切换使用 `lowendaff-dedicated-review`。
+
+## 1. VPS 信息采集与发布前必核项
+
+收到 JSON 报告或商家素材后，先从报告提取客观虚拟化/时间字段，再核对以下社论参数（缺项或存疑时先向用户确认，**切勿猜测坐标或擅自冻结标题**）：
+
+1. **标题与固定链接（极其关键）**：
+   - 标准格式：`{Vendor} {地区} {系列/机型} VPS 测试记录`（如 `GoMami 香港 HKG.Turin VPS 测试记录`）。
+   - **输入法错别字检查**：一旦以 `draft: false` 提交，`/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/` 即被 CI 永久冻结且全站禁止 301/别名跳转。若发现疑似拼音误输（如“香港”误输为“相关”），必须在生成正式链接前确认修正。
+   - **已发布文章重跑更新规则**：若对已上线的 `draft: false` 测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式锁定原 `permalink` 与原 `publishedAt`，并增补 `updatedAt: 'YYYY-MM-DD'`，绝不可因 `testedAt` 日期变化而改动已冻结 URL。
+   - **国旗与产品 Emoji 规则**：标题中不写国旗 Emoji（页头与列表由 `country` 自动渲染 `@iconify-json/flagpack` 矢量国旗）；套餐名称或特性中的产品标识 Emoji（如 `🌋HKG.Turin.Mini`、`Windows-ready ⊞`）**必须完整保留**。
+2. **地理位置与 3D 地球坐标（必填，禁止自动猜测）**：
+   - `country`：两位大写 ISO 代码（如 `HK`、`JP`、`US`、`SG`、`DE`）。
+   - `location`：机房地区中文名（如 `香港`、`东京`）。
+   - `geo`：`{ city, latitude, longitude }`。同城文章必须复用仓库内既有城市标准名称与经纬度（如香港 `22.27832, 114.17469`），确保 `/map/` 城市聚合一致。
+3. **时间、置顶与奇葩小国字段**：
+   - `testedAt`：取报告测试时间并标注时区（如 `'2026-11-26 23:56 CST'`），新文章首次生成时决定 URL 末尾 `YYYYMMDD`。
+   - `publishedAt`：首次发布日期 `'YYYY-MM-DD'`（禁止使用构建时动态时间）；后续重测更新时额外填写 `updatedAt`。
+   - `pinned`（可选布尔）：需置顶展示时设 `pinned: true`。前端按商家（`vendor`）去重随机抽取每家 1 篇置顶文乱序排在列表首位，同一商家其余置顶文自动回落至常规日期流并隐藏置顶徽标。
+   - `exotic`（可选布尔）：默认无需手工填写，`src/lib/exotic.ts` 严格按《奇葩小国》正篇覆盖的 44 个国家/地区代码自动归入 `/exotic/`；仅在跨区机房或特殊专题需强制纳入/排除时显式声明。
+4. **VPS 多档位购买表格（`## 买`）**：
+   - **紧凑 6 列横向表（`plans`，VPS 首选）**：
+     - 将流量配额与端口速率合并写入 `traffic`（如 `'1000GB@2Gbps'`、`'5000GB@5Gbps'`），省略 `port`，保持清爽的 6 列表头：`套餐 | CPU | 内存 | 硬盘 | 流量 | 购买`，确保 `1440px` 桌面端单行不换行、零横向溢出。
+     - 若全系共享同一线路特性（如全系 `China Mainland Optimized Pro`），省略 `features` 列，改在 `## 评` 中集中强调，避免表格过宽；高档位专属特性（如 `Pro / Ultra 支持 Windows-ready ⊞`）同样写入 `## 评`。
+     - 未提供价格或用户要求不透露价格时，在 Frontmatter、`plans`、`description` 与 `## 评` 中全部省略价格字样；每行 `url` 自动渲染为带 `rel="noopener noreferrer sponsored"`（当 `affiliate: true` 或匹配 `purchaseUrl` 时）的 `[立即购买](url)` 链接，顶层 `purchaseUrl` 指向实测档位或入门档位链接。
+     - 仅在单 SKU 特价机无阶梯档位时才使用双列纵向 `offer`。
+   - **推广披露与售罄提示**：链接含 `aff` 参数时设置 `"affiliate": true`，导入器自动追加标准披露语：`这是推广链接，通过该链接购买，本站可能获得佣金。`；若活动款暂时缺货，可在 `planNotes` 或 `offer.notes` 说明补货渠道。
+5. **VPS 作者评价（`## 评` 与 Frontmatter `verdict`）**：
+   - `verdict`：1 句话精炼结论（写入 Frontmatter）。
+   - `verdictParagraphs`：多段正文数组，渲染在 `## 评` 下（前端包装为 Notion 暖纸/深墨 `作者评价` Callout 卡片）。
+   - **VPS 评价必提维度**：
+     - 宿主机处理器代际、vCPU 算力与运行期间宿主机争抢（`%st` steal）及高带宽软中断（`%si` softirq）表现；
+     - 中国大陆优化线路详情、是否支持后台自主切换线路（如 `CN2 GIA / 163PP`）及延迟特点；
+     - **流量计费方向**（如 `流量以出方向计算` 或 `双向计费`）、自动备份策略（如每日整机备份至 AWS S3）与性价比优缺点。
+
+---
+
+## 2. 编写 VPS 元数据并执行导入
+
+将原始报告与社论 JSON 放在被 Git 忽略的 `test-results/bench-import/` 下（**严禁将临时 JSON 提交进仓库**）。
+
+### VPS `editorial.json` 标准模板
+
+```json
+{
+  "reviewType": "vps",
+  "draft": true,
+  "title": "GoMami 香港 HKG.Turin VPS 测试记录",
+  "publishedAt": "2026-11-25",
+  "testedAt": "2026-11-26 23:56 CST",
+  "vendor": "GoMami",
+  "country": "HK",
+  "location": "香港",
+  "geo": {
+    "city": "香港",
+    "latitude": 22.27832,
+    "longitude": 114.17469
+  },
+  "tags": ["EPYC", "三网优化"],
+  "affiliate": true,
+  "purchaseUrl": "https://example.com/aff.php?aff=1&pid=14",
+  "plans": [
+    {
+      "name": "🌋HKG.Turin.Mini",
+      "cpu": "2x vCPUs",
+      "memory": "4GB",
+      "disk": "100GB NVME SSD",
+      "traffic": "1000GB@2Gbps",
+      "url": "https://example.com/aff.php?aff=1&pid=14"
+    },
+    {
+      "name": "🌋HKG.Turin.Air",
+      "cpu": "4x vCPUs",
+      "memory": "8GB",
+      "disk": "140GB NVME SSD",
+      "traffic": "2000GB@2Gbps",
+      "url": "https://example.com/aff.php?aff=1&pid=15"
+    },
+    {
+      "name": "🌋HKG.Turin.Pro",
+      "cpu": "6x vCPUs",
+      "memory": "16GB",
+      "disk": "180GB NVME SSD",
+      "traffic": "5000GB@5Gbps",
+      "url": "https://example.com/aff.php?aff=1&pid=16"
+    }
+  ],
+  "verdict": "该 VPS 采用了 AMD 9005 CPU，性能足够强大，全系包含中国大陆优化线路；支持每日整机备份至 AWS S3，可在后台切换 CN2 GIA 或 163PP（流量以出方向计算），唯一的缺点是价格很贵。",
+  "verdictParagraphs": [
+    "该 VPS 采用了 AMD 9005 CPU，性能足够强大，并且全系包含中国大陆优化线路（China Mainland Optimized Pro）。",
+    "无论做站或者其他需求，都可以满足（Pro 档位另支持 Windows-ready ⊞），当然唯一的缺点是价格很贵。",
+    "对于做站需求，每日整机备份到 AWS S3，保证数据安全。",
+    "可以在后台选择使用 CN2 GIA 或者 163PP，163PP 部分地区延迟低于 CN2 GIA。流量以出方向计算。"
+  ]
+}
+```
+
+### 运行导入命令
+
+```bash
+# 1) 先 dry-run 校验固定链接唯一性、章节完整性与缺测声明
+npm run review:import -- \
+  --report test-results/bench-import/report.json \
+  --meta test-results/bench-import/editorial.json \
+  --out src/content/posts/<slug>.mdx \
+  --dry-run
+
+# 2) 生成草稿（默认 draft: true）与 public/archive-assets/<slug>/bgp-*.svg
+npm run review:import -- \
+  --report test-results/bench-import/report.json \
+  --meta test-results/bench-import/editorial.json \
+  --out src/content/posts/<slug>.mdx \
+  --overwrite
+
+# 若用户明确要求直接正式发布，追加 --publish（设置 draft: false）
+```
+
+> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.5`，全平台 16 插件 / VPS 15 插件）。若新版 `lowendaff-bench` 引入未知插件 ID 或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `npm run verify:bench` 后再导入。
+
+---
+
+## 3. VPS 专属内容契约与脱敏自检
+
+1. **彻底脱敏核查**：即使原报告 `show_ip: true`，导入器也会自动掩码本机 IP、邻居/宣告前缀、`ip.quality` 数据源备注、`network.tcping` 失败诊断与 BGP SVG。落盘后必须检索原始公网 IP 确认 `0` 命中：
+   ```bash
+   rg -F "<原始被测IPv4或IPv6前缀>" src/content/posts/<slug>.mdx public/archive-assets/<slug>/
+   ```
+2. **VPS 标准章节、`v0.1.4+` IP/解锁、`v0.1.5+` TCP 延迟与 `vm-cpu-telemetry` 门禁**：
+   - 标准 10 项必检章节（`v0.1.5+`）：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`路由追踪`、`TCP 大包回程路由`（另按实测自动附带 `BGP 透视`、`Cloudflare Speedtest`、`Apple CDN Speedtest`；`0.1.4` 及更早旧稿自动豁免 `TCP 延迟测试`，无需回改已冻结文章）。
+   - **`v0.1.5+` `TCP 延迟测试`（`network.tcping`，网络检测 → `TCP 延迟` 独立页签）**：按 `IPv4` / `IPv6` 与 `中国大陆常规节点` / `中国大陆优化线路` / `国际与公共节点` 分组，6 列表 `节点 | 网络 / 端口 | 最小 / 均值（ms） | 中位 / P95（ms） | 最大 / 抖动（ms） | 丢包 / 状态` 完整呈现 `measured`（含 `备用` 标记）、`loss`（`100% 丢包`）与 `failed`（失败原因自动掩码 IP）。
+   - **`v0.1.4+` `IP 质量检测`**：拆分「路由宣告 ASN」与「RIR 网段登记标识（org）」，并完整输出 `所在城市`（`city, region` 同名自动去重）、`时区`（`timezone`）、`ASN 类型`（`asn_usage`，多源分歧时自动追加 `usage_sources` 标注）与 `机构类型`（`company_usage`，`dual_isp: true` 时标注 `（双 ISP）`）。
+   - **`v0.1.4+` `服务解锁测试`（5 列表）**：固定渲染 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`，将 `ipv4_unlock` / `ipv6_unlock` 映射为 `原生`（`native`）、`DNS`（`dns`）或 `—`；前端组件自动匹配流媒体平台品牌图标（`@iconify-json/logos` / `simple-icons` / `arcticons`）、语义状态图标（`✓` / `✕` / `?`）与解锁区域矢量国旗。
+   - **虚拟机 `%st/%si` 采样**：KVM/Xen/VMware 等虚拟机必须包含 `vm-cpu-telemetry` 代码块（前端渲染为 ECharts 时间轴 DataZoom 折线图）与汇总表；若被测环境为 **LXC / OpenVZ / Docker 容器**（`lowendaff-bench` 不采集 `%st`）或单栈机器客观缺测某章，导入器会自动写入 Frontmatter `omittedSections`（如 `['vm-cpu-telemetry']`），切勿手工删除该声明。
+   - `路由追踪` 与 `TCP 大包回程路由` 表头固定 6 列：`跳数 | 应答地址（脱敏） | ASN | 运营商 | 位置 | 最小 RTT（ms）`；不可用或探测失败目标自动以安全行内代码输出诊断并归入对应运营商/服务分组。
+
+---
+
+## 4. 预览核验与串行发布流程
+
+- **视觉核验要点**：
+  1. `1440px` 桌面亮/暗模式：所有常规表格（`:not(.editorial-table-wrap--route)`，含 `## 买` 6 列套餐表、`服务解锁测试` 5 列表、7-Zip/UnixBench、Cloudflare/Apple CDN 拆表）均须满足 `scrollWidth - clientWidth <= 1` 零横向溢出。
+  2. `390px` 移动端：标题、购买链接、`作者评价` 卡片无挤压截断。
+  3. `vm-cpu-telemetry` ECharts 折线图：滚轮/滑块缩放与亮暗主题切换正常；BGP SVG `naturalWidth > 0`。
+- **串行门禁验证**（夹具测试会临时写入测试文章，**严禁与构建或格式检查并行**）：
+  ```bash
+  npm run format:check && \
+  npm run urls:check && \
+  npm run verify:urls && \
+  npm run verify:map && \
+  npm run verify:types && \
+  npm run check && \
+  PUBLIC_SITE_INDEXABLE=true npm run build && \
+  PUBLIC_SITE_INDEXABLE=true npm run verify:release && \
+  npm run build && \
+  npm run verify:release && \
+  npm run verify:readable && \
+  npm run verify:bench && \
+  npm run verify:seo && \
+  npm run verify:indexnow && \
+  npm run verify:analytics && \
+  npm run verify:templates && \
+  npm run verify:markdown && \
+  npm run verify:pipeline
+  ```
+- **提交与线上核验（仅在用户明确授权提交/发布时执行）**：
+  1. `git status` 确认暂存范围不含 `test-results/` 临时文件。
+  2. 推送 `origin/main` 后用完整 40 位 SHA（`SHA=$(git rev-parse HEAD)`）检查 `gh run list --commit "$SHA"`，等待 `Content validation` 与 `Deploy static site` 全部 `success`。
+  3. 核验 `https://lowendaff.com/deployment.json` 的 `commit` 等于 `$SHA`，且已发布文章返回 `HTTP 200`、草稿或撤下文章返回 `HTTP 404`。

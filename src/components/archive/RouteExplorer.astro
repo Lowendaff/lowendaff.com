@@ -6,11 +6,17 @@ interface Block {
   type: string;
   id?: string;
   line: number;
+  level?: number;
   headings?: string[];
   headers?: string[];
   rows?: string[][];
   html?: string;
   text?: string;
+}
+interface RouteRecordEntry {
+  block: Block;
+  headings: string[];
+  note?: string;
 }
 interface Props {
   blocks: Block[];
@@ -18,13 +24,41 @@ interface Props {
   inbound?: boolean;
 }
 const { blocks, id, inbound = false } = Astro.props;
-const tables = blocks.filter((b) => b.type === 'table' || b.type === 'code');
-const sectionNotes = blocks.filter(
-  (b, i) =>
-    b.type === 'paragraph' && !['table', 'code'].includes(blocks[i + 1]?.type),
-);
-const groupFor = (b: Block) => {
-  const h = b.headings || [];
+const sectionNotes: Block[] = [];
+const records: RouteRecordEntry[] = [];
+let activeHeadings: string[] = [];
+blocks.forEach((b, i) => {
+  if (b.type === 'heading' && typeof b.level === 'number' && b.level >= 3) {
+    activeHeadings[b.level - 3] = b.text || '';
+    activeHeadings.length = b.level - 2;
+    return;
+  }
+  if (b.type === 'table' || b.type === 'code') {
+    const prev = blocks[i - 1];
+    records.push({
+      block: b,
+      headings: b.headings || [...activeHeadings],
+      note: prev?.type === 'paragraph' ? prev.html : undefined,
+    });
+    return;
+  }
+  if (
+    b.type === 'paragraph' &&
+    !['table', 'code'].includes(blocks[i + 1]?.type)
+  ) {
+    if (activeHeadings.length === 0) {
+      sectionNotes.push(b);
+    } else {
+      records.push({
+        block: b,
+        headings: [...activeHeadings],
+        note: b.html,
+      });
+    }
+  }
+});
+const groupFor = (entry: RouteRecordEntry) => {
+  const h = entry.headings;
   const title = h.at(-1) || '';
   if (inbound) return h[0] || '其他';
   if (h[0] === '中国境内目标')
@@ -35,14 +69,14 @@ const groupFor = (b: Block) => {
         : '中国移动';
   return h[0] === '主要公共服务' ? '公共服务' : '国际网络';
 };
-const groupNames = [...new Set(tables.map(groupFor))].sort(
+const groupNames = [...new Set(records.map(groupFor))].sort(
   (a, b) =>
     ['中国电信', '中国联通', '中国移动', '公共服务', '国际网络'].indexOf(a) -
     ['中国电信', '中国联通', '中国移动', '公共服务', '国际网络'].indexOf(b),
 );
 const groups = groupNames.map((name) => ({
   name,
-  tables: tables.filter((b) => groupFor(b) === name),
+  records: records.filter((entry) => groupFor(entry) === name),
 }));
 ---
 
@@ -67,7 +101,7 @@ const groups = groupNames.map((name) => ({
           data-route-tab={i}
         >
           {group.name}
-          <span>{group.tables.length}</span>
+          <span>{group.records.length}</span>
         </button>
       ))}
     </div>
@@ -83,30 +117,31 @@ const groups = groupNames.map((name) => ({
       <RouteSelect
         id={`${id}-select-${i}`}
         label={inbound ? '来源节点' : '城市与线路'}
-        options={group.tables.map(
-          (table) => table.headings?.at(-1) || '未命名节点',
+        options={group.records.map(
+          (entry) => entry.headings.at(-1) || '未命名节点',
         )}
         group={i}
       />
-      {group.tables.map((table, j) => {
-        const index = blocks.indexOf(table);
-        const note =
-          blocks[index - 1]?.type === 'paragraph'
-            ? blocks[index - 1].html
-            : undefined;
+      {group.records.map((entry, j) => {
+        const { block, headings, note } = entry;
         return (
-          <div data-route-record={j} data-source-table={table.id}>
-            <h4 class="route-record-title">{table.headings?.at(-1)}</h4>
+          <div
+            data-route-record={j}
+            data-source-table={
+              block.type === 'paragraph' ? undefined : block.id
+            }
+          >
+            <h4 class="route-record-title">{headings.at(-1)}</h4>
             {note && <p class="route-origin" set:html={note} />}
-            {table.type === 'code' ? (
-              <ArchiveBlock block={table} sectionTitle="路由测试" />
-            ) : (
+            {block.type === 'code' ? (
+              <ArchiveBlock block={block} sectionTitle="路由测试" />
+            ) : block.type === 'table' ? (
               <div class="route-table-frame" data-route-table>
                 <BenchmarkResultsTable
                   routeHops
-                  headers={table.headers || []}
-                  rows={table.rows || []}
-                  caption={table.headings?.at(-1) || '路由测试'}
+                  headers={block.headers || []}
+                  rows={block.rows || []}
+                  caption={headings.at(-1) || '路由测试'}
                 />
                 <span class="scroll-edge scroll-edge-left" aria-hidden="true" />
                 <span
@@ -119,7 +154,7 @@ const groups = groupNames.map((name) => ({
                   aria-hidden="true"
                 />
               </div>
-            )}
+            ) : null}
           </div>
         );
       })}

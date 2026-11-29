@@ -17,15 +17,15 @@
 
 ## 服务器布局
 
-| 路径/服务 | 用途 |
-| --- | --- |
-| `/opt/1panel/www/sites/lowendaff.com/index` | 1Panel 网站根，软链接到 `.deploy/current` |
-| 同站点目录下 `.deploy/releases/` | 完整静态版本；`bootstrap` 保存原始默认站点 |
-| `.deploy/current`、`.deploy/state.json` | 当前相对链接与成功构建水位/回退记录 |
-| `/etc/lowendaff-webhook/hooks.json` | 签名配置，root:lowendaff-deploy 0640，不纳入 Git |
-| `/usr/local/lib/lowendaff-deploy/deploy.py` | root 管理的部署程序，服务用户不可修改 |
-| `/etc/systemd/system/lowendaff-webhook.service` | 低权限服务，只写状态和版本目录 |
-| 站点目录下 `webhook-location.conf` | OpenResty 代理片段，由域名配置 include |
+| 路径/服务                                       | 用途                                             |
+| ----------------------------------------------- | ------------------------------------------------ |
+| `/opt/1panel/www/sites/lowendaff.com/index`     | 1Panel 网站根，软链接到 `.deploy/current`        |
+| 同站点目录下 `.deploy/releases/`                | 完整静态版本；`bootstrap` 保存原始默认站点       |
+| `.deploy/current`、`.deploy/state.json`         | 当前相对链接与成功构建水位/回退记录              |
+| `/etc/lowendaff-webhook/hooks.json`             | 签名配置，root:lowendaff-deploy 0640，不纳入 Git |
+| `/usr/local/lib/lowendaff-deploy/deploy.py`     | root 管理的部署程序，服务用户不可修改            |
+| `/etc/systemd/system/lowendaff-webhook.service` | 低权限服务，只写状态和版本目录                   |
+| 站点目录下 `webhook-location.conf`              | OpenResty 代理片段，由域名配置 include           |
 
 1Panel 已将宿主机 `/opt/1panel/www` 挂载到 OpenResty 的 `/www`，所以版本、根目录和相对链接均放在此挂载内。不要将 index 改为指向容器不可见的宿主机路径。通过 1Panel 编辑配置后，核查代理 include 和 index 软链接仍存在。
 
@@ -33,7 +33,7 @@
 
 ## 检查与回退
 
-中文测评 URL 发布前需安装本仓库更新后的 `deploy/deploy.py`：Sitemap 中的百分号编码应与磁盘中文路径的 UTF-8 编码一致。先备份服务器程序，再同步并验证，不能仅 push 网页产物。全新站点不生成旧地址别名、静态跳转页或 `_redirects`，OpenResty include 也不保留文章 301。旧地址应返回 404。详见 `docs/changes/review-urls.md`。
+中文测评 URL 发布前需安装本仓库更新后的 `deploy/deploy.py`：Sitemap 中的百分号编码应与磁盘中文路径的 UTF-8 编码一致。先备份服务器程序，再同步并验证，不能仅 push 网页产物。全新站点不生成旧地址别名、静态跳转页或 `_redirects`，OpenResty include 也不保留文章 301。旧地址应返回 404。详见 `templates/reviews/README.md`。
 
 ```sh
 systemctl status lowendaff-webhook
@@ -61,6 +61,6 @@ runuser -u lowendaff-deploy -- /usr/local/lib/lowendaff-deploy/deploy.py \
 
 发布后核验 `/deployment.json` 的 `indexable`、首页 robots meta、`/robots.txt`、`/sitemap.xml` 及 `/llms.txt`。回退健康检查依据回退版本清单，允许恢复到之前的 noindex 版本；后续新部署仍按当前服务配置验证。搜索收录需用户确认，配置能力的加入本身不代表已开启。
 
-当前仅包含用户授权恢复的 100TB 测评，不自动恢复其余旧文章。文章仅使用中文语义地址；`deploy/openresty-location.conf` 只保留字符集与 Webhook 代理配置，修改后执行 `openresty -t` 并 reload。不要恢复旧地址兼容规则。静态部署不提供服务端 CMS 或动态文章编辑。
+已撤下历史文章不自动恢复。文章仅使用中文语义地址；`deploy/openresty-location.conf` 只保留字符集、缓存头与 Webhook 代理配置，修改后执行 `openresty -t` 并 reload。不要恢复旧地址兼容规则。静态部署不提供服务端 CMS 或动态文章编辑。
 
-测试：`python3 -m unittest discover -s tests/deployment -v`；现有 Astro 检查按 `AGENTS.md` 执行。通知流程必须用真实 CI 产物验证，单元测试不能代替公网发布证据。演练备份和运行回执记录于 `docs/changes/deploy-rehearsal.md` 及被忽略的 `test-results/deploy-rehearsal/`。
+测试：`python3 -m unittest discover -s tests/deployment -v`；现有 Astro 检查按 `AGENTS.md` 执行。通知流程必须用真实 CI 产物验证，单元测试不能代替公网发布证据。

@@ -317,7 +317,6 @@ Synthetic fixture; never published.
     article = await read(
       'dist/reviews/markdown-verification-20261108/index.html',
     ),
-    kit = await read('dist/components/index.html'),
     policy = await read('dist/ads/index.html');
   for (const html of [home, article])
     assert(html.includes('MDX_PIPELINE_TITLE'));
@@ -343,7 +342,7 @@ Synthetic fixture; never published.
         attr(node, 'hidden') === undefined,
     );
   }
-  for (const html of [article, kit]) assert(html.includes('987.65 ms'));
+  assert(article.includes('987.65 ms'));
   assert(
     home.includes('MARKDOWN_NEW_AD') && !article.includes('MARKDOWN_NEW_AD'),
   );

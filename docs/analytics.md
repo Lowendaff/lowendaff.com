@@ -10,13 +10,22 @@
 {
   "enabled": true,
   "allowedHosts": ["lowendaff.com"],
-  "excludePaths": ["/components/"],
+  "excludePaths": [],
   "providers": [
     {
       "name": "google-analytics",
       "type": "ga4",
       "enabled": true,
       "measurementId": "G-QJ1LPFHGL9"
+    },
+    {
+      "name": "umami",
+      "type": "script",
+      "enabled": true,
+      "src": "https://um.lumin.eu.org/script.js",
+      "attributes": {
+        "data-website-id": "9081cd4d-0a45-4b36-a0a0-ef456fef6add"
+      }
     }
   ]
 }
@@ -24,11 +33,11 @@
 
 - 顶层 `enabled`：全部统计的总开关。
 - `allowedHosts`：允许统计的精确域名，不填写协议、端口或路径；本地 127.0.0.1 / localhost 不在其中。
-- `excludePaths`：排除的精确路径，按本站约定保留末尾 `/`。
+- `excludePaths`：可选排除的精确路径列表（按本站约定保留末尾 `/`，例如 `["/preview/"]`）。
 - `providers[].enabled`：单个平台的开关；`name` 是唯一的配置标识。
 - `measurementId`：GA4 Measurement ID。它会出现在公开页面中，属于前端标识，不是管理凭据。
 
-只有正式可收录构建才嵌入统计配置；开发、预览和 PR 构建不发送统计。即使把正式 dist 放到本地预览，浏览器也会先校验域名。组件展示页默认排除，空标签页仍可记录真实访问。
+只有正式可收录构建才嵌入统计配置；开发、预览和 PR 构建不发送统计。即使把正式 dist 放到本地预览，浏览器也会先校验域名。空标签页仍可记录真实访问。
 
 GA4 由适配器统一初始化，多个 GA4 目标共用一次脚本加载；每个目标只配置一次。当前是原生页面导航，不追加 SPA 路由 page_view。自定义事件与 Google Tag Manager 容器不是本次配置范围。
 

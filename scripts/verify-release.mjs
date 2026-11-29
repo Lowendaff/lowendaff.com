@@ -107,7 +107,6 @@ for (const file of pages) {
   assert.match(html, /href="\/rss.xml"/, file);
   const policy =
     indexable &&
-    file !== 'components/index.html' &&
     !(
       ['tags/index.html', 'map/index.html'].includes(file) &&
       !pages.some((path) => path.startsWith('reviews/'))
@@ -193,12 +192,23 @@ await assert.rejects(
   { code: 'ENOENT' },
   'RSS is served only at /rss.xml',
 );
+for (const retired of [
+  'reviews/100tb-cn2/index.html',
+  'reviews/100tb-美国洛杉矶-cn2-vps-测试记录-20261007/index.html',
+  'reviews/panstarcloud-singapore/index.html',
+  'components/index.html',
+]) {
+  await assert.rejects(
+    read(retired),
+    { code: 'ENOENT' },
+    `Retired page must not be generated: ${retired}`,
+  );
+}
 assert.match(rss, /<rss version="2.0">/);
 assert(
   !rss.includes('web.archive.org'),
   'RSS must only list locally rendered posts',
 );
-assert(!sitemap.includes('/components/'), 'UI kit excluded from sitemap');
 assert.equal(sitemap.includes('<loc>'), indexable, 'Sitemap publication mode');
 assert.equal(robots.includes('Allow: /'), indexable, 'Robots publication mode');
 assert.deepEqual(
@@ -211,11 +221,6 @@ assert.equal(
   indexable,
 );
 assert(!/priority|changefreq/.test(sitemap), 'No invented sitemap hints');
-assert(!llms.includes('/components/'), 'UI kit excluded from AI directory');
-assert(
-  !llmsFull.includes('/components/'),
-  'UI kit excluded from full AI corpus',
-);
 const reviewPages = pages.filter((path) => path.startsWith('reviews/'));
 assert.equal(
   (rss.match(/<item>/g) || []).length,

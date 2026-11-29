@@ -1,100 +1,165 @@
-# LowEndAFF Astro 主题
+# LowEndAFF (`lowendaff_ui`)
 
-使用 Astro、Content Collections、MDX 和 Tailwind CSS 构建的静态测评站点，支持 VPS 与独立服务器测试记录。测评、广告和 Sponsors 均由内容集合驱动；通过 GitHub CI 构建静态产物，交由 Webhook 自动部署到 OpenResty。
+[LowEndAFF](https://lowendaff.com/) 的静态站点源码仓库，基于 **Astro 7**、**Content Collections**、**MDX**、**Tailwind CSS v4** 与 **ECharts 6** 构建，专注全球 **VPS / 云主机**与**物理独立服务器**硬件跑分、IP 质量、流媒体解锁、三网带宽/延迟及回程路由测试手记。
+
+全站采用 Notion 暖纸 / 深墨编辑室视觉系统（详见 [`DESIGN.md`](DESIGN.md) 与 [`PRODUCT.md`](PRODUCT.md)），所有测评、五处广告位与赞助商均由纯静态集合驱动；`main` 分支通过 GitHub Actions 构建静态产物，经签名 Webhook 自动原子发布至 1Panel / OpenResty。
+
+---
+
+## 核心特性与站点路由
+
+| 路由                                                                             | 说明                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`、`/vps/`、`/dedicated/`                                                      | 测评主列表（每页 20 条），支持「全部 / VPS / 独立服务器」视角切换、**按商家去重随机置顶**（同一商家多篇 `pinned: true` 每次随机抽取 1 篇置顶，其余回落常规日期流）、列表首位原生轮播广告、首屏右侧精选赞助卡片与友情链接                                                                                                           |
+| `/exotic/`                                                                       | **奇葩小国**专题页，严格匹配《奇葩小国》正篇覆盖的 44 个国家/地区代码（`src/lib/exotic.ts`，支持 Frontmatter `exotic` 显式覆盖）                                                                                                                                                                                                   |
+| `/map/`                                                                          | **3D 测评地球**，基于 Natural Earth 矢量海岸线与国境线按主题色实时绘制，支持拖拽旋转、缩放与悬停停转，右侧常驻地区+文章双面板，并按 `reviewType` 严格隔离城市标记与计数                                                                                                                                                            |
+| `/tags/`                                                                         | 星云标签画板与多标签/地区组合筛选，按 `reviewType` 隔离未选中标签与统计徽标                                                                                                                                                                                                                                                        |
+| `/vendors/[slug]/`、`/countries/[code]/`                                         | 商家聚合页与国家/地区聚合页（同商家或同国家已发布测评 `>= 2` 篇时自动生成）                                                                                                                                                                                                                                                        |
+| `/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/`                                  | 测评正文页：桌面吸顶章节栏 / 移动折叠目录、购买表格与 `作者评价` 卡片、`vm-cpu-telemetry` ECharts `%st/%si` 缩放折线图、独服 SMBIOS/EDAC/RAID/SMART/NUMA 硬件核验、拆分式 IP 质量检测、带平台图标/语义状态/国旗的流媒体解锁表、双栈 `TCP 延迟测试`、脱敏 BGP 拓扑图、交互式 `路由追踪` / `TCP 大包回程路由` 选择器及独立随机广告位 |
+| `/ads/`                                                                          | 广告位规格、报价分组与合作须知，由 `src/content/advertising/policy.md` 驱动                                                                                                                                                                                                                                                        |
+| `/sitemap.xml`、`/rss.xml`、`/llms.txt`、`/llms-full.txt`、`/ai/reviews/[id].md` | 搜索引擎与 AI / GEO 友好端点，配合 `@resvg/resvg-wasm` 动态生成每篇测评的 OpenGraph 社交分享图（`/og/reviews/[id].png`）                                                                                                                                                                                                           |
+
+---
 
 ## 本地开发
 
-Node.js >= 22.12，CI 使用 Node.js 24；通过 npm 和锁文件安装依赖。
+环境要求：**Node.js >= 22.12**（CI 使用 Node.js 24），统一使用 `npm ci` 与 `package-lock.json`。
 
-```sh
+```bash
 npm ci
 npm run hooks:install
 npm run dev
 ```
 
-默认地址 `http://127.0.0.1:4321/`。页面包括 `/tags/`、`/map/`、`/ads/` 和 `/components/`。测评地址由 Frontmatter `permalink` 决定，使用 `/reviews/{规范化标题}-{测试日期YYYYMMDD}/`，保留末尾 `/`，与文件名解耦。
+- 本地开发默认监听 `http://127.0.0.1:4321/`；构建产物预览可使用 `npm run preview -- --port 4323`。
+- 每份克隆首次执行一次 `npm run hooks:install` 启用仓库原生 `.githooks/pre-commit`。该 Hook 在隔离临时快照中检查实际暂存内容的 Prettier 格式、固定链接契约、Content Schema 与 MDX 构建，绝不自动改写工作区或污染本地预览缓存（详见 [Git Hook 使用说明](docs/git-hooks.md)）。
 
-每份克隆执行一次 `hooks:install`；它只修改本仓库的 Git 配置，遇到其他 hook 会提示人工合并。
+---
 
-## 内容入口
+## 内容集合与配置入口
 
-| 内容 | 编辑位置 |
-| --- | --- |
-| 测评、目录元数据、跑分、路由 | `src/content/posts/*.mdx` |
-| 首页轮播广告 | `src/content/ads/home/*.md` |
-| 首页「赞助商精选」卡片 | `src/content/ads/home/featured/*.md` |
-| 文章头部广告 | `src/content/ads/article-top/*.md` |
-| 文章尾部广告 | `src/content/ads/article-bottom/*.md` |
-| 文章侧边栏广告 | `src/content/ads/article-sidebar/*.md` |
-| Sponsors 链接、SVG、启用状态 | `src/content/sponsors/*.md` |
-| 广告页价格、合作政策、联系方式 | `src/content/advertising/policy.md` |
-| 内容校验 | `src/content.config.ts` |
+所有真实内容与站点开关均通过受 Zod Schema 校验的文件维护，不在组件或脚本中硬编码商家信息：
 
-详见 [内容维护指南](docs/content-authoring.md)。开发模式监听文件变化；静态部署须重新构建并发布 `dist/` 才会更新。随机排序和轮播在浏览器执行，商家名单由 Markdown 决定。
+| 类别                    | 路径                                                               | 说明                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 测评文章                | `src/content/posts/*.mdx`                                          | `reviewType: 'vps' \| 'dedicated'`，支持草稿（`draft: true`）与置顶（`pinned: true`）                   |
+| 脱敏 BGP 拓扑图         | `public/archive-assets/<slug>/*.svg`                               | `review:import` 自动清洗脚本/外链并掩码本机 IP 与前缀后生成                                             |
+| 首页轮播 / 右侧精选广告 | `src/content/ads/home/*.md`、`src/content/ads/home/featured/*.md`  | 独立维护，前端随机起序与排布，尊重 `prefers-reduced-motion`                                             |
+| 文章顶 / 底 / 侧栏广告  | `src/content/ads/article-{top,bottom,sidebar}/*.md`                | 三处独立随机排序，互不串用                                                                              |
+| 赞助商（Sponsors）      | `src/content/sponsors/*.md` + `src/assets/sponsors/*.svg`          | 仅在文章侧栏展示，独立控制启用状态                                                                      |
+| 广告合作政策            | `src/content/advertising/policy.md`                                | 驱动 `/ads/` 页面内容                                                                                   |
+| 友情链接                | `src/data/friends.json`                                            | 仅在首页底部渲染                                                                                        |
+| 统计平台                | `src/config/analytics.json`                                        | 支持 GA4 与通用外部脚本统计（如 Umami），仅在生产白名单域名注入（见 [统计配置](docs/analytics.md)）     |
+| 搜索引擎与 IndexNow     | `src/config/search-engines.json`                                   | 控制构建期内容摘要索引与部署后公网核验 + IndexNow 增量通知（见 [搜索引擎接入](docs/search-engines.md)） |
+| 跑分报告 JSON Schema    | `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json` | 官方 `lowendaff-bench` Draft 2020-12 强校验契约（当前 `v0.1.5`）                                        |
 
-统计平台统一由 `src/config/analytics.json` 配置，支持 GA4 和外部脚本型平台；配置示例、启停与扩展方式见 [统计配置](docs/analytics.md)。
+更多编辑细则参见 [内容维护指南](docs/content-authoring.md)。
 
-新文章从 [VPS / 独服模板](templates/reviews/README.md) 复制，以普通 Markdown 正文编写（扩展名仍为 `.mdx`）。维护说明见内容指南“易读测评格式”；`src/loaders/posts.ts` 在构建/开发时将正文转换为既有数据模型，页面组件继续复用。
+---
 
-## 写作与提交
+## 测评导入工作流与内置 Agent Skills
 
-1. 从模板创建文章，填写标题、测试日期、必填元数据与真实测试内容；每篇文章（含草稿）必须填写 `geo.city`、`geo.latitude`、`geo.longitude`；`reviewType` 使用 `vps` 或 `dedicated`。
-2. 运行 `npm run urls:fill` 补齐缺失的 `permalink`。已有地址不会被覆盖；已提交的非草稿地址保持不变。
-3. 草稿使用 `draft: true`，不生成文章页面，但仍须通过格式和字段校验。完成内容后改为 `draft: false` 并本地预览。
-4. `git add` 后正常提交。`pre-commit` 检查实际暂存内容的排版、URL、Schema 与 MDX 构建；失败会阻止提交，修复后需重新暂存。
+### 1. 从 `lowendaff-bench` JSON 自动导入（推荐）
 
-```sh
-npm run urls:check    # 检查工作区文章的 URL
-npm run check:staged  # 主动检查本次暂存快照
+新测评优先使用 `lowendaff-bench`（`v0.1.5+`，向下兼容 `v0.1.2` / `v0.1.4`）输出的 `--format json` 报告，配合社论元数据 JSON 一键合成标准 `.mdx` 与脱敏 BGP SVG：
+
+```bash
+# 1) Dry-run 预检固定链接唯一性、标准章节完整性与客观缺测声明
+npm run review:import -- \
+  --report test-results/bench-import/report.json \
+  --meta test-results/bench-import/editorial.json \
+  --out src/content/posts/<slug>.mdx \
+  --dry-run
+
+# 2) 生成草稿（默认 draft: true）或追加 --publish 直接设为正式发布
+npm run review:import -- \
+  --report test-results/bench-import/report.json \
+  --meta test-results/bench-import/editorial.json \
+  --out src/content/posts/<slug>.mdx \
+  --overwrite
 ```
 
-Hook 支持部分暂存，在临时目录构建，不自动格式化、补地址或暂存文件，也不影响本地预览缓存。纯文档提交跳过文章校验。详细范围与故障处理见 [Git Hook 使用说明](docs/git-hooks.md)。
+- **隐私与安全护栏**：即使原始报告开启 `show_ip: true`，导入器也会自动掩码本机 IPv4/IPv6、宣告前缀、`ip.quality` 备注、`network.tcping` / `network.trace` 错误诊断与 BGP SVG 节点文本，并拦截未知测试插件防止静默丢数据。
+- **固定链接冻结契约**：测评地址统一为 `/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/`（保留末尾 `/`），与文件名解耦。非草稿文章一旦提交即永久冻结，全站作为全新站点运行，不生成旧链接别名或 301 跳转（见 [模板与 URL 说明](templates/reviews/README.md)）。
+- **手工编写模板**：不使用跑分 JSON 时，可从 [`templates/reviews/`](templates/reviews/README.md) 复制 VPS / 独服模板编写，并运行 `npm run urls:fill` 自动补全缺失的 `permalink`。
 
-本地 hook 可被跳过，GitHub CI 的 `Article format and build` 仍负责最终验证；未安装 hook 的其他克隆和网页提交同样受 CI 校验。
+### 2. 仓库内置 AI Agent Skills
 
-## 检查与构建
+仓库在 `.agents/skills/` 下内置并随 Git 同步两份专用测评发布 Skill，供支持 `SKILL.md` 的 AI 编码助手开箱即用：
 
-```sh
+| Skill                        | 路径                                                                                                       | 适用范围                                                                                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lowendaff-vps-review`       | [`.agents/skills/lowendaff-vps-review/SKILL.md`](.agents/skills/lowendaff-vps-review/SKILL.md)             | **VPS / 云主机 / 虚拟机 / 容器**（`reviewType: 'vps'`）：6 列紧凑套餐表、`vm-cpu-telemetry` `%st/%si` 采样折线图、原生/DNS 解锁、双栈 TCP 延迟与三网回程路由导入与验收             |
+| `lowendaff-dedicated-review` | [`.agents/skills/lowendaff-dedicated-review/SKILL.md`](.agents/skills/lowendaff-dedicated-review/SKILL.md) | **物理独立服务器 / 裸金属**（`reviewType: 'dedicated'`）：单机 `offer` 或多现机 `plans`、SMBIOS 内存插槽与降频/ECC 核验、RAID/ZFS 与 SMART 硬盘健康鉴定、NUMA 拓扑及多网口链路验收 |
+
+> 其余通用第三方 UI 审查与 Figma 协作 Skill（如 `apple-design-skill`、`impeccable`、`unslop`、`web-design-guidelines`、`figma-*`）由开发者按需挂载在本地 `.agents/skills/`（已被 `.gitignore` 排除），不在本仓库重复托管。
+
+---
+
+## 质量门禁与本地验证
+
+提交前或修改解析器、Schema、模板与集合逻辑后，请**串行**执行以下检查（`verify:templates`、`verify:markdown` 与 `verify:pipeline` 在隔离工作区注入合成夹具验证，切勿与构建或格式检查并行运行）：
+
+```bash
 npm run format:check
 npm run urls:check
+npm run check:staged
 npm run verify:urls
 npm run verify:hooks
 npm run verify:map
+npm run verify:types
 npm run check
+PUBLIC_SITE_INDEXABLE=true npm run build
+PUBLIC_SITE_INDEXABLE=true npm run verify:release
 npm run build
-npm run verify:content
 npm run verify:release
-npm run verify:seo
-npm run verify:pipeline
-npm run verify:markdown
 npm run verify:readable
+npm run verify:bench
+npm run verify:seo
+npm run verify:indexnow
+npm run verify:analytics
+npm run verify:fonts
 npm run verify:templates
+npm run verify:markdown
+npm run verify:pipeline
 ```
 
-`verify:hooks` 在隔离 Git 仓库中验证真实提交行为。`verify:pipeline`、`verify:markdown` 和 `verify:templates` 使用临时文章验证集合与模板，结束后清理夹具并重建预览版；不要与其他构建或内容编辑同时运行。`verify:markdown` 的临时浏览器场景输出在 `/tmp/lowendaff-content-scenarios/`，不进入 `dist/`。
+部署脚本单元测试可执行 `python3 -m unittest discover -s tests/deployment -v`，说明见 [验证指南](docs/verification.md)。
 
-`npm run preview -- --port 4323` 查看构建结果。浏览器回归脚本位于 `scripts/`，供 Playwright MCP 执行，非独立 Node CLI；完整入口见 [验证指南](docs/verification.md)。
+---
 
-## 工程结构
+## 目录结构
 
-- `src/layouts/`：站点外壳与文章布局。
-- `src/components/mdx/`：参数卡、终端、表格与优惠组件。
-- `src/components/archive/`：归档正文、路由选择器、BGP 与 Sponsors。
-- `src/components/ads/`：首页轮播、首页精选及三个文章广告位的组件。
-- `src/lib/`：集合查询和通用视图转换，不保存商家或测评数据。
-- `src/styles/`：Tokyo Night Day / Tokyo Night 语义主题；跟随系统及手动切换。
-- `public/`：站点头像；Sponsors SVG 在 `src/assets/sponsors/`。
-- `tests/fixtures/wordpress/`：正文验证和目录溯源所需的原始快照。
-- `docs/`：当前设计映射、内容维护、验证与发布指南。
+```text
+.
+├── .agents/skills/          # 仓库内置 VPS / 独立服务器测评导入与发布 Agent Skills
+├── .github/workflows/       # Content validation（格式/契约/构建）与 Deploy static site 工作流
+├── .githooks/               # 原生 pre-commit 暂存快照隔离校验
+├── deploy/                  # OpenResty 配置片段与 Webhook 原子发布/回滚 Python 脚本
+├── docs/                    # 内容编写、统计、搜索引擎、Git Hook、部署与验证规范文档
+├── public/                  # 品牌标识、OFL 字体许可、50m 地球地理数据与脱敏 BGP SVG（archive-assets/）
+├── schemas/bench/           # lowendaff-bench 官方 JSON Schema（report / vps / dedicated）
+├── scripts/                 # 报告导入器、构建后字体子集与 IndexNow 生成器、全套 verify:* 门禁
+├── src/
+│   ├── assets/sponsors/     # 在投赞助商矢量标识 SVG
+│   ├── components/          # 列表、3D 地球面板、路由探索器、ECharts 图表、解锁图标与五处广告组件
+│   ├── config/              # analytics.json 与 search-engines.json
+│   ├── content/             # posts、ads、sponsors、advertising 集合数据
+│   ├── data/                # 友情链接配置（friends.json）
+│   ├── layouts/             # 全局外壳 BaseLayout 与测评详情 ReviewLayout
+│   ├── lib/                 # Markdown 解析、跑分报告导入、置顶随机抽签、地球几何、OG 渲染与 SEO 工具
+│   ├── loaders/             # Astro Content Loader（将易读测评 Markdown 转为结构化视图模型）
+│   ├── pages/               # 全站静态路由、RSS、Sitemap、llms.txt、AI Markdown 镜像与动态国旗/OG 端点
+│   ├── scripts/             # 按需渐进增强的客户端交互脚本（主题、轮播、3D 地球、路由切换、ECharts）
+│   └── styles/              # Notion 暖纸 / 深墨语义 Token 与响应式排版样式（构建期自动子集化中文字体）
+├── templates/reviews/       # 手工编写 VPS / 独立服务器测评模板与填写说明
+└── tests/                   # lowendaff-bench 跑分夹具与部署脚本单元测试
+```
 
-旧 JSON、重复快照、历史截图及一次性迁移脚本已归档至仓库外；恢复索引见 [清理记录](docs/changes/git-preparation.md)。依赖、构建产物、测试输出和本机工具配置由 `.gitignore` 排除；保留 `package-lock.json` 和 `.env.example`。
+---
 
-## 部署与内容边界
+## 部署架构
 
-[验证指南](docs/verification.md) · [组件映射](docs/stage-4-component-map.md) · [部署指南](docs/deployment.md) · [搜索引擎接入](docs/search-engines.md)
-
-推送 `main` 后，成功的 CI 构建产物通过 `adnanh/webhook` 发布到 1Panel/OpenResty；PR 不部署。服务器只提供静态文件，无需安装 Node.js 或 npm。
-
-本地与 PR 默认 noindex；正式发布的收录开关由 CI 与服务器配置共同控制，详见部署指南。站点提供 `/sitemap.xml`、`/rss.xml` 和 `/llms.txt`；不保留旧站地址或 301 跳转。
-
-当前正式文章为 `src/content/posts/100tb-cn2.mdx`。其余已撤下历史文章不自动恢复，模板占位内容不能发布；文章集合为空时仍可构建。模板、广告和 Sponsors 独立维护，测试使用临时合成文章。
+1. **构建与校验**：推送 `main` 或发起 Pull Request 时，GitHub Actions `Content validation`（检查名 `Article format and build`）运行格式、URL 冻结、Schema、构建与正反例回归；仅 `main` 分支成功构建后上传静态产物。
+2. **签名 Webhook 发布**：`Deploy static site` 工作流向服务器 `adnanh/webhook` 发送 HMAC 签名通知，`deploy/deploy.py` 下载对应构建产物、校验收录标志（本地/PR 默认 `noindex`，线上由 `SITE_INDEXABLE` 与服务器 `LOWENDAFF_SITE_INDEXABLE` 双重确认）并原子切换软链接，服务器无需安装 Node.js。
+3. **上线回执与主动推送**：发布完成后自动核验公网 `https://lowendaff.com/deployment.json` 的提交哈希与运行编号，并对比内容摘要向搜索引擎发送 IndexNow 增量通知（详见 [部署指南](docs/deployment.md) 与 [发布指南](docs/release-guide.md)）。

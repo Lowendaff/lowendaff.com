@@ -90,7 +90,7 @@ test('strict configuration and canonical URL boundaries', () => {
   for (const url of [
     'https://evil.example/',
     `${home}?country=US`,
-    `${home}components/`,
+    `${home}internal/`,
     `${home}reviews/../ads/`,
   ])
     assert.throws(() =>
@@ -306,11 +306,11 @@ test('production emits only sitemap pages and key; preview removes both submissi
     ),
   );
   try {
-    await mkdir(new URL('components/', root));
+    await mkdir(new URL('internal/', root));
     await writeFile(new URL('index.html', root), html('<h1>首页</h1>'));
     await writeFile(
-      new URL('components/index.html', root),
-      html('<h1>UI kit</h1>'),
+      new URL('internal/index.html', root),
+      html('<h1>Internal</h1>'),
     );
     await writeFile(
       new URL('sitemap.xml', root),

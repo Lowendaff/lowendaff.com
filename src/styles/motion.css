@@ -6,22 +6,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-page .hero-copy h1 {
-    animation: statement-fade 360ms var(--motion-arrive) both;
-  }
-
   .theme-picker[open] .theme-options,
   .mobile-nav[open] nav {
     animation: menu-fade var(--motion-panel) var(--motion-arrive);
-  }
-}
-
-@keyframes statement-fade {
-  from {
-    opacity: 0.82;
-  }
-  to {
-    opacity: 1;
   }
 }
 

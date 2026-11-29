@@ -1,7 +1,7 @@
 {
   "enabled": true,
   "allowedHosts": ["lowendaff.com"],
-  "excludePaths": ["/components/"],
+  "excludePaths": [],
   "providers": [
     {
       "name": "google-analytics",

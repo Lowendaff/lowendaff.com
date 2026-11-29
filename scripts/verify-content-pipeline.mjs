@@ -17,13 +17,13 @@ updatedAt: '2026-11-09'
 testedAt: '2026-11-01'
 draft: ${draft}
 ---
-import VpsSpecCard from '../../components/mdx/VpsSpecCard.astro';
+import BenchmarkTerminal from '../../components/mdx/BenchmarkTerminal.astro';
 
 ## Pipeline fixture heading
 
 This paragraph must render through the MDX collection.
 
-<VpsSpecCard specs={[{ label: 'Fixture CPU', value: '1 vCPU' }]} />
+<BenchmarkTerminal title="Fixture CPU" output="1 vCPU" />
 `;
 
 let workDir;
@@ -59,7 +59,7 @@ try {
   assert(
     article.includes('This paragraph must render through the MDX collection.'),
   );
-  assert(article.includes('data-component="VpsSpecCard"'));
+  assert(article.includes('data-component="BenchmarkTerminal"'));
   assert(article.includes('href="#pipeline-fixture-heading"'));
   for (const file of [
     'index.html',

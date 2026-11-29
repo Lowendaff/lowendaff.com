@@ -7,7 +7,7 @@ import { analyticsSchema, analyticsForPage } from '../src/lib/analytics.ts';
 const fixture = () => ({
   enabled: true,
   allowedHosts: ['lowendaff.com'],
-  excludePaths: ['/components/'],
+  excludePaths: ['/draft-preview/'],
   providers: [
     {
       name: 'google',
@@ -99,7 +99,7 @@ test('Master switch, provider switch, excluded page and preview build suppress t
   const config = analyticsSchema.parse(fixture());
   assert.equal(analyticsForPage(config, true, '/').length, 1);
   assert.equal(analyticsForPage(config, false, '/').length, 0);
-  assert.equal(analyticsForPage(config, true, '/components/').length, 0);
+  assert.equal(analyticsForPage(config, true, '/draft-preview/').length, 0);
   config.enabled = false;
   assert.equal(analyticsForPage(config, true, '/').length, 0);
   config.enabled = true;

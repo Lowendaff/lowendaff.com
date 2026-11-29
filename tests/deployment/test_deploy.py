@@ -50,7 +50,6 @@ class DeploymentTests(unittest.TestCase):
             'index.html': html, 'exotic/index.html': html, 'ads/index.html': html,
             'tags/index.html': '<meta name="robots" content="noindex,nofollow">',
             'map/index.html': '<meta name="robots" content="noindex,nofollow">',
-            'components/index.html': '<meta name="robots" content="noindex,nofollow">',
             'robots.txt': 'User-agent: *\nAllow: /\nSitemap: https://lowendaff.com/sitemap.xml\n' if indexable else 'User-agent: *\nDisallow: /\n',
             'sitemap.xml': '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join(f'<url><loc>{url}</loc></url>' for url in urls) + '</urlset>',
             'rss.xml': 'fixture', 'llms.txt': 'fixture', '_astro/site.css': 'fixture',
@@ -149,7 +148,7 @@ class DeploymentTests(unittest.TestCase):
             {'index.html': '<meta name="robots" content="noindex,nofollow">'},
             {'robots.txt': 'User-agent: *\nDisallow: /\n'},
             {'sitemap.xml': '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>'},
-            {'components/index.html': '<meta name="robots" content="index,follow">'},
+            {'tags/index.html': '<meta name="robots" content="index,follow">'},
         ]:
             with self.subTest(override=override), patch.dict(os.environ, {'LOWENDAFF_SITE_INDEXABLE': 'true'}):
                 data = payload()

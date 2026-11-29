@@ -155,7 +155,11 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .openviking/
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/lowendaff-vps-review/
+!.agents/skills/lowendaff-dedicated-review/
 .playwright-mcp/
 test-results/
 playwright-report/

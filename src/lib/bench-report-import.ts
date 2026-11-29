@@ -449,6 +449,8 @@ function escapeCell(value: unknown): string {
     .replaceAll(']', '\\]')
     .replaceAll('`', '\\`')
     .replaceAll('<', '\\<')
+    .replaceAll('{', '\\{')
+    .replaceAll('}', '\\}')
     .replaceAll('\n', ' ');
 }
 
@@ -527,11 +529,52 @@ function formatCompanyUsage(
   return dualIsp === true ? `${base}（双 ISP）` : base;
 }
 
-function redactInlineIpTokens(text: string): string {
+function escapeMdxProse(text: string): string {
+  return text
+    .replaceAll('\\', '\\\\')
+    .replaceAll('{', '\\{')
+    .replaceAll('}', '\\}')
+    .replaceAll('<', '\\<')
+    .replaceAll('\n', ' ');
+}
+
+function maskIpsPlain(text: string): string {
   return text.replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, (m) => {
     const masked = maskIpAddress(m);
-    return masked ? `\`${masked}\`` : m;
+    return masked ?? m;
   });
+}
+
+function inlineCodeSpan(raw: string): string {
+  const cleaned = raw.replace(/\r?\n/g, ' ').trim();
+  const maxTicks = Math.max(
+    0,
+    ...Array.from(cleaned.matchAll(/`+/g), (m) => m[0].length),
+  );
+  const fence = '`'.repeat(maxTicks + 1);
+  const needsPad =
+    cleaned.startsWith('`') ||
+    cleaned.endsWith('`') ||
+    cleaned.startsWith(' ') ||
+    cleaned.endsWith(' ');
+  return needsPad
+    ? `${fence} ${cleaned} ${fence}`
+    : `${fence}${cleaned}${fence}`;
+}
+
+function redactInlineIpTokens(text: string): string {
+  const ipRe = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
+  let out = '';
+  let lastIdx = 0;
+  for (const match of text.matchAll(ipRe)) {
+    const idx = match.index ?? 0;
+    out += escapeMdxProse(text.slice(lastIdx, idx));
+    const masked = maskIpAddress(match[0]);
+    out += masked ? `\`${masked}\`` : escapeMdxProse(match[0]);
+    lastIdx = idx + match[0].length;
+  }
+  out += escapeMdxProse(text.slice(lastIdx));
+  return out;
 }
 
 function formatScoreVerdict(verdict: unknown): string {
@@ -821,6 +864,15 @@ function buildHopRows(hops: AnyRecord[], isNetflix: boolean): unknown[][] {
   return rows;
 }
 
+const TRACE_LOOKUP_ERR_CN: Record<string, string> = {
+  NoServer: '未找到可用测速/探测节点',
+  Id: '节点标识无效',
+  Format: '返回格式无法解析',
+  NoTarget: '未解析到目标地址',
+  Url: '目标 URL 无效',
+  Place: '目标区域不可用',
+};
+
 function formatRouteOutcome(
   routeObj: AnyRecord,
   prefix = '',
@@ -840,14 +892,49 @@ function formatRouteOutcome(
     return { note: `${prefix}${status}`, hops: tr.hops ?? [] };
   }
   if (routeObj.Unavailable) {
+    const unav = routeObj.Unavailable as AnyRecord;
+    if (typeof unav?.Unfetched === 'string') {
+      return {
+        note: `${prefix}目标不可用（无法拉取目标节点：${inlineCodeSpan(maskIpsPlain(unav.Unfetched))}）。`,
+        hops: null,
+      };
+    }
+    if (typeof unav?.Unreadable === 'string') {
+      return {
+        note: `${prefix}目标不可用（无法读取目标节点：${inlineCodeSpan(maskIpsPlain(unav.Unreadable))}）。`,
+        hops: null,
+      };
+    }
+    if (typeof unav?.Answer === 'string') {
+      return {
+        note: `${prefix}目标不可用（${TRACE_LOOKUP_ERR_CN[unav.Answer] ?? inlineCodeSpan(unav.Answer)}）。`,
+        hops: null,
+      };
+    }
     return {
-      note: `${prefix}目标不可用（${JSON.stringify(routeObj.Unavailable)}）。`,
+      note: `${prefix}目标不可用（${inlineCodeSpan(maskIpsPlain(JSON.stringify(unav)))}）。`,
       hops: null,
     };
   }
   if (routeObj.Failed) {
+    const failed = routeObj.Failed;
+    if (failed === 'Nothing') {
+      return {
+        note: `${prefix}探测失败（无响应）。`,
+        hops: null,
+      };
+    }
+    if (typeof failed === 'object' && failed !== null) {
+      const fObj = failed as AnyRecord;
+      if (typeof fObj.Error === 'string') {
+        return {
+          note: `${prefix}探测失败（${inlineCodeSpan(maskIpsPlain(fObj.Error))}）。`,
+          hops: null,
+        };
+      }
+    }
     return {
-      note: `${prefix}探测失败（${JSON.stringify(routeObj.Failed)}）。`,
+      note: `${prefix}探测失败（${inlineCodeSpan(maskIpsPlain(JSON.stringify(failed)))}）。`,
       hops: null,
     };
   }

@@ -34,7 +34,7 @@ npm run review:import -- \
 - 校验并输出脱敏后的 `/archive-assets/<slug>/bgp-ipv4.svg`（及 `bgp-ipv6.svg`），即使输入报告误开 `show_ip: true` 也会自动抹除本机公网地址与前缀；
 - 生成 `%st` / `%si` 交互折线图（`vm-cpu-telemetry` 代码块）、系统运行时间与负载、CPU 八项基准（含 `7-Zip` / `y-cruncher` CPU 利用率）、拆分 `路由宣告 ASN` 与 `RIR 网段登记标识（org）` 的 `IP 质量检测`、拆分的 Cloudflare / Apple CDN 吞吐与延迟表、6 列标准路由表与 `TCP 大包回程路由`；
 - 若未来 `lowendaff-bench` 新增未适配的测试插件或 CPU 子项，导入器会直接报错提醒升级映射，绝不静默漏项；
-- 自动格式化为符合 Prettier 规范的 `.mdx`（默认 `draft: true`），作者只需补充可选的 `## 买` 与 `## 评`，确认无误后将 `draft` 改为 `false`。字段映射细则见 [v0.1.2 报告对照说明](../../docs/changes/bench-report-v0.1.2.md)。
+- 自动格式化为符合 Prettier 规范的 `.mdx`（默认 `draft: true`），作者只需补充可选的 `## 买` 与 `## 评`，确认无误后将 `draft` 改为 `false`。完整流程可参考 `.agents/skills/lowendaff-{vps,dedicated}-review/SKILL.md`。
 
 ## 手工模板选择与使用
 

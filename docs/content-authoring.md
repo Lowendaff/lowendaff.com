@@ -8,7 +8,7 @@ Astro 在开发时监听内容，在构建时生成静态页面。Markdown 改�
 
 ## 文章地址
 
-文章地址由 Frontmatter `permalink` 管理，采用 `/reviews/{规范化标题}-{测试日期YYYYMMDD}/`。填写标题和 `testedAt` 后运行 `npm run urls:fill`；已有地址不被覆盖。运行 `npm run urls:check` 可在提交前检查缺失、格式、重复及已发布地址变更。完整流程见 `templates/reviews/README.md` 与 `docs/changes/review-urls.md`。
+文章地址由 Frontmatter `permalink` 管理，采用 `/reviews/{规范化标题}-{测试日期YYYYMMDD}/`。填写标题和 `testedAt` 后运行 `npm run urls:fill`；已有地址不被覆盖。运行 `npm run urls:check` 可在提交前检查缺失、格式、重复及已发布地址变更。完整流程见 `templates/reviews/README.md`。
 
 ## 测评地图
 
@@ -22,13 +22,13 @@ Astro 在开发时监听内容，在构建时生成静态页面。Markdown 改�
 
 五个位置分别维护，目录决定投放位置：
 
-| 位置 | Markdown 目录 | 集合 / 组件 |
-| --- | --- | --- |
-| 首页测试记录轮播 | `src/content/ads/home/*.md` | `homeAds` / `HomeFeedCarousel.astro` |
-| 首页「赞助商精选」 | `src/content/ads/home/featured/*.md` | `homeFeaturedAds` / `HomeAds.astro` |
-| 文章头 | `src/content/ads/article-top/` | `articleTopAds` / `ArticleTopAds.astro` |
-| 文章尾 | `src/content/ads/article-bottom/` | `articleBottomAds` / `ArticleBottomAds.astro` |
-| 文章侧边栏 | `src/content/ads/article-sidebar/` | `articleSidebarAds` / `ArticleSidebarAds.astro` |
+| 位置               | Markdown 目录                        | 集合 / 组件                                     |
+| ------------------ | ------------------------------------ | ----------------------------------------------- |
+| 首页测试记录轮播   | `src/content/ads/home/*.md`          | `homeAds` / `HomeFeedCarousel.astro`            |
+| 首页「赞助商精选」 | `src/content/ads/home/featured/*.md` | `homeFeaturedAds` / `HomeAds.astro`             |
+| 文章头             | `src/content/ads/article-top/`       | `articleTopAds` / `ArticleTopAds.astro`         |
+| 文章尾             | `src/content/ads/article-bottom/`    | `articleBottomAds` / `ArticleBottomAds.astro`   |
+| 文章侧边栏         | `src/content/ads/article-sidebar/`   | `articleSidebarAds` / `ArticleSidebarAds.astro` |
 
 一份 Markdown 只属于一个位置，例如 `src/content/ads/home/example-cloud.md`：
 
@@ -80,28 +80,31 @@ source: 品牌授权或素材来源
 
 `reviewType` 同时控制首页「全部 / VPS / 独立服务器」筛选、列表与文章头部标签。标签云可将类型与商家、国家组合筛选，筛选状态保存在 URL（例如 `/?type=dedicated`）。切换类型重置页码，每页仍为 20 条；分类不依赖自由填写的 `categories` / `tags`。新文章必须按实际产品填写类型，未填写时兼容为 `vps`。
 
-文件名使用平铺 kebab-case，决定 `/reviews/<id>/`。最小原生 MDX 示例：
+文件名使用平铺 kebab-case，而公开访问路径由 `permalink` 决定。最小原生 MDX 示例：
 
 ```mdx
 ---
 kind: review
+permalink: '/reviews/example-cloud-测试记录-20261107/'
 title: Example Cloud 测试记录
 description: 本次实测的范围与条件。
 vendor: Example Cloud
 country: US
 location: 美国
+geo:
+  city: 洛杉矶
+  latitude: 34.0522
+  longitude: -118.2437
 publishedAt: '2026-11-07'
 testedAt: '2026-11-07'
 draft: false
-specs:
-  - label: 实测核心
-    value: 按实际结果填写
 ---
-import VpsSpecCard from '../../components/mdx/VpsSpecCard.astro';
+
+import BenchmarkTerminal from '../../components/mdx/BenchmarkTerminal.astro';
 
 ## 配置
 
-<VpsSpecCard specs={frontmatter.specs} />
+<BenchmarkTerminal title="实测核心" output="按实际结果填写" />
 
 在这里写真实测评正文与证据。
 ```
@@ -119,10 +122,10 @@ import VpsSpecCard from '../../components/mdx/VpsSpecCard.astro';
 ```markdown
 ## CPU 性能测试
 
-| 测试项目 | 测试结果 |
-| --- | --- |
+| 测试项目   | 测试结果   |
+| ---------- | ---------- |
 | 单线程测试 | 按实测填写 |
-| 多线程测试 | N/A |
+| 多线程测试 | N/A        |
 
 ## 服务解锁测试
 
@@ -130,8 +133,8 @@ import VpsSpecCard from '../../components/mdx/VpsSpecCard.astro';
 
 #### AIGC
 
-| 服务 | 状态 |
-| --- | --- |
+| 服务     | 状态       |
+| -------- | ---------- |
 | 示例服务 | 按实测填写 |
 ```
 

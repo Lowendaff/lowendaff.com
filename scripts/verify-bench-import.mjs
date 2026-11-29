@@ -570,6 +570,37 @@ test('VPS v0.1.4 fixture renders all 9 standard sections, ECharts telemetry, v0.
   assert(
     oomRendered.mdx.includes('| 1m | 超时（35 s） | — | 超时（35 s） | — |'),
   );
+
+  // Route Unavailable/Failed & braces in diagnostics must produce MDX-safe inline code / escaped braces
+  const unavReport = structuredClone(vpsReport);
+  const trList = unavReport.runs.find((r) => r.id === 'network.trace').output
+    .ipv4;
+  trList[0].route = {
+    Unavailable: {
+      Unfetched:
+        'download failed: error for url (https://redirector.googlevideo.com/report_mapping?di=no) {"code":403} on 198.51.100.42',
+    },
+  };
+  trList[1].route = { Failed: 'Nothing' };
+  const unavRendered = renderBenchReport(
+    unavReport,
+    {
+      vendor: 'GoMami',
+      country: 'HK',
+      location: '香港',
+      geo: { city: '香港', latitude: 22.27832, longitude: 114.17469 },
+      publishedAt: '2026-11-25',
+      testedAt: '2026-11-25 18:06 CST',
+    },
+    { assetSlug: 'fixture-unav' },
+  );
+  assert(
+    unavRendered.mdx.includes(
+      '目标不可用（无法拉取目标节点：`download failed: error for url (https://redirector.googlevideo.com/report_mapping?di=no) {"code":403} on 198.51.*.*`）。',
+    ),
+  );
+  assert(unavRendered.mdx.includes('探测失败（无响应）。'));
+  assert(!unavRendered.mdx.includes('198.51.100.42'));
 });
 
 test('Dedicated v0.1.4 fixture renders SMBIOS slots/EDAC/BMC, RAID array+passthrough, ZFS, SMART TB+CRC, multi-NIC Bond/PCIe, v0.1.4 IP/unlock, and TCP routes', async () => {
