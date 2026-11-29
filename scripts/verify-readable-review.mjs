@@ -261,3 +261,22 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
     'MO',
   ]);
 });
+
+test('isExoticPost strictly matches the 44 canonical exotic territories unless explicitly overridden', async () => {
+  const { EXOTIC_TERRITORIES, isExoticPost } =
+    await import('../src/lib/exotic.ts');
+  assert.equal(EXOTIC_TERRITORIES.length, 44);
+  assert.equal(isExoticPost({ data: { country: 'AR' } }), true);
+  assert.equal(isExoticPost({ data: { country: 'PA' } }), true);
+  for (const code of ['SE', 'IN', 'PK', 'VN', 'BD', 'IQ', 'HK', 'US', 'JP']) {
+    assert.equal(
+      isExoticPost({
+        data: { country: code },
+      }),
+      false,
+      `Expected ${code} outside 44-territory list to be excluded`,
+    );
+  }
+  assert.equal(isExoticPost({ data: { country: 'AR', exotic: false } }), false);
+  assert.equal(isExoticPost({ data: { country: 'IQ', exotic: true } }), true);
+});

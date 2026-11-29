@@ -1,49 +1,19 @@
-import type { CollectionEntry } from 'astro:content';
+let exoticTerritoryCodes: Set<string> | undefined;
 
-/** Mainstream data-center hubs; countries outside this set (or explicitly tagged) appear in 奇葩小国. */
-const MAINSTREAM_COUNTRIES = new Set([
-  'US',
-  'CN',
-  'HK',
-  'MO',
-  'TW',
-  'JP',
-  'SG',
-  'KR',
-  'DE',
-  'GB',
-  'UK',
-  'NL',
-  'FR',
-  'CA',
-  'AU',
-]);
+export function isExoticTerritoryCode(code?: string): boolean {
+  if (!code || code === 'unspecified') return false;
+  exoticTerritoryCodes ??= new Set(EXOTIC_TERRITORIES.map((t) => t.code));
+  return exoticTerritoryCodes.has(code.trim().toUpperCase());
+}
 
-const EXOTIC_KEYWORDS = new Set([
-  '奇葩小国',
-  '冷门地区',
-  '冷门线路',
-  '冷门网络',
-  '小众机房',
-  'exotic',
-]);
-
-export function isExoticPost(post: CollectionEntry<'posts'>): boolean {
-  const { exotic, country, categories = [], tags = [] } = post.data;
-  if (typeof exotic === 'boolean') {
-    return exotic;
+/** Include a post in 奇葩小国 only when its country belongs to the 44-territory episode list (unless explicitly overridden via frontmatter `exotic`). */
+export function isExoticPost(post: {
+  data: { exotic?: boolean; country?: string };
+}): boolean {
+  if (typeof post.data.exotic === 'boolean') {
+    return post.data.exotic;
   }
-  for (const token of [...categories, ...tags]) {
-    if (
-      EXOTIC_KEYWORDS.has(token.trim().toLowerCase()) ||
-      EXOTIC_KEYWORDS.has(token.trim())
-    ) {
-      return true;
-    }
-  }
-  return Boolean(
-    country && country !== 'unspecified' && !MAINSTREAM_COUNTRIES.has(country),
-  );
+  return isExoticTerritoryCode(post.data.country);
 }
 
 export type ExoticZone = 'africa' | 'latam' | 'europe' | 'asia';
