@@ -203,6 +203,10 @@ const MEDIA_RESTRICTION_CN: Record<string, string> = {
   ProxyDetected: 'ProxyDetected',
 };
 
+const MEDIA_SERVICE_NAME_CN: Record<string, string> = {
+  Bilibili: 'Bilibili 港澳台',
+};
+
 const TAIER_CITIES_CN: Record<string, string> = {
   Beijing: '北京',
   Shanghai: '上海',
@@ -2288,9 +2292,10 @@ export function renderBenchReport(
             const rawMode = r[unlockField];
             const modeLabel =
               rawMode === 'native' ? '原生' : rawMode === 'dns' ? 'DNS' : null;
+            const svcName = MEDIA_SERVICE_NAME_CN[r.name] ?? r.name;
             return showUnlockCol
-              ? [r.name, MEDIA_VERDICT_CN[tag] ?? tag, region, modeLabel, note]
-              : [r.name, MEDIA_VERDICT_CN[tag] ?? tag, region, note];
+              ? [svcName, MEDIA_VERDICT_CN[tag] ?? tag, region, modeLabel, note]
+              : [svcName, MEDIA_VERDICT_CN[tag] ?? tag, region, note];
           }),
         );
       }

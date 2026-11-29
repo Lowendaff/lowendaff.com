@@ -241,6 +241,7 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
     'Spotify',
     'Bahamut Anime',
     'Bilibili',
+    'Bilibili 港澳台',
     'U-NEXT',
     'TVer',
     'BBC iPlayer',
@@ -251,6 +252,11 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
     assert.match(spec.viewBox, /^0 \d+ (24 (14|16|18|24)|48 48)$/);
     assert.ok(spec.body.includes('<path') || spec.body.includes('<rect'));
   }
+
+  assert.deepEqual(
+    resolveUnlockPlatformIcon('Bilibili 港澳台'),
+    resolveUnlockPlatformIcon('Bilibili'),
+  );
 
   const parsed = convert(
     '## 服务解锁测试\n\n### IPv4\n\n#### Multination\n\n| 服务 | 状态 | 区域 | 解锁方式 | 检测备注 |\n| --- | --- | --- | --- | --- |\n| Netflix | 可用 | HK/MO | 原生 | — |\n| Disney+ | 可用 | ES | 原生 | — |',

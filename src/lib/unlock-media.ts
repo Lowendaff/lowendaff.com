@@ -197,6 +197,12 @@ const PLATFORM_MAP: Record<string, RawMapping> = {
 
   // Asia-Pacific platforms
   bilibili: { pack: 'si', key: 'bilibili', light: '#0092C7', dark: '#38BDF8' },
+  'bilibili 港澳台': {
+    pack: 'si',
+    key: 'bilibili',
+    light: '#0092C7',
+    dark: '#38BDF8',
+  },
   'bahamut anime': {
     pack: 'arc',
     key: 'bahamut',
