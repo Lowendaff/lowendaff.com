@@ -105,7 +105,33 @@ tags:
     "实测机型为 Supermicro SYS-510P-MR（主板 X12STH-SYS），搭载单颗 8 核 16 线程 Xeon E-2388G 与两条 32 GB 美光 DDR4 ECC RDIMM，EDAC 内存未纠正错误为 0。",
     "主系统盘为三星 PM9A1 1 TB NVMe（通电约 1420 小时、累计写入 4.85 TB、寿命仅消耗 1%），健康状况良好；副盘挂载在 MegaRAID 3108 阵列卡下。",
     "配备独立 ASPEED IPMI 2.0 带外管理，重装系统与救砖方便；月流量 50 TB 按出方向单向计算。"
-  ]
+  ],
+  "en": {
+    "title": "ExampleProvider Tokyo Xeon E-2388G Dedicated Server Benchmark Review",
+    "location": "Tokyo, Japan",
+    "city": "Tokyo",
+    "tags": ["Xeon", "Dedicated Server", "ECC"],
+    "price": "$129.00/mo",
+    "offer": {
+      "cpu": "Intel Xeon E-2388G (1x 8C/16T)",
+      "memory": "64 GB DDR4 ECC RDIMM (2x 32 GB)",
+      "disk": "1x 1 TB NVMe SSD + 1x 2 TB Enterprise HDD",
+      "raid": "Onboard NVMe + MegaRAID Hardware Controller",
+      "port": "1 Gbps Dedicated (10 Gbps Upgrade Optional)",
+      "traffic": "50 TB/mo (Outbound Only)",
+      "ip": "1x IPv4 + /64 IPv6",
+      "ipmi": "Dedicated ASPEED IPMI 2.0 with KVM-over-IP & Virtual Media",
+      "delivery": "Automated provisioning within 2 hours",
+      "monthly": "$129.00",
+      "setup": "No setup fee",
+      "notes": "Free replacement via ticket for any drive reporting SMART bad sectors."
+    },
+    "verdict": "Supermicro bare-metal chassis with Xeon E-2388G and 64 GB ECC RAM; 1% wear on the PM9A1 NVMe boot drive and dedicated ASPEED IPMI 2.0 (50 TB outbound-only).",
+    "verdictParagraphs": [
+      "Built on a Supermicro SYS-510P-MR (X12STH-SYS board) with an 8-core / 16-thread Xeon E-2388G and dual 32 GB Micron DDR4 ECC RDIMMs reporting zero EDAC uncorrected errors.",
+      "The Samsung PM9A1 1 TB NVMe boot drive shows ~1,420 power-on hours, 4.85 TB written, and 1% wear; dedicated ASPEED IPMI 2.0 is included and the 50 TB quota is metered outbound-only."
+    ]
+  }
 }
 ```
 

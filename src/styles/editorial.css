@@ -259,6 +259,34 @@
   line-height: 1.8;
   color: var(--text);
 }
+.purchase-details .archive-quote {
+  border-color: color-mix(in srgb, var(--sticker-orange-fg) 30%, var(--border));
+  border-inline-start: 3px solid var(--sticker-orange-fg);
+  background: var(--sticker-orange-bg);
+  font-size: 14.5px;
+  line-height: 1.78;
+  margin: 14px 0;
+  padding: 13px 16px;
+}
+.purchase-details .archive-quote strong {
+  color: var(--sticker-orange-fg);
+  font-weight: 600;
+}
+.purchase-details .archive-quote code {
+  font-family:
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.purchase-details .archive-quote a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* Notion Media Well for article images & BGP charts */
 .archive-image {
@@ -518,6 +546,18 @@
     tbody
     > tr
     > :nth-child(2),
+  [data-review-panels='speed']
+    .data-table
+    table:has(thead tr > th:nth-child(6):last-child)
+    tbody
+    > tr
+    > :nth-child(3),
+  [data-review-panels='speed']
+    .data-table
+    table:has(thead tr > th:nth-child(6):last-child)
+    tbody
+    > tr
+    > :nth-child(4),
   [data-review-panels='speed']
     .data-table
     table:has(thead tr > th:nth-child(6):last-child)

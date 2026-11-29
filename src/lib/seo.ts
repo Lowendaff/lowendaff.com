@@ -1,10 +1,13 @@
+import { HTML_LANG, SITE_DESCRIPTIONS, type Locale } from './i18n.ts';
+
 /** Shared public identity. Review facts always come from Content Collections. */
 export const siteIdentity = {
   name: 'LowEndAFF',
-  description:
-    '全球 VPS 与独立服务器测试记录，涵盖硬件性能、三网回程、BGP 与服务解锁，提供测试条件和原始数据供读者核对。',
+  description: SITE_DESCRIPTIONS.zh,
+  descriptionEn: SITE_DESCRIPTIONS.en,
   logo: '/brand/lowendaff-avatar.jpg',
   defaultOgImage: '/og/default.png',
+  defaultOgImageEn: '/og/en/default.png',
   sameAs: [
     'https://github.com/Lowendaff',
     'https://t.me/lowendaff_blog',
@@ -45,6 +48,7 @@ export function structuredData({
   coverImage,
   breadcrumbs = [],
   items = [],
+  locale = 'zh',
 }: {
   title: string;
   description: string;
@@ -53,10 +57,13 @@ export function structuredData({
   coverImage?: string;
   breadcrumbs?: Breadcrumb[];
   items?: ListEntry[];
+  locale?: Locale;
 }) {
   const home = new URL('/', canonical).href;
+  const siteUrl = new URL(locale === 'en' ? '/en/' : '/', canonical).href;
+  const lang = HTML_LANG[locale];
   const publisher = `${home}#organization`;
-  const website = `${home}#website`;
+  const website = `${siteUrl}#website`;
   const page = `${canonical.href}#webpage`;
   const breadcrumb = `${canonical.href}#breadcrumb`;
   const itemListId = `${canonical.href}#itemlist`;
@@ -78,8 +85,8 @@ export function structuredData({
         '@type': 'WebSite',
         '@id': website,
         name: siteIdentity.name,
-        url: home,
-        inLanguage: 'zh-CN',
+        url: siteUrl,
+        inLanguage: lang,
         publisher: { '@id': publisher },
       },
       {
@@ -88,7 +95,7 @@ export function structuredData({
         url: canonical.href,
         name: title,
         description,
-        inLanguage: 'zh-CN',
+        inLanguage: lang,
         isPartOf: { '@id': website },
         ...(breadcrumbs.length ? { breadcrumb: { '@id': breadcrumb } } : {}),
         ...(article
@@ -114,7 +121,7 @@ export function structuredData({
               },
               publisher: { '@id': publisher },
               mainEntityOfPage: { '@id': page },
-              inLanguage: 'zh-CN',
+              inLanguage: lang,
               ...(article.license ? { license: article.license } : {}),
               ...(article.location
                 ? {

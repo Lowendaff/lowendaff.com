@@ -12,4 +12,10 @@ url: https://console.evoxt.com/aff.php?aff=160
 source: https://evoxt.com/malaysia-dedicated-server/
 enabled: true
 order: 7
+en:
+  title: Evoxt Malaysia Dedicated Servers
+  description: Hosted inside the Kuala Lumpur AIMS data center. Rent full bare-metal servers for Malaysian deployments or contact Evoxt for custom hardware builds.
+  tags:
+    - Malaysia
+    - Custom Bare Metal
 ---

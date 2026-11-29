@@ -2,9 +2,14 @@ import { readFile, writeFile, rename, stat, rm } from 'node:fs/promises';
 import path from 'node:path';
 import {
   generateReviewPermalink,
+  generateEnglishReviewPermalink,
   assertUniqueReviewUrls,
 } from '../src/lib/review-url.ts';
-import { readPosts, insertPermalink } from './review-url-files.mjs';
+import {
+  readPosts,
+  insertPermalink,
+  insertEnglishPermalink,
+} from './review-url-files.mjs';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -24,18 +29,49 @@ for (const post of posts) {
     (selected.size && !selected.has(post.file))
   )
     continue;
-  if (Object.hasOwn(post.data, 'permalink')) continue;
-  try {
-    post.data.permalink = generateReviewPermalink(
-      post.data.title,
-      post.data.testedAt,
-    );
-  } catch (error) {
-    throw new Error(`${post.file}: ${error.message}`);
+
+  const missingZh = !Object.hasOwn(post.data, 'permalink');
+  const hasEnBlock =
+    post.data.en !== undefined &&
+    post.data.en !== null &&
+    typeof post.data.en === 'object';
+  const missingEn = hasEnBlock && !Object.hasOwn(post.data.en, 'permalink');
+
+  if (!missingZh && !missingEn) continue;
+
+  let next = post.source;
+  const filledLabels = [];
+
+  if (missingZh) {
+    try {
+      post.data.permalink = generateReviewPermalink(
+        post.data.title,
+        post.data.testedAt,
+      );
+    } catch (error) {
+      throw new Error(`${post.file}: ${error.message}`);
+    }
+    next = insertPermalink(next, post.data.permalink);
+    filledLabels.push(post.data.permalink);
   }
+
+  if (missingEn) {
+    try {
+      post.data.en.permalink = generateEnglishReviewPermalink(
+        post.data.en.title,
+        post.data.testedAt,
+      );
+    } catch (error) {
+      throw new Error(`${post.file}: ${error.message}`);
+    }
+    next = insertEnglishPermalink(next, post.data.en.permalink);
+    filledLabels.push(post.data.en.permalink);
+  }
+
   plans.push({
     ...post,
-    next: insertPermalink(post.source, post.data.permalink),
+    next,
+    filledLabels,
   });
 }
 // Check all reserved addresses before writing any file, including drafts.
@@ -60,7 +96,7 @@ for (const plan of plans) {
     }
   }
   console.log(
-    `${dryRun ? 'Would fill' : 'Filled'} ${plan.file}: ${plan.data.permalink}`,
+    `${dryRun ? 'Would fill' : 'Filled'} ${plan.file}: ${plan.filledLabels.join(', ')}`,
   );
 }
 console.log(

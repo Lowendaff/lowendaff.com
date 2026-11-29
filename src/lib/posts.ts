@@ -1,7 +1,9 @@
 import { getCollection } from 'astro:content';
-import type { CollectionEntry } from 'astro:content';
-import { rankPostsWithVendorPinCap } from './post-sort';
-import { assertUniqueReviewUrls } from './review-url';
+import { rankPostsWithVendorPinCap } from './post-sort.ts';
+import { postEnglishPermalink, postPath } from './records.ts';
+import { assertUniqueReviewUrls } from './review-url.ts';
+
+export { postEnglishPermalink, postPath };
 
 /** One publication filter for routes, directories and feeds. Drafts never ship. */
 export async function getPublishedEntries(
@@ -35,6 +37,3 @@ export async function getPublishedPosts(
     ({ data }) => data.kind === 'review',
   );
 }
-
-export const postPath = ({ data }: Pick<CollectionEntry<'posts'>, 'data'>) =>
-  encodeURI(data.permalink!);

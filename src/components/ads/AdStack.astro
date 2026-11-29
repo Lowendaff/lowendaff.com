@@ -1,23 +1,31 @@
 ---
 import type { Ad } from '../../lib/commercial';
+import { localeFromPathname, localePath, type Locale } from '../../lib/i18n';
 import BrandMark from './BrandMark.astro';
 import Icon from '../Icon.astro';
+
 interface Props {
   ads: Ad[];
   placement: 'sidebar' | 'article-top' | 'article-bottom';
+  locale?: Locale;
 }
-const { placement, ads } = Astro.props;
+
+const { placement, ads, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 ---
 
 {ads.length > 0 && (
   <aside
     class:list={['commercial-slot', `commercial-${placement}`]}
-    aria-label="广告"
+    aria-label={isEn ? 'Sponsored' : '广告'}
     data-ad-slot={placement}
   >
     <div class="commercial-slot-header">
-      <span>赞助商精选</span>
-      <a href="/ads/">合作说明</a>
+      <span>{isEn ? 'Featured Sponsors' : '赞助商精选'}</span>
+      <a href={localePath('/ads/', locale)}>
+        {isEn ? 'Advertise' : '合作说明'}
+      </a>
     </div>
     <div class="commercial-stack" data-ad-stack>
       {ads.map((ad) => (
@@ -27,7 +35,7 @@ const { placement, ads } = Astro.props;
           rel="sponsored nofollow noopener noreferrer"
           class="commercial-creative brand-card"
           data-ad-brand={ad.name}
-          aria-label={`${ad.name}：了解产品`}
+          aria-label={isEn ? `${ad.name}: Learn more` : `${ad.name}：了解产品`}
         >
           <div class="brand-card-top">
             <BrandMark name={ad.name} logo={ad.logo} logoDark={ad.logoDark} />

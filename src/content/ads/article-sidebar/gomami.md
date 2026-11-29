@@ -12,4 +12,10 @@ theme: orange
 enabled: true
 order: 1
 source: https://gomami.io/store/fra-pulse
+en:
+  title: GoMami Frankfurt Pulse Cloud Servers
+  description: Frankfurt is the European node in the Pulse lineup, providing China-optimized return routing for teams hosting workloads in Germany.
+  tags:
+    - Frankfurt
+    - China Optimized
 ---

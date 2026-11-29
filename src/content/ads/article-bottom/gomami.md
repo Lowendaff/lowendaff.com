@@ -12,4 +12,10 @@ theme: orange
 enabled: true
 order: 1
 source: https://docs.gomami.io/faq/network/
+en:
+  title: GoMami DDoS Protection
+  description: Every cloud server includes baseline mitigation. Sites facing frequent volumetric attacks can add dedicated traffic-scrubbing protection on demand.
+  tags:
+    - Traffic Scrubbing
+    - Optional Add-On
 ---

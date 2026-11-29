@@ -1,0 +1,149 @@
+---
+import Icon from './Icon.astro';
+import { type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+  zhHref: string;
+  enHref: string;
+}
+
+const { locale, zhHref, enHref } = Astro.props;
+const isEn = locale === 'en';
+const toggleLabel = isEn
+  ? 'Language: English (switch language)'
+  : '语言：简体中文（切换语言）';
+const options = [
+  {
+    code: 'zh' as const,
+    label: '简体中文',
+    href: zhHref,
+    hreflang: 'zh-Hans',
+    lang: 'zh-CN',
+  },
+  {
+    code: 'en' as const,
+    label: 'English',
+    href: enHref,
+    hreflang: 'en',
+    lang: 'en',
+  },
+];
+---
+
+<details class="lang-picker">
+  <summary aria-label={toggleLabel} title={toggleLabel}>
+    <Icon name="translate-2-line" size={18} />
+    <span class="lang-badge" translate="no">
+      {isEn ? 'EN' : '中文'}
+    </span>
+  </summary>
+  <div
+    class="lang-options"
+    role="group"
+    aria-label={isEn ? 'Select language' : '选择语言'}
+  >
+    {options.map((opt) => {
+      const active = opt.code === locale;
+      return (
+        <a
+          href={opt.href}
+          hreflang={opt.hreflang}
+          lang={opt.lang}
+          data-set-locale={opt.code}
+          aria-current={active ? 'true' : undefined}
+          translate="no"
+        >
+          <span>{opt.label}</span>
+          <span class="lang-check" aria-hidden="true">
+            <Icon name="check" size={16} />
+          </span>
+        </a>
+      );
+    })}
+  </div>
+</details>
+
+<style>
+  .lang-picker {
+    position: relative;
+  }
+  .lang-picker summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: var(--radius-sm);
+    list-style: none;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: var(--transition-ui);
+  }
+  @media (max-width: 760px) {
+    .lang-picker summary {
+      height: var(--control-h-md);
+      padding: 0 9px;
+      border-radius: var(--radius-md);
+    }
+  }
+  .lang-picker summary::-webkit-details-marker {
+    display: none;
+  }
+  .lang-picker summary:hover,
+  .lang-picker[open] summary {
+    color: var(--text);
+    background: var(--subtle);
+  }
+  .lang-badge {
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+  .lang-options {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    width: 156px;
+    padding: 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--raised);
+    box-shadow: var(--shadow-md);
+    z-index: 40;
+  }
+  .lang-options a {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--text);
+    transition: var(--transition-ui);
+  }
+  .lang-options a:hover {
+    background: var(--subtle);
+  }
+  .lang-options a[aria-current='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .lang-check {
+    display: flex;
+    margin-left: auto;
+    visibility: hidden;
+  }
+  .lang-options a[aria-current='true'] .lang-check {
+    visibility: visible;
+  }
+  .lang-options a:focus-visible {
+    outline-offset: -2px;
+  }
+</style>

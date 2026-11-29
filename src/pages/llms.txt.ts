@@ -33,6 +33,7 @@ export const GET: APIRoute = async ({ site }) => {
           ),
           `- [全量实测语料（LLM 精简版）](${url('/llms-full.txt')}): 汇总全部已发布测评的完整跑分表格与路由自治域路径摘要。`,
           `- [RSS](${url('/rss.xml')}): 已发布的测试记录订阅源。`,
+          `- [English AI Index](${url('/en/llms.txt')}): English benchmark directory (en).`,
           '',
           '## 阅读与引用',
           '',

@@ -25,6 +25,50 @@ purchaseUrl: 'https://billing.mejiro.io/aff.php?aff=2&a=add&pid=18'
 price: '$15.00 / 月（另需 $10.00 初装费）'
 terms: '无在线率 SLA 担保；首单开通 24 小时内且用流不超过 25GB 可工单退月租，但 $10 初装费与通道手续费一经开通不可退还；PayPal 自动创建订阅需手动取消，开出黑名单 IP 可在 24 小时内免费更换'
 verdict: '香港百元级稀缺物理 ARM64（aarch64）单板独立服务器（Radxa ROCK 3A，四核 Cortex-A55 / 2GB LPDDR4 / 128GB 铠侠 NVMe 损耗仅 2%，$15/月 + $10 初装费）：无虚拟化开销，非常适合适配原生 ARM 环境开发与构建；分配 AS209642 港区原生 0 欺诈商业 IPv4（25 端口全通、解锁港台主流流媒体），共享 500Mbps 不限流量跑满 477 Mbps 且移动 CMI/CMIN2 直连高速。'
+en:
+  permalink: /en/reviews/mejiro-network-hong-kong-arm-dedicated-server-benchmark-review-20261129/
+  title: MEJIRO Network Hong Kong ARM Dedicated Server Benchmark Review
+  description: Hands-on benchmark of MEJIRO Network's bare-metal ARM64 single-board dedicated server in Tseung Kwan O, Hong Kong (Radxa ROCK 3A, quad-core ARM Cortex-A55, 2 GB LPDDR4, 128 GB KIOXIA NVMe SSD, shared 500 Mbps unmetered at $15/mo + $10 setup). Includes an AS209642 Hong Kong Native IP unlocking HK/TW streaming and fast direct China Mobile CMI/CMIN2 routes.
+  location: Hong Kong
+  city: Hong Kong
+  tags:
+    - Hong Kong
+    - ARM
+    - Dedicated Server
+    - Native IP
+    - Unmetered Bandwidth
+  price: $15.00 / mo (+ $10.00 setup fee)
+  terms: No uptime SLA guarantee; monthly fee refundable via ticket within 24 hours of first order if bandwidth usage is under 25 GB, while the $10 setup fee and gateway fees are non-refundable; PayPal creates an automatic subscription requiring manual cancellation; blacklisted initial IPs can be replaced free within 24 hours
+  verdict: A rare sub-$20 bare-metal ARM64 (aarch64) single-board dedicated server in Hong Kong (Radxa ROCK 3A, quad-core Cortex-A55 / 2GB LPDDR4 / 128GB KIOXIA NVMe at 2% wear, $15/mo + $10 setup) with zero virtualization overhead for native ARM development, an AS209642 0-fraud Hong Kong commercial Native IP (open port 25, HK/TW streaming unlocks), 477 Mbps sustained throughput on a shared 500 Mbps unmetered port, and fast direct China Mobile CMI/CMIN2 routing.
+  buyMarkdown: |-
+    | Item                     | Official Specification & Pricing                           |
+    | ------------------------ | ---------------------------------------------------------- |
+    | Processor                | Quad-core ARM Cortex-A55 (1 × 4 cores @ 1.99 GHz, aarch64) |
+    | Memory                   | 2 GB onboard LPDDR4                                        |
+    | Storage                  | 1 × 128 GB NVMe SSD (tested KIOXIA BG4A)                   |
+    | RAID                     | Single NVMe passthrough (No RAID)                          |
+    | Network Port             | Shared 500 Mbps (onboard 1 Gbps NIC)                       |
+    | Bandwidth                | Unlimited                                                  |
+    | IP Addresses             | 1 × IPv4 (/32, no IPv6)                                    |
+    | Out-of-Band (IPMI / KVM) | Single-board architecture without dedicated IPMI / BMC     |
+    | Monthly Price            | $15.00 / mo (+ $10.00 setup fee)                           |
+    | One-Time Setup Fee       | $10.00                                                     |
+
+    [Order from MEJIRO Network](https://billing.mejiro.io/aff.php?aff=2&a=add&pid=18)
+
+    Supports PayPal and Alipay via Stripe; setup fees are non-refundable once provisioned, and newly assigned blacklisted IPs can be replaced free of charge via ticket within 24 hours.
+
+    Merchant Policies: [Terms of Service (ToS)](https://billing.mejiro.io/index.php?rp=/knowledgebase/1/Terms-of-Service.html) · [Acceptable Use Policy (AUP)](https://billing.mejiro.io/index.php?rp=/knowledgebase/3/Acceptable-Use-Policy.html) · [Privacy Policy](https://billing.mejiro.io/index.php?rp=/knowledgebase/5/Privacy-Policy.html)
+
+    Affiliate disclosure: We may earn a commission if you purchase through the links above at no extra cost to you.
+  verdictMarkdown: |-
+    Whereas sub-$20 offerings in Hong Kong data centers are almost exclusively x86 KVM virtual machines, MEJIRO Network's $15/mo (+ $10 one-time setup) ARM Dedicated Server stands out as a scarce physical aarch64 bare-metal node. Underlying hardware is a Radxa ROCK 3A single-board computer (Rockchip RK3568 SoC, U-Boot 2026.07-rc4 firmware, Debian 13 arm64 kernel 6.12.95) equipped with a quad-core ARM Cortex-A55 CPU (1992 MHz, 32 KiB L1d/L1i, 512 KiB L2, hardware AES crypto extensions) and 2 GB onboard non-ECC LPDDR4 RAM (1.92 GiB visible; device-tree SBC architecture omits x86 SMBIOS DIMM tables, NUMA nodes, and dedicated IPMI/BMC). With zero hypervisor overhead, full kernel-module loading, and native Docker Buildx execution, it is ideal for native ARMv8 cross-validation, CI builds, lightweight gateways, and always-on dev/test workloads.
+
+    Storage delivery and drive health are solid: the board mounts a single non-RAID 128 GB KIOXIA OEM/enterprise M.2 SSD (KIOXIA KBG40ZNS128G BG4A) reporting SMART Passed health, 5,947 power-on hours (~8.1 months), only 269.23 GB total host writes, just 2% wear, 0 reallocated sectors, and a 43 °C operating temperature. Disk fio benchmarks hit 26,856 / 26,839 IOPS (~104.9 MiB/s) in 4K random read/write, ~279.5 / 287.8 MiB/s at 64K, and 322.5 / 359.8 MiB/s at 1M sequential—essentially saturating the RK3568 single-lane PCIe 2.0 ceiling. Compute matches the efficiency-focused Cortex-A55 microarchitecture: Geekbench 7.1.0 Preview scored 197 single-core and 432 multi-core (completed with temporary swap on 2 GB RAM), Sysbench 1T/4T hit 975.80 / 2,895.81 events/s, 7-Zip 1T/4T reached 1,667 / 4,405 MIPS, UnixBench 1T/4T posted 452.7 / 1,109.6, and HPL delivered 4.06 GFLOPS (y-cruncher and Prime95 were skipped automatically due to no aarch64 binaries)—not built for heavy parallel compilation, yet plenty for container orchestration and small services.
+
+    IP cleanliness and Hong Kong streaming unlocks add further value: the single-stack /32 IPv4 (via onboard rk_gmac gigabit Ethernet, no IPv6) is natively originated by MEJIRO's own AS209642 (Mejiro Network Limited) in Tseung Kwan O, Hong Kong, with BGP transit via Cogent (AS174), Lumen (AS3356), PCCW (AS3491), and Aperture Science (AS38008). All four GeoIP providers identify it as a Hong Kong commercial (Business) Native IP with 0/100 fraud scores on Scamalytics and ProxyCheck, zero GreyNoise noise, 0/19 DNSBL hits, and outbound port 25 returning 220 across all eight mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail). It natively unlocks Hong Kong (HK) Netflix, YouTube Premium, Disney+, Prime Video, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, and Max, plus HK/MO/TW Bilibili, Bahamut Anime Crazy, Viu, myTV SUPER, and HOY TV (TikTok does not operate in Hong Kong).
+
+    Public bandwidth and China 3-Carrier Return Routes show full local port speed, stellar China Mobile direct peering, steady China Telecom transit, and detoured China Unicom paths: on its shared 500 Mbps unmetered port, local Cloudflare Hong Kong (HKG, Bufferbloat Grade A) hit 473.3 Mbps down / 467.6 Mbps up, 4-round Apple CDN sustained 460.9–476.5 Mbps bidirectional, iperf3 Tokyo reached 373.7 / 421.3 Mbps, and median TCP latency measured 30.3 ms to Singapore and 59.0 ms to Tokyo. Toward mainland China, China Mobile CMNET peers directly via HK CMI (AS58453) and CMIN2 enters AS58807 via AS38008, delivering 24.3 / 13.2 ms median TCP latency to Guangzhou Mobile CMNET/CMIN2 and 340.9 / 454.4 Mbps down with 440.1 / 461.0 Mbps up to Shanghai/Guangzhou Mobile; China Telecom 163 connects directly via HK Lumen and Beijing/Guangzhou CN2 via HK PCCW at 155.7–187.2 ms median TCP latency (74.7–83.6 Mbps down / 101.7–114.1 Mbps up); China Unicom (4837 and Beijing/Shanghai 9929, apart from Guangzhou 9929 via HK GBL/CUG) largely detours through Singapore or US West Cogent/Lumen at 286–538 ms with 10%–60% packet loss. Checkout supports PayPal (creates an automatic recurring subscription that must be canceled manually in PayPal) and Alipay via Stripe; no uptime SLA is guaranteed, first-order monthly rent is refundable within 24 hours under 25 GB usage, the $10.00 setup and gateway fees are non-refundable, and blacklisted new IPs qualify for a free replacement within 24 hours.
 ---
 
 ## 买

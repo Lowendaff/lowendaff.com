@@ -1,11 +1,35 @@
 [
-  { "name": "🐟师傅", "url": "https://www.bug.cy/" },
-  { "name": "主机百科", "url": "https://zhujiwiki.com/" },
-  { "name": "古博", "url": "https://www.gubo.org/" },
-  { "name": "VPSlooking", "url": "https://vpslooking.com/" },
-  { "name": "VAVE乐园", "url": "https://vave.men/" },
-  { "name": "虎窝（阿虎的博客）", "url": "https://blog.ahu.moe/" },
-  { "name": "HostEvaluate", "url": "https://www.hostevaluate.com/" },
-  { "name": "VPS主机小镇", "url": "https://www.vpsxz.net/" },
-  { "name": "nanase’s REVIEW", "url": "https://review.nxtrace.org/" }
+  { "name": "🐟师傅", "nameEn": "Master Yu", "url": "https://www.bug.cy/" },
+  {
+    "name": "主机百科",
+    "nameEn": "ZhujiWiki",
+    "url": "https://zhujiwiki.com/"
+  },
+  { "name": "古博", "nameEn": "Gubo", "url": "https://www.gubo.org/" },
+  {
+    "name": "VPSlooking",
+    "nameEn": "VPSlooking",
+    "url": "https://vpslooking.com/"
+  },
+  { "name": "VAVE乐园", "nameEn": "VAVE Land", "url": "https://vave.men/" },
+  {
+    "name": "虎窝（阿虎的博客）",
+    "nameEn": "Ahu's Blog",
+    "url": "https://blog.ahu.moe/"
+  },
+  {
+    "name": "HostEvaluate",
+    "nameEn": "HostEvaluate",
+    "url": "https://www.hostevaluate.com/"
+  },
+  {
+    "name": "VPS主机小镇",
+    "nameEn": "VPS Town",
+    "url": "https://www.vpsxz.net/"
+  },
+  {
+    "name": "nanase’s REVIEW",
+    "nameEn": "nanase’s REVIEW",
+    "url": "https://review.nxtrace.org/"
+  }
 ]

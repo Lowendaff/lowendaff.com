@@ -69,9 +69,24 @@ else
     'Preview excludes IndexNow key',
   );
 assert.equal(new Set(urls).size, urls.length, 'Unique sitemap URLs');
+const pageSet = new Set(pages);
+const extractHreflangMap = (html) => {
+  const map = new Map();
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
+    const hreflang = tag.match(/\bhreflang="([^"]+)"/i)?.[1];
+    const href = tag.match(/\bhref="([^"]+)"/i)?.[1];
+    if (hreflang && href) map.set(hreflang, href);
+  }
+  return map;
+};
+const urlToPageFile = (href) =>
+  `${decodeURIComponent(new URL(href).pathname.slice(1))}index.html`;
+const hreflangByFile = new Map();
 const expectedUrls = new Set();
 for (const file of pages) {
   const html = await read(file);
+  const isEnPage = file.startsWith('en/');
   assert(!html.includes('mcp.figma.com'), `${file}: capture script leaked`);
   assert(
     !/http-equiv=["']refresh["']/i.test(html),
@@ -103,8 +118,24 @@ for (const file of pages) {
     /<link rel="canonical" href="https:\/\/lowendaff.com\//,
     file,
   );
+  assert.match(
+    html,
+    isEnPage ? /<html[^>]*\blang="en"/ : /<html[^>]*\blang="zh-CN"/,
+    `${file}: html lang`,
+  );
+  assert.match(
+    html,
+    isEnPage
+      ? /property="og:locale"\s+content="en_US"/
+      : /property="og:locale"\s+content="zh_CN"/,
+    `${file}: og:locale`,
+  );
   assert.match(html, /property="og:title"/, file);
-  assert.match(html, /href="\/rss.xml"/, file);
+  assert.match(
+    html,
+    isEnPage ? /href="\/en\/rss\.xml"/ : /href="\/rss\.xml"/,
+    file,
+  );
   const policy =
     indexable &&
     !(
@@ -135,9 +166,34 @@ for (const file of pages) {
     canonical && !new URL(canonical).search && !new URL(canonical).hash,
     `${file}: clean canonical`,
   );
+  const hreflangs = extractHreflangMap(html);
+  const zhHref = hreflangs.get('zh-Hans');
+  const enHref = hreflangs.get('en');
+  const xDefaultHref = hreflangs.get('x-default');
+  assert(zhHref && enHref && xDefaultHref, `${file}: hreflang links missing`);
+  assert.equal(xDefaultHref, enHref, `${file}: x-default must point to en URL`);
+  assert.equal(
+    isEnPage ? enHref : zhHref,
+    canonical,
+    `${file}: self-referencing hreflang must match canonical`,
+  );
+  assert(
+    pageSet.has(urlToPageFile(zhHref)),
+    `${file}: missing zh-Hans target ${zhHref}`,
+  );
+  assert(
+    pageSet.has(urlToPageFile(enHref)),
+    `${file}: missing en target ${enHref}`,
+  );
+  hreflangByFile.set(file, { zhHref, enHref });
   assert.equal(
     graph.find((node) => node['@type'] === 'WebPage').url,
     canonical,
+  );
+  assert.equal(
+    graph.find((node) => node['@type'] === 'WebPage').inLanguage,
+    isEnPage ? 'en' : 'zh-CN',
+    `${file}: WebPage.inLanguage`,
   );
   if (policy === 'index,follow') expectedUrls.add(canonical);
   for (const marker of [
@@ -147,10 +203,11 @@ for (const file of pages) {
     'property="og:locale"',
   ])
     assert(html.includes(marker), `${file}: ${marker}`);
-  if (file.startsWith('reviews/')) {
+  if (file.startsWith('reviews/') || file.startsWith('en/reviews/')) {
     const article = graph.find((node) => node['@type'] === 'BlogPosting');
     assert(article, `${file}: article schema missing`);
     assert.equal(article.url, canonical);
+    assert.equal(article.inLanguage, isEnPage ? 'en' : 'zh-CN');
     assert(article.image, `${file}: BlogPosting.image missing`);
     assert.equal(
       article.license,
@@ -170,18 +227,33 @@ for (const file of pages) {
     assert(!html.includes('展开全部'), `${file}: expand-all returned`);
   }
 }
+for (const [file, { zhHref, enHref }] of hreflangByFile) {
+  const partnerFile = urlToPageFile(file.startsWith('en/') ? zhHref : enHref);
+  const partner = hreflangByFile.get(partnerFile);
+  assert(partner, `${file}: missing reciprocal partner ${partnerFile}`);
+  assert.equal(partner.zhHref, zhHref, `${file}: reciprocal zh-Hans mismatch`);
+  assert.equal(partner.enHref, enHref, `${file}: reciprocal en mismatch`);
+}
 const rss = await read('rss.xml');
+const enRss = await read('en/rss.xml');
 const robots = await read('robots.txt');
 const llms = await read('llms.txt');
 const llmsFull = await read('llms-full.txt');
-const defaultOgBuf = await readFile(new URL('og/default.png', root));
-assert.equal(
-  defaultOgBuf.subarray(0, 8).toString('hex'),
-  '89504e470d0a1a0a',
-  'Default OG card must be a valid PNG',
-);
-assert.equal(defaultOgBuf.readUInt32BE(16), 1200, 'Default OG PNG width');
-assert.equal(defaultOgBuf.readUInt32BE(20), 630, 'Default OG PNG height');
+const enLlms = await read('en/llms.txt');
+const enLlmsFull = await read('en/llms-full.txt');
+for (const [label, ogPath] of [
+  ['Default OG card', 'og/default.png'],
+  ['English Default OG card', 'og/en/default.png'],
+]) {
+  const ogBuf = await readFile(new URL(ogPath, root));
+  assert.equal(
+    ogBuf.subarray(0, 8).toString('hex'),
+    '89504e470d0a1a0a',
+    `${label} must be a valid PNG`,
+  );
+  assert.equal(ogBuf.readUInt32BE(16), 1200, `${label} PNG width`);
+  assert.equal(ogBuf.readUInt32BE(20), 630, `${label} PNG height`);
+}
 await assert.rejects(
   read('_redirects'),
   { code: 'ENOENT' },
@@ -205,10 +277,13 @@ for (const retired of [
   );
 }
 assert.match(rss, /<rss version="2.0">/);
+assert.match(enRss, /<rss version="2.0">/);
+assert.match(enRss, /<language>en<\/language>/);
 assert(
-  !rss.includes('web.archive.org'),
+  !rss.includes('web.archive.org') && !enRss.includes('web.archive.org'),
   'RSS must only list locally rendered posts',
 );
+assert(llmsFull.length > 0 && enLlmsFull.length > 0, 'AI full mirrors present');
 assert.equal(sitemap.includes('<loc>'), indexable, 'Sitemap publication mode');
 assert.equal(robots.includes('Allow: /'), indexable, 'Robots publication mode');
 assert.deepEqual(
@@ -222,15 +297,28 @@ assert.equal(
 );
 assert(!/priority|changefreq/.test(sitemap), 'No invented sitemap hints');
 const reviewPages = pages.filter((path) => path.startsWith('reviews/'));
+const enReviewPages = pages.filter((path) => path.startsWith('en/reviews/'));
+assert.equal(
+  enReviewPages.length,
+  reviewPages.length,
+  'English review pages must match Chinese review pages 1:1',
+);
 assert.equal(
   (rss.match(/<item>/g) || []).length,
   reviewPages.length,
   'RSS must match actual articles',
 );
-for (const file of reviewPages) {
+assert.equal(
+  (enRss.match(/<item>/g) || []).length,
+  enReviewPages.length,
+  'English RSS must match English articles',
+);
+for (const file of [...reviewPages, ...enReviewPages]) {
+  const isEnReview = file.startsWith('en/reviews/');
   const path = `/${file.replace(/index\.html$/, '')}`;
+  const targetLlms = isEnReview ? enLlms : llms;
   assert.equal(
-    llms.includes(new URL(path, 'https://lowendaff.com').href),
+    targetLlms.includes(new URL(path, 'https://lowendaff.com').href),
     indexable,
     `${file}: AI directory policy`,
   );
@@ -266,9 +354,11 @@ console.log(
       htmlPages: pages.length,
       redirectPages: 0,
       rssItems: (rss.match(/<item>/g) || []).length,
+      enRssItems: (enRss.match(/<item>/g) || []).length,
       sitemapUrls: (sitemap.match(/<loc>/g) || []).length,
       captureScriptAbsent: true,
       metadataValidated: true,
+      hreflangValidated: true,
     },
     null,
     2,

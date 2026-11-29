@@ -1,3 +1,5 @@
+import type { Locale } from './i18n.ts';
+
 export interface ShareInput {
   title: string;
   url: string;
@@ -25,17 +27,22 @@ function clampSummary(raw: string, maxChars: number): string {
     .replace(/[，。、；：！？,.;:!?\s]+$/u, '')}…`;
 }
 
-export function buildShareLinks(input: ShareInput): ShareLinks {
+export function buildShareLinks(
+  input: ShareInput,
+  locale: Locale = 'zh',
+): ShareLinks {
   const cleanTitle = input.title
     .replace(/^(?:\p{Regional_Indicator}{2}\s*)+/u, '')
     .replace(/\s+/g, ' ')
     .trim();
   const headline = input.price
-    ? `${cleanTitle}（${input.price.trim()}）`
+    ? locale === 'en'
+      ? `${cleanTitle} (${input.price.trim()})`
+      : `${cleanTitle}（${input.price.trim()}）`
     : cleanTitle;
   const summarySource =
     input.verdict?.trim() || input.description?.trim() || '';
-  const summary = clampSummary(summarySource, 88);
+  const summary = clampSummary(summarySource, locale === 'en' ? 120 : 88);
   const tweetText = summary ? `${headline} — ${summary}` : headline;
 
   const twitterParams = new URLSearchParams({

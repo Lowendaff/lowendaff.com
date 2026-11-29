@@ -1,7 +1,9 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import RouteSelect from './RouteSelect.astro';
 import BenchmarkResultsTable from '../mdx/BenchmarkResultsTable.astro';
 import ArchiveBlock from './ArchiveBlock.astro';
+
 interface Block {
   type: string;
   id?: string;
@@ -22,8 +24,12 @@ interface Props {
   blocks: Block[];
   id: string;
   inbound?: boolean;
+  locale?: Locale;
 }
-const { blocks, id, inbound = false } = Astro.props;
+
+const { blocks, id, inbound = false, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const sectionNotes: Block[] = [];
 const records: RouteRecordEntry[] = [];
 let activeHeadings: string[] = [];
@@ -57,22 +63,34 @@ blocks.forEach((b, i) => {
     }
   }
 });
+
+const groupOrder = isEn
+  ? [
+      'China Telecom',
+      'China Unicom',
+      'China Mobile',
+      'Public Services',
+      'Global Networks',
+    ]
+  : ['中国电信', '中国联通', '中国移动', '公共服务', '国际网络'];
+
 const groupFor = (entry: RouteRecordEntry) => {
   const h = entry.headings;
   const title = h.at(-1) || '';
-  if (inbound) return h[0] || '其他';
-  if (h[0] === '中国境内目标')
-    return title.includes('电信')
-      ? '中国电信'
-      : title.includes('联通')
-        ? '中国联通'
-        : '中国移动';
-  return h[0] === '主要公共服务' ? '公共服务' : '国际网络';
+  if (inbound) return h[0] || (isEn ? 'Other' : '其他');
+  if (h[0] === '中国境内目标' || h[0] === 'Mainland China Targets') {
+    if (title.includes('电信') || title.includes('Telecom'))
+      return isEn ? 'China Telecom' : '中国电信';
+    if (title.includes('联通') || title.includes('Unicom'))
+      return isEn ? 'China Unicom' : '中国联通';
+    return isEn ? 'China Mobile' : '中国移动';
+  }
+  if (h[0] === '主要公共服务' || h[0] === 'Public Services')
+    return isEn ? 'Public Services' : '公共服务';
+  return isEn ? 'Global Networks' : '国际网络';
 };
 const groupNames = [...new Set(records.map(groupFor))].sort(
-  (a, b) =>
-    ['中国电信', '中国联通', '中国移动', '公共服务', '国际网络'].indexOf(a) -
-    ['中国电信', '中国联通', '中国移动', '公共服务', '国际网络'].indexOf(b),
+  (a, b) => groupOrder.indexOf(a) - groupOrder.indexOf(b),
 );
 const groups = groupNames.map((name) => ({
   name,
@@ -88,7 +106,15 @@ const groups = groupNames.map((name) => ({
     <div
       class="route-tabs"
       role="tablist"
-      aria-label={inbound ? '去程来源' : '回程运营商'}
+      aria-label={
+        inbound
+          ? isEn
+            ? 'Outbound vantage points'
+            : '去程来源'
+          : isEn
+            ? 'Return route carrier'
+            : '回程运营商'
+      }
     >
       {groups.map((group, i) => (
         <button
@@ -116,9 +142,18 @@ const groups = groupNames.map((name) => ({
     >
       <RouteSelect
         id={`${id}-select-${i}`}
-        label={inbound ? '来源节点' : '城市与线路'}
+        label={
+          inbound
+            ? isEn
+              ? 'Vantage node'
+              : '来源节点'
+            : isEn
+              ? 'City & route'
+              : '城市与线路'
+        }
         options={group.records.map(
-          (entry) => entry.headings.at(-1) || '未命名节点',
+          (entry) =>
+            entry.headings.at(-1) || (isEn ? 'Unnamed Endpoint' : '未命名节点'),
         )}
         group={i}
       />
@@ -134,14 +169,21 @@ const groups = groupNames.map((name) => ({
             <h4 class="route-record-title">{headings.at(-1)}</h4>
             {note && <p class="route-origin" set:html={note} />}
             {block.type === 'code' ? (
-              <ArchiveBlock block={block} sectionTitle="路由测试" />
+              <ArchiveBlock
+                block={block}
+                sectionTitle={isEn ? 'Route Trace' : '路由测试'}
+                locale={locale}
+              />
             ) : block.type === 'table' ? (
               <div class="route-table-frame" data-route-table>
                 <BenchmarkResultsTable
                   routeHops
                   headers={block.headers || []}
                   rows={block.rows || []}
-                  caption={headings.at(-1) || '路由测试'}
+                  caption={
+                    headings.at(-1) || (isEn ? 'Route Trace' : '路由测试')
+                  }
+                  locale={locale}
                 />
                 <span class="scroll-edge scroll-edge-left" aria-hidden="true" />
                 <span

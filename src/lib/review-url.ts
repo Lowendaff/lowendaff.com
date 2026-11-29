@@ -8,6 +8,15 @@ export function normalizeReviewTitle(title: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+export function normalizeEnglishReviewTitle(title: string): string {
+  return title
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[#*0-9]\uFE0F?\u20E3/gu, '-')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function validDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith('0000'))
     return false;
@@ -43,6 +52,22 @@ export function generateReviewPermalink(
   return `/reviews/${name}-${reviewTestDate(testedAt).replaceAll('-', '')}/`;
 }
 
+export function generateEnglishReviewPermalink(
+  title: unknown,
+  testedAt: unknown,
+): string {
+  if (typeof title !== 'string')
+    throw new Error('An English title is required to generate the English URL');
+  if (/[\p{Script=Han}]/u.test(title))
+    throw new Error('English review title must not contain Chinese characters');
+  const name = normalizeEnglishReviewTitle(title);
+  if (!name)
+    throw new Error(
+      'The English title must contain ASCII Latin letters or digits',
+    );
+  return `/en/reviews/${name}-${reviewTestDate(testedAt).replaceAll('-', '')}/`;
+}
+
 export function isReviewPermalink(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   const match = value.match(
@@ -55,15 +80,31 @@ export function isReviewPermalink(value: unknown): value is string {
   );
 }
 
+export function isEnglishReviewPermalink(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const match = value.match(
+    /^\/en\/reviews\/([a-z0-9]+(?:-[a-z0-9]+)*)-(\d{4})(\d{2})(\d{2})\/$/,
+  );
+  return Boolean(
+    match &&
+    normalizeEnglishReviewTitle(match[1]) === match[1] &&
+    validDate(`${match[2]}-${match[3]}-${match[4]}`),
+  );
+}
+
 export type ReviewAddress = {
   kind?: string;
   permalink?: string;
+  en?: {
+    permalink?: string;
+  };
 };
 
 export function assertUniqueReviewUrls(
   entries: { id: string; data: ReviewAddress }[],
 ): void {
   const owners = new Map<string, string>();
+  const enOwners = new Map<string, string>();
   for (const { id, data } of entries) {
     if (
       Object.hasOwn(data, 'redirectFrom') ||
@@ -81,5 +122,18 @@ export function assertUniqueReviewUrls(
         `Duplicate review URL ${data.permalink}: ${previous} and ${id}`,
       );
     owners.set(data.permalink, id);
+
+    if (data.en !== undefined) {
+      if (!isEnglishReviewPermalink(data.en.permalink))
+        throw new Error(
+          `${id}: missing or invalid en.permalink; run npm run urls:fill`,
+        );
+      const prevEn = enOwners.get(data.en.permalink);
+      if (prevEn)
+        throw new Error(
+          `Duplicate English review URL ${data.en.permalink}: ${prevEn} and ${id}`,
+        );
+      enOwners.set(data.en.permalink, id);
+    }
   }
 }

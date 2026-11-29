@@ -12,4 +12,10 @@ theme: teal
 enabled: true
 order: 2
 source: https://t.me/isifchannel/105
+en:
+  title: ISIF Cloud Los Angeles COM Cloud Servers
+  description: 'COM is built for users accessing US West services from mainland China: IPv4 runs bidirectional CN2 to China while IPv6 uses international transit.'
+  tags:
+    - Los Angeles
+    - Bidirectional CN2
 ---

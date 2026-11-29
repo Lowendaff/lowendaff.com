@@ -12,4 +12,10 @@ theme: teal
 enabled: true
 order: 2
 source: https://cloud.isif.net/transit
+en:
+  title: ISIF Cloud IP Transit
+  description: Networks with their own ASN can peer with ISIF upstreams via BGP, while deployments without an ASN can connect using static routing.
+  tags:
+    - IP Transit
+    - BGP
 ---

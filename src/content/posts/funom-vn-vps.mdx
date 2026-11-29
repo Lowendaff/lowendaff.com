@@ -24,6 +24,39 @@ purchaseUrl: 'https://billing.funom.com/index.php?rp=/store/cloud-vps-black-frid
 price: '$1.49 / 月'
 terms: '受越南法律管辖，禁止垃圾邮件、发包扫描、共享资源挖矿及侵权滥用；因提供免费试用，已交付付费服务原则上不支持退款'
 verdict: '越南本土服务商 Funom 胡志明市 2026 黑五特价 VPS（入门 $1.49/月、$14.5/年起），分配 APNIC 越南原生商业 IP 并解锁越区 Netflix、YouTube Premium 与 Max；实测 Sale 3（4C8G / 1Gbps，$6.49/月）VMware 宿主机 %st 全程 0%、华南移动直连低至 49 ms，支持借记卡/信用卡、越南本地银行转账、PayPal 与加密货币（Crypto/USDT）付款。'
+en:
+  permalink: /en/reviews/funom-ho-chi-minh-city-vietnam-vps-benchmark-review-20261127/
+  title: Funom Ho Chi Minh City, Vietnam VPS Benchmark Review
+  description: Hands-on benchmark of Funom's 2026 Black Friday Sale 3 VPS in Ho Chi Minh City, Vietnam (4 vCPU Xeon Gold 6133, 8 GB DDR4 ECC RAM, 50 GB enterprise SSD, unmetered 1 Gbps) with an APNIC Vietnam Native IP unlocking Vietnamese Netflix, YouTube Premium, and Max. Covers 8 CPU benchmarks, memory, fio, IP quality, bandwidth, TCP latency, and China 3-Carrier Return Routes.
+  location: Ho Chi Minh City, Vietnam
+  city: Ho Chi Minh City
+  tags:
+    - Vietnam
+    - Southeast Asia
+    - Native IP
+    - Unmetered Bandwidth
+    - Black Friday Deal
+  price: $1.49 / mo
+  terms: Governed by Vietnamese law; spam, packet scanning, shared-resource crypto mining, and copyright abuse are prohibited; paid services are generally non-refundable once delivered since free trials are available
+  verdict: Vietnamese provider Funom's Ho Chi Minh City 2026 Black Friday VPS (from $1.49/mo or $14.5/yr) delivers an APNIC Vietnam commercial Native IP unlocking Vietnamese Netflix, YouTube Premium, and Max, while the tested Sale 3 plan (4C8G / 1Gbps at $6.49/mo) maintained 0% CPU steal (%st) on VMware, reached 49 ms direct latency to South China Mobile, and accepts cards, local Vietnamese bank transfers, PayPal, and crypto (USDT).
+  buyMarkdown: |-
+    | Plan   | CPU                | RAM     | Storage  | Bandwidth           | Price               | Order                                                                                    |
+    | ------ | ------------------ | ------- | -------- | ------------------- | ------------------- | ---------------------------------------------------------------------------------------- |
+    | Sale   | 1x vCPU Xeon Gold  | 1GB ECC | 20GB SSD | Unlimited @ 100Mbps | $1.49/mo · $14.5/yr | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-1) |
+    | Sale 2 | 2x vCPUs Xeon Gold | 4GB ECC | 30GB SSD | Unlimited @ 100Mbps | $2.99/mo · $31.5/yr | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-2) |
+    | Sale 3 | 4x vCPUs Xeon Gold | 8GB ECC | 50GB SSD | Unlimited @ 1Gbps   | $6.49/mo · $62.9/yr | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-3) |
+
+    These plans are part of the 2026 Black Friday promotion (Cloud VPS Black Friday): all tiers feature Intel Xeon Gold 6133 / Gold 6138 processors and DDR4 ECC memory, unmetered bandwidth (100 Mbps port on Sale / Sale 2, 1 Gbps port on Sale 3), AntiDDoS Basic protection, and 1 dedicated IPv4 address. This review benchmarks the top-tier Sale 3 plan.
+
+    Merchant Policies: [Terms of Service (ToS)](https://funom.com/legal.php?p=terms) · [Privacy & Compliance Policy (AUP / Privacy)](https://funom.com/legal.php?p=privacy) · [Acceptable Use Policy (AUP)](https://funom.com/legal.php?p=aup)
+  verdictMarkdown: |-
+    Headquartered in Hanoi, domestic Vietnamese hosting provider Funom deploys its 2026 Black Friday lineup in Ho Chi Minh City, starting at just $1.49/mo ($14.5/yr) for the entry 1C1G tier with unmetered bandwidth across every plan. Our instance received an APNIC Vietnam commercial Native IP (originated by AS135918 with single-homed upstream transit via Vietnamese backbone carrier FPT Telecom AS18403, scoring 0/100 fraud risk on both Scamalytics and ProxyCheck), natively unlocking Vietnamese Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, Crunchyroll, Twitch, MUBI, and Max, while outbound port 25 returned 220 deliverable banners across all eight major mail providers including Gmail, Outlook, QQ Mail, and 163 Mail (IPv4 only, with no IPv6 routing).
+
+    Testing the high-spec Sale 3 plan (4 vCPU Intel Xeon Gold 6133 @ 2.50 GHz / 8 GB DDR4 ECC RAM / 50 GB enterprise SSD / 1 Gbps port at $6.49/mo or $62.9/yr), the VMware hypervisor exposes AVX-512 and AES-NI instruction sets and maintained 0% host contention across the entire 45-minute full-load run (both mean and peak CPU steal (%st) at 0%), scoring 725 single-core and 2,477 multi-core in Geekbench 7. Disk fio 4K random read/write averaged ~8,270 IOPS (~32.3 MiB/s) and 64K/512K sequential throughput reached ~421–446 MiB/s, consistent with an enterprise SATA/SAS SSD array.
+
+    On public bandwidth and China 3-Carrier Return Routes, Sale 3 saturated its 1 Gbps port: Cloudflare Singapore reached 934 Mbps download, iperf3 Tokyo achieved ~883–899 Mbps bidirectional (92 ms), and Los Angeles hit ~780–819 Mbps. Toward mainland China, China Mobile stood out via FPT Telecom into PCCW / CMI direct peering, delivering 48.7 ms TCP latency to Guangzhou Mobile (518 Mbps download / 780 Mbps upload) and ~56–58 ms to Nanning, Haikou, and Changsha Mobile; China Telecom 163 large-packet return routes detoured via NTT (with 10%–60% evening peak packet loss in select provinces), whereas CN2 targets routed directly onto AS4809 (~77 ms to Shanghai CN2); China Unicom returned via CUG at ~230–270 ms latency with 0% packet loss.
+
+    Supported payment methods include Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and cryptocurrencies (Crypto / USDT). Under Vietnamese law, Funom strictly prohibits bulk spam, packet scanning, shared-resource crypto mining, and copyright infringement; because free trials are available on select standard plans, delivered paid VPS instances are generally non-refundable without cause.
 ---
 
 ## 买

@@ -13,7 +13,16 @@ const FLAG_ALIASES: Record<string, string> = {
   gb: 'gb-ukm',
 };
 
-const MISSING_CELLS = new Set(['', '—', '–', '-', 'N/A', 'busy', '待填写']);
+const MISSING_CELLS = new Set([
+  '',
+  '—',
+  '–',
+  '-',
+  'N/A',
+  'busy',
+  '待填写',
+  'TBD',
+]);
 
 export type UnlockVerdictTone = 'unlocked' | 'partial' | 'blocked' | 'unknown';
 
@@ -23,21 +32,35 @@ export interface UnlockStatusBadge {
   mutedText?: boolean;
 }
 
-const UNLOCKED_STATUSES = new Set(['可用', '解锁', '已解锁', '支持', 'yes']);
+const UNLOCKED_STATUSES = new Set([
+  '可用',
+  '解锁',
+  '已解锁',
+  '支持',
+  'yes',
+  'unlocked',
+]);
 
-const PARTIAL_STATUSES = new Set(['仅自制内容', 'originalsonly']);
+const PARTIAL_STATUSES = new Set([
+  '仅自制内容',
+  'originalsonly',
+  'originals only',
+]);
 
 const BLOCKED_MUTED_STATUSES = new Set([
   '不支持',
   '不可用',
   '未解锁',
   'no',
+  'blocked',
   '无地址',
   'noaddress',
+  'no address',
 ]);
 
 const BLOCKED_ACTIVE_STATUSES = new Set([
   'waf 拦截',
+  'waf blocked',
   'blockedwaf',
   '已封锁',
   '封锁',
@@ -68,7 +91,10 @@ export function resolveUnlockStatusBadge(
 }
 
 export function isUnlockTable(headers: readonly string[]): boolean {
-  return headers[0] === '服务' && headers.includes('区域');
+  return (
+    (headers[0] === '服务' && headers.includes('区域')) ||
+    (headers[0] === 'Service' && headers.includes('Region'))
+  );
 }
 
 export function flagpackKey(code: string): string | null {
@@ -108,11 +134,14 @@ export function collectPostUnlockFlags(postData: {
   const codes = new Set<string>();
   const sections = postData.review?.sections ?? [];
   for (const sec of sections) {
-    if (sec.title !== '服务解锁测试') continue;
+    if (sec.title !== '服务解锁测试' && sec.title !== 'Streaming & AI Unlock')
+      continue;
     for (const block of sec.blocks) {
       if (block.type !== 'table' || !block.headers || !block.rows) continue;
       if (!isUnlockTable(block.headers)) continue;
-      const regionIdx = block.headers.indexOf('区域');
+      const regionIdx = block.headers.findIndex(
+        (h) => h === '区域' || h === 'Region',
+      );
       if (regionIdx < 0) continue;
       for (const row of block.rows) {
         const cell = row[regionIdx];
@@ -198,6 +227,12 @@ const PLATFORM_MAP: Record<string, RawMapping> = {
   // Asia-Pacific platforms
   bilibili: { pack: 'si', key: 'bilibili', light: '#0092C7', dark: '#38BDF8' },
   'bilibili 港澳台': {
+    pack: 'si',
+    key: 'bilibili',
+    light: '#0092C7',
+    dark: '#38BDF8',
+  },
+  'bilibili hk/mo/tw': {
     pack: 'si',
     key: 'bilibili',
     light: '#0092C7',

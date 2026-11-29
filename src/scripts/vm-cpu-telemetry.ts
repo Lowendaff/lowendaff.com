@@ -90,16 +90,22 @@ interface ZoomRange {
   end: number;
 }
 
+const isEn =
+  typeof document !== 'undefined' &&
+  Boolean(document.documentElement?.lang?.startsWith('en'));
+
 const STAGE_LABELS: Record<string, string> = {
   Setup: '环境准备',
   'Memory sysbench': '内存读写',
   'Memory stream': 'STREAM 带宽',
+  'Memory STREAM': 'STREAM 带宽',
   'Memory latency': '缓存/主存延迟',
   'Disk performance': '磁盘 fio',
   'Network speed': 'iperf3 国际测速',
   'China carrier speed': '国内运营商测速',
   'Cloudflare speed': 'Cloudflare 测速',
   'Apple CDN speed': 'Apple CDN 测速',
+  'TCP latency': 'TCP 延迟',
   'Route tracing': '路由追踪',
   'BGP paths': 'BGP 路径观测',
   'IP reputation': 'IP 检测',
@@ -107,17 +113,24 @@ const STAGE_LABELS: Record<string, string> = {
   'CPU benchmark': 'CPU 基准测试',
 };
 
+function resolveStageLabel(title?: string): string {
+  if (!title) return '';
+  if (isEn) return title;
+  return STAGE_LABELS[title] || title;
+}
+
 function stageGroup(item?: string | null, title?: string): string {
-  if (!item) return '环境准备';
+  if (!item) return isEn ? 'Setup' : '环境准备';
   if (item.startsWith('memory.') || item.startsWith('disk.'))
-    return '内存与磁盘';
+    return isEn ? 'Memory & Disk' : '内存与磁盘';
   if (
     item === 'network.iperf3' ||
     item === 'network.taier' ||
     item === 'network.cloudflare' ||
-    item === 'network.inetspeed'
+    item === 'network.inetspeed' ||
+    item === 'network.tcping'
   ) {
-    return '网络带宽测速';
+    return isEn ? 'Network Speed' : '网络带宽测速';
   }
   if (
     item === 'network.trace' ||
@@ -125,10 +138,10 @@ function stageGroup(item?: string | null, title?: string): string {
     item === 'ip.quality' ||
     item === 'ip.media'
   ) {
-    return '路由追踪与解锁';
+    return isEn ? 'Routes & Unlock' : '路由追踪与解锁';
   }
-  if (item.startsWith('cpu.')) return 'CPU 基准测试';
-  return (title && STAGE_LABELS[title]) || title || item;
+  if (item.startsWith('cpu.')) return isEn ? 'CPU Benchmark' : 'CPU 基准测试';
+  return resolveStageLabel(title) || item;
 }
 
 function fmtMmSs(seconds: number): string {
@@ -226,10 +239,13 @@ function buildOption(
   const fontMono =
     "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace";
 
-  const stStage =
-    STAGE_LABELS[data.st_pct.peak_title] || data.st_pct.peak_title;
-  const siStage =
-    STAGE_LABELS[data.si_pct.peak_title] || data.si_pct.peak_title;
+  const stSeriesName = isEn ? 'CPU Steal (%st)' : '宿主机抢占 (%st)';
+  const siSeriesName = isEn ? 'SoftIRQ (%si)' : '软中断开销 (%si)';
+  const stPeakTitle = isEn ? '%st Peak' : '%st 峰值';
+  const siPeakTitle = isEn ? '%si Peak' : '%si 峰值';
+
+  const stStage = resolveStageLabel(data.st_pct.peak_title);
+  const siStage = resolveStageLabel(data.si_pct.peak_title);
 
   const stPeakX = data.st_pct.peak_elapsed_seconds;
   const siPeakX = data.si_pct.peak_elapsed_seconds;
@@ -254,8 +270,10 @@ function buildOption(
           : fallbackVal;
     if (narrow) return `${prefix} ${val.toFixed(2)}%`;
     const hit = findSampleAt(sec);
-    const stage = hit ? STAGE_LABELS[hit.title] || hit.title : fallbackStage;
-    return `${prefix} ${val.toFixed(2)}%（${fmtMmSs(sec)} · ${stage}）`;
+    const stage = hit ? resolveStageLabel(hit.title) : fallbackStage;
+    return isEn
+      ? `${prefix} ${val.toFixed(2)}% (${fmtMmSs(sec)} · ${stage})`
+      : `${prefix} ${val.toFixed(2)}%（${fmtMmSs(sec)} · ${stage}）`;
   };
 
   const gridLeft = narrow ? 40 : 48;
@@ -307,7 +325,7 @@ function buildOption(
         fontFamily: fontSans,
         fontSize: narrow ? 11.5 : 12,
       },
-      data: ['宿主机抢占 (%st)', '软中断开销 (%si)'],
+      data: [stSeriesName, siSeriesName],
     },
     grid: {
       top: narrow ? 54 : 58,
@@ -409,7 +427,7 @@ function buildOption(
         const idx = first?.data?.sampleIndex ?? 0;
         const sample = samples[idx];
         if (!sample) return '';
-        const stageCn = STAGE_LABELS[sample.title] || sample.title;
+        const stageCn = resolveStageLabel(sample.title);
         const rows = list
           .map((entry) => {
             const item = entry as {
@@ -481,7 +499,7 @@ function buildOption(
     },
     series: [
       {
-        name: '软中断开销 (%si)',
+        name: siSeriesName,
         type: 'line',
         symbol: 'none',
         sampling: 'none',
@@ -509,7 +527,7 @@ function buildOption(
           },
           data: [
             {
-              name: '%si 峰值',
+              name: siPeakTitle,
               type: 'max',
               valueDim: 'y',
               label: {
@@ -518,7 +536,7 @@ function buildOption(
                 distance: 5,
                 formatter: (param: unknown) =>
                   formatPeakLabel(
-                    '%si 峰值',
+                    siPeakTitle,
                     siPeakX,
                     data.si_pct.max,
                     siStage,
@@ -539,7 +557,7 @@ function buildOption(
         },
       },
       {
-        name: '宿主机抢占 (%st)',
+        name: stSeriesName,
         type: 'line',
         symbol: 'none',
         sampling: 'none',
@@ -562,7 +580,7 @@ function buildOption(
           },
           data: [
             {
-              name: '%st 峰值',
+              name: stPeakTitle,
               type: 'max',
               valueDim: 'y',
               label: {
@@ -571,7 +589,7 @@ function buildOption(
                 distance: 5,
                 formatter: (param: unknown) =>
                   formatPeakLabel(
-                    '%st 峰值',
+                    stPeakTitle,
                     stPeakX,
                     data.st_pct.max,
                     stStage,

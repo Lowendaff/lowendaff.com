@@ -14,7 +14,8 @@ const latestPostDate = (
 
 export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
-  const { allHubs } = buildTopicHubs(posts);
+  const { allHubs: zhHubs } = buildTopicHubs(posts, 'zh');
+  const { allHubs: enHubs } = buildTopicHubs(posts, 'en');
   const latestAll = latestPostDate(posts);
   const latestExotic = latestPostDate(posts.filter(isExoticPost));
   const entries = siteIndexable
@@ -24,13 +25,26 @@ export const GET: APIRoute = async ({ site }) => {
         ...(posts.length ? [{ path: '/map/', lastmod: latestAll }] : []),
         ...(posts.length ? [{ path: '/tags/', lastmod: latestAll }] : []),
         { path: '/ads/', lastmod: undefined },
-        ...allHubs.map((hub) => ({
+        ...zhHubs.map((hub) => ({
           path: hub.path,
           lastmod: hub.lastmod || undefined,
         })),
-        ...posts.map(({ data }) => ({
-          path: postPath({ data }),
-          lastmod: data.updatedAt ?? data.publishedAt,
+        ...posts.map((post) => ({
+          path: postPath(post, 'zh'),
+          lastmod: post.data.updatedAt ?? post.data.publishedAt,
+        })),
+        { path: '/en/', lastmod: latestAll },
+        { path: '/en/exotic/', lastmod: latestExotic },
+        { path: '/en/map/', lastmod: latestAll },
+        { path: '/en/tags/', lastmod: latestAll },
+        { path: '/en/ads/', lastmod: undefined },
+        ...enHubs.map((hub) => ({
+          path: hub.path,
+          lastmod: hub.lastmod || undefined,
+        })),
+        ...posts.map((post) => ({
+          path: postPath(post, 'en'),
+          lastmod: post.data.updatedAt ?? post.data.publishedAt,
         })),
       ]
     : [];

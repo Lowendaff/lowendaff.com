@@ -24,6 +24,44 @@ purchaseUrl: 'https://my.virtury.com/index.php?/cart/cloud-server/'
 price: '$10.00 / 月起（现售常规款 25GB NVMe 起；实测机为往年低配优惠款）'
 terms: 'KVM 与 LXC 云服务器享 25 天原路退款政策（须账号无违规且具合理性能或故障事由）；默认封禁出站 25 端口，严禁垃圾邮件、钓鱼、扫描与非法用途'
 verdict: '巴基斯坦伊斯兰堡稀缺本土机房 Virtury KVM VPS（现售常规款 $10/月起；本机为往年 1C/512M 促销款，跑分不具参考性，重点看网络）：分配 APNIC 巴基斯坦 AS150315 原生 IPv4（Scamalytics 0 分、DNSBL 0 命中）解锁巴区 YouTube Premium、Apple TV+、Spotify、Max 等；500Mbps 端口跨洲实测 328–436 Mbps，广沪 CN2 与联通 9929 经新加坡海缆回程约 129–191 ms，支持 PayPal、3DS 银行卡、微信支付与 WebMoney（+19% 手续费）。'
+en:
+  permalink: /en/reviews/virtury-islamabad-pakistan-vps-benchmark-review-20261128/
+  title: Virtury Islamabad Pakistan VPS Benchmark Review
+  description: Benchmark review of Pakistani host Virtury Islamabad KVM VPS (legacy 1C/512MB/10GB promo unit—CPU scores do not reflect current $10/mo DDR4 + NVMe plans; focus is on network). Zero-fraud APNIC Pakistan AS150315 Native IPv4 unlocks Pakistani streaming, bursts to 436 Mbps via Telenor and PTCL subsea corridors, and reaches Guangzhou/Shanghai CN2 and Unicom 9929 in 129–191 ms via Singapore.
+  location: Islamabad, Pakistan
+  city: Islamabad
+  tags:
+    - Pakistan
+    - South Asia
+    - Exotic Node
+    - Native IP
+    - NVMe
+  price: From $10.00 / mo (current 25GB NVMe standard tier; tested unit is a legacy promo plan)
+  terms: 25-day refund policy to original payment method for KVM and LXC cloud servers (requires clean account standing and valid performance or technical grounds); outbound port 25 blocked by default; spam, phishing, scanning, and illegal use prohibited
+  verdict: Virtury offers a scarce local Islamabad, Pakistan KVM VPS (current plans from $10/mo; tested on a legacy 1C/512MB promo VM to evaluate networking) backed by a clean APNIC Pakistan AS150315 Native IPv4 (0 Scamalytics fraud, 0 DNSBL hits) unlocking Pakistan YouTube Premium, Apple TV+, Spotify, and Max, 328–436 Mbps intercontinental speeds on a 500 Mbps port, 129–191 ms Guangzhou/Shanghai CN2 and Unicom 9929 return paths via Singapore, and PayPal, 3DS card, WeChat Pay, and WebMoney (+19% fee) payments.
+  buyMarkdown: |-
+    | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | 25GB NVMe | 1 vCPU | 1GB DDR4 | 25GB NVMe | 1TB @ 500Mbps | $10/mo · $120/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=568) |
+    | 50GB NVMe | 1 vCPU | 2GB DDR4 | 50GB NVMe | 2TB @ 500Mbps | $15/mo · $45/qtr · $180/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=571) |
+    | 80GB NVMe | 2 vCPU | 4GB DDR4 | 80GB NVMe | 4TB @ 500Mbps | $25/mo · $300/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=569) |
+    | 160GB NVMe | 4 vCPU | 8GB DDR4 | 160GB SSD | 6TB @ 500Mbps | $40/mo · $480/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=570) |
+    | 350GB NVMe | 6 vCPU | 16GB DDR4 | 350GB SSD | 8TB @ 500Mbps | $80/mo · $960/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=572) |
+    | 700GB NVMe | 8 vCPU | 32GB DDR4 | 700GB SSD | 12TB @ 500Mbps | $180/mo · $2,160/yr | [Order Now](https://my.virtury.com/index.php?/cart/cloud-server/&action=add&id=573) |
+
+    The table above reflects Virtury’s current standard KVM Cloud VPS lineup (no Setup Fee, checkout currency switchable across USD / CNY / CAD, and Windows Server 2019 available on `50GB NVMe` and above). Our benchmarked instance is an older low-spec promotional plan (1 vCPU / 512 MB RAM / 10 GB storage, single-stack IPv4), so CPU and memory scores do not represent current standard tiers—focus on the network, IP quality, and routing results below. Self-service probes are available via the [Official Looking Glass (Islamabad)](https://lg.virtury.com/).
+
+    Vendor Terms: [Terms of Service (ToS)](https://virtury.com/tos) · [Privacy Policy](https://virtury.com/privacy)
+  verdictMarkdown: |-
+    Virtury Cloud is one of the very few providers operating local cloud infrastructure in Pakistan’s capital, Islamabad, complete with a public Looking Glass (`lg.virtury.com`) for Ping, MTR, Traceroute, and iPerf3 checks. One important caveat up front: our test VM is a legacy low-spec promo unit from an earlier sale (1 vCPU Common KVM / 512 MB RAM / 10 GB disk / IPv4-only) without AES instruction passthrough and with ~458 MiB usable RAM (no swap, causing both Geekbench 6 and y-cruncher to skip due to low memory; host CPU steal (%st) averaged 1.53% with a 16.83% peak, though the underlying NVMe array still delivered 15,379 / 15,407 IOPS in fio 4K random R/W and 560–598 MiB/s in 1M sequential R/W). Hardware benchmarks here should therefore not be extrapolated to current $10/mo DDR4 + NVMe plans; the real story is Pakistan’s local and subsea network topology.
+
+    IP hygiene and ASN topology are authentically local: the instance receives an APNIC Pakistan single-stack Native IPv4 (`/24`, RIR identifier `VCL-PK`, timezone `Asia/Karachi`) originated by Virtury Cloud Private AS150315 (RPKI valid). BGP hop 1 connects directly to Telenor Pakistan (AS24499) before feeding into national backbone PTCL (AS17557, core operator of the Karachi submarine cable landing station) and onward to Arelion, NTT, Tata, GTT, Lumen, Cogent, PCCW, Sparkle, Singtel, Telstra, TM Net, and UAE Etisalat. All four GeoIP databases pinpoint Islamabad, Pakistan Native IP status, with a 0/100 Scamalytics fraud score, 0 hits across 21 DNSBLs, and clean GreyNoise/Shodan records (ProxyCheck scores 66/100; outbound TCP port 25 is blocked by default). Streaming checks confirm native unlocks for Pakistan YouTube Premium, Apple TV+, Spotify, Crunchyroll, Twitch, and Max (Netflix Originals Only).
+
+    International bandwidth and subsea latencies exhibit a textbook east-west dual-corridor profile, comfortably filling the advertised 500 Mbps port class: across the Mediterranean to Cloudflare Palermo, Italy (PMO), speeds hit 388.1 Mbps down / 368.0 Mbps up (0% UDP STUN loss, 0.43 ms jitter, MOS 4.40), Apple CDN four-thread transfers clocked 337.2 Mbps down / 328.2 Mbps up, and long-haul iperf3 reached 344.4 / 417.4 Mbps to Frankfurt, 268.8 / 435.7 Mbps to Tokyo, 328.2 / 368.0 Mbps to Los Angeles, and 375.7 Mbps down to New York. Shaped by Karachi’s eastbound and westbound subsea cables, eastbound TCP latency is just 60.4 ms to Mumbai, 102.7–116.8 ms to Singapore (where NTT, AWS, GCP, and Zayo peer directly), 126.9–134.0 ms to Hong Kong, and 141.0–146.2 ms to Taipei; westbound via the Arabian Sea and Red Sea into Marseille and Sicily reaches Frankfurt in 137.5–140.5 ms, Amsterdam in 153.2 ms, and London in 154.7 ms—making continental Europe faster to reach than Japan or Korea.
+
+    Toward mainland China, traffic bypasses overland cross-border fiber in favor of subsea paths through Singapore or Europe, yet China 3-Carrier Return Routes remain quite usable: CAICT speedtests posted 93.4 Mbps down / 113.8 Mbps up on Shanghai Telecom (45.4–54.8 Mbps down on Beijing/Guangzhou Telecom), 55.1–72.6 Mbps down / 118.3–129.3 Mbps up on Guangzhou/Shanghai Unicom, and 123.2–131.3 Mbps up across Beijing/Shanghai/Guangzhou Mobile. Eastbound premium networks via Singapore and Hong Kong are fastest: Guangzhou and Shanghai Telecom CN2 hand off from PTCL directly to CTGNet (AS23764) in Singapore at 129.3–144.5 ms and 151.5 ms respectively (Beijing CN2 transits Telstra Singapore at 229.5–240.2 ms); Guangzhou, Shanghai, and Beijing Unicom 9929 peer in Singapore with CUG AS10099 -> AS9929 (Guangzhou 147.8–164.0 ms, Shanghai 181.5–191.2 ms with 0% loss); Shanghai Telecom 163 and Beijing Unicom 4837 also return eastbound via Singapore NTT (~201–248 ms). Meanwhile, Beijing/Guangzhou Telecom 163, Shanghai/Guangzhou Unicom 4837, and 3-city Mobile CMIN2 (207.7–250.4 ms, 0% loss) route westbound via Marseille to Frankfurt or Amsterdam, while Shanghai/Guangzhou Mobile CMNET detours via Spain and Los Angeles (~290–317 ms).
+
+    Payment methods span PayPal, 3D Secure Credit/Debit Cards, WeChat Pay, and WebMoney (+19% gateway fee). Governed by the laws of Quebec, Canada, Virtury’s Terms of Service (ToS) back KVM and LXC cloud servers with a generous 25-day refund policy to the original payment method for accounts in good standing experiencing verified performance shortfalls, unresolved technical faults, or billing errors (bare-metal dedicated servers excluded); spam, phishing, abusive scraping, and unlawful activities are strictly prohibited.
 ---
 
 ## 买

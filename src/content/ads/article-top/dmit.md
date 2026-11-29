@@ -12,4 +12,10 @@ theme: indigo
 enabled: true
 order: 0
 source: https://www.dmit.io/pages/location/hong-kong
+en:
+  title: DMIT Hong Kong Premium Cloud Servers
+  description: Hong Kong Premium connects directly to China Telecom CN2 GIA from Kwai Chung, tailored for Hong Kong deployments serving mainland China Telecom users.
+  tags:
+    - Hong Kong
+    - CN2 GIA
 ---

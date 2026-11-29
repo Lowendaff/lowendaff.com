@@ -1,15 +1,22 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import Icon from '../Icon.astro';
+
 interface Props {
   output: string;
   title?: string;
   format?: 'raw' | 'normalized';
+  locale?: Locale;
 }
+
 const {
   output,
   title = 'system-report.txt',
   format = 'normalized',
+  locale: localeProp,
 } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 ---
 
 <figure class="terminal" data-component="BenchmarkTerminal">
@@ -18,12 +25,24 @@ const {
       <Icon name="terminal-box-line" size={16} />
     </span>
     <span translate="no">{title}</span>
-    <small>{format === 'normalized' ? '测试摘要' : '测试输出'}</small>
+    <small>
+      {format === 'normalized'
+        ? isEn
+          ? 'Summary'
+          : '测试摘要'
+        : isEn
+          ? 'Raw Output'
+          : '测试输出'}
+    </small>
   </figcaption>
   <pre><code translate="no">{output}</code></pre>
   <div class="terminal-footer">
-    <button class="copy-button" data-copy={output} aria-label="复制测试摘要">
-      <Icon name="copy" size={14} /> 复制
+    <button
+      class="copy-button"
+      data-copy={output}
+      aria-label={isEn ? 'Copy terminal output' : '复制测试摘要'}
+    >
+      <Icon name="copy" size={14} /> {isEn ? 'Copy' : '复制'}
     </button>
     <span class="sr-only" data-copy-status aria-live="polite"></span>
   </div>

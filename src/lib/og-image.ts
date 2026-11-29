@@ -3,7 +3,12 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import flagpack from '@iconify-json/flagpack/icons.json';
-import { reviewTypeLabels, type ReviewType } from './review-types';
+import { vendorDisplayName, type Locale } from './i18n.ts';
+import {
+  getReviewTypeLabel,
+  reviewTypeLabels,
+  type ReviewType,
+} from './review-types.ts';
 
 const require = createRequire(import.meta.url);
 const subsetFont = require('subset-font') as (
@@ -637,16 +642,25 @@ export interface ReviewOgInput {
 
 export async function renderReviewOgPng(
   input: ReviewOgInput,
+  locale: Locale = 'zh',
 ): Promise<Uint8Array> {
+  const isEn = locale === 'en';
   const { avatarDataUri } = await getRuntimeAssets();
-  const typeLabel = `${reviewTypeLabels[input.reviewType]} 实测记录`;
+  const baseType = getReviewTypeLabel(input.reviewType, locale);
+  const typeLabel = isEn
+    ? input.reviewType === 'dedicated'
+      ? 'Bare-Metal Review'
+      : 'VPS Benchmark'
+    : `${reviewTypeLabels[input.reviewType]} 实测记录`;
   const cleanTitle = input.title.replace(
     /^(?:\p{Regional_Indicator}{2}\s*)+/u,
     '',
   );
-  const displayTitle = cleanTitle.endsWith('测试记录')
+  const displayTitle = isEn
     ? cleanTitle
-    : `${cleanTitle} ${reviewTypeLabels[input.reviewType]} 测试记录`;
+    : cleanTitle.endsWith('测试记录')
+      ? cleanTitle
+      : `${cleanTitle} ${reviewTypeLabels[input.reviewType]} 测试记录`;
 
   const titleUnits = [...displayTitle].reduce((s, c) => s + charUnits(c), 0);
   const titleFontSize = titleUnits > 20.5 ? 40 : 44;
@@ -655,13 +669,22 @@ export async function renderReviewOgPng(
   const summarySource = input.verdict?.trim() || input.description;
   const summaryLines = wrapOgText(summarySource, 41, 2);
 
-  const eyebrow = `${input.location} · ${input.vendor}`;
+  const vendorLabel = vendorDisplayName(input.vendor, locale);
+  const eyebrow = `${input.location} · ${vendorLabel}`;
   const dateMetric = input.testedAt
     ? input.testedAt.replace(/\s+CST$/, '')
     : input.publishedAt;
   const priceOrType = input.price
-    ? `参考价 ${input.price}`
-    : `类型 ${reviewTypeLabels[input.reviewType]}`;
+    ? isEn
+      ? `From ${input.price}`
+      : `参考价 ${input.price}`
+    : isEn
+      ? `Type: ${baseType}`
+      : `类型 ${reviewTypeLabels[input.reviewType]}`;
+  const headerSubtitle = isEn
+    ? '·   Independent Global Server Benchmarks'
+    : '·   全球服务器独立测评手记';
+  const sampledLabel = isEn ? `Tested ${dateMetric}` : `实测采样 ${dateMetric}`;
 
   const pillBg = input.reviewType === 'dedicated' ? '#f3f1ee' : '#eef6fe';
   const pillBorder = input.reviewType === 'dedicated' ? '#dad6cf' : '#c5dff8';
@@ -676,13 +699,13 @@ export async function renderReviewOgPng(
 
   const allText = [
     'LowEndAFF',
-    '全球服务器独立测评手记',
+    headerSubtitle,
     typeLabel,
     eyebrow,
     ...titleLines,
     ...summaryLines,
     priceOrType,
-    `实测采样 ${dateMetric}`,
+    sampledLabel,
     'lowendaff.com',
     '…·',
   ].join(' ');
@@ -716,10 +739,10 @@ export async function renderReviewOgPng(
   <image href="${avatarDataUri}" x="94" y="80" width="40" height="40" clip-path="url(#avatar-clip)" />
   <rect x="94" y="80" width="40" height="40" rx="9" fill="none" stroke="rgba(25,25,24,0.12)" stroke-width="1" />
   ${drawTextLine({ x: 148, y: 106, fontFamily: fontStack, fontSize: 22, fontWeight: 700, fill: '#191918', text: 'LowEndAFF' })}
-  ${drawTextLine({ x: 288, y: 106, fontFamily: fontStack, fontSize: 18, fontWeight: 500, fill: '#78746f', text: '·   全球服务器独立测评手记' })}
+  ${drawTextLine({ x: 288, y: 106, fontFamily: fontStack, fontSize: 18, fontWeight: 500, fill: '#78746f', text: headerSubtitle })}
 
-  <rect x="936" y="80" width="170" height="38" rx="19" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1" />
-  ${drawTextLine({ x: 1021, y: 105, textAnchor: 'middle', fontFamily: fontStack, fontSize: 16, fontWeight: 600, fill: pillText, text: typeLabel })}
+  <rect x="920" y="80" width="186" height="38" rx="19" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1" />
+  ${drawTextLine({ x: 1013, y: 105, textAnchor: 'middle', fontFamily: fontStack, fontSize: 16, fontWeight: 600, fill: pillText, text: typeLabel })}
 
   <line x1="94" y1="142" x2="1106" y2="142" stroke="#eeece7" stroke-width="1" />
 
@@ -757,29 +780,41 @@ export async function renderReviewOgPng(
     .join('\n  ')}
 
   <line x1="94" y1="510" x2="1106" y2="510" stroke="#eeece7" stroke-width="1" />
-  ${drawTextLine({ x: 94, y: 550, fontFamily: monoStack, fontSize: 18, fontWeight: 500, fill: '#57534e', text: `${priceOrType}   ·   实测采样 ${dateMetric}` })}
+  ${drawTextLine({ x: 94, y: 550, fontFamily: monoStack, fontSize: 18, fontWeight: 500, fill: '#57534e', text: `${priceOrType}   ·   ${sampledLabel}` })}
   ${drawTextLine({ x: 1106, y: 550, textAnchor: 'end', fontFamily: monoStack, fontSize: 18, fontWeight: 600, fill: '#191918', text: 'lowendaff.com' })}
 </svg>`,
     allText,
   );
 }
 
-export async function renderDefaultOgPng(): Promise<Uint8Array> {
+export async function renderDefaultOgPng(
+  locale: Locale = 'zh',
+): Promise<Uint8Array> {
+  const isEn = locale === 'en';
   const { avatarDataUri } = await getRuntimeAssets();
 
-  const headline1 = '我们评测全世界，';
-  const headline2 = '让每一次选择都有依据。';
-  const sub1 =
-    '基于真实机器与可复现脚本，诚实记录全球 VPS 与独立服务器的硬件基准跑分、';
-  const sub2 =
-    '虚拟化 %st/%si 争抢曲线、原生流媒体解锁、BGP 拓扑与全国三网回程路由。';
-  const footerMeta =
-    '硬件性能基准  ·  原生流媒体解锁  ·  全国三网回程  ·  奇葩小国图鉴';
+  const headerSubtitle = isEn
+    ? '·   Independent Global Server Benchmarks'
+    : '·   全球服务器独立测评手记';
+  const pillBadge = isEn ? 'Benchmark Archive' : '独立实测档案库';
+  const headline1 = isEn ? 'Benchmarking the World,' : '我们评测全世界，';
+  const headline2 = isEn
+    ? 'Backed by Reproducible Data.'
+    : '让每一次选择都有依据。';
+  const sub1 = isEn
+    ? 'Real hardware & reproducible scripts covering global VPS and dedicated server CPU,'
+    : '基于真实机器与可复现脚本，诚实记录全球 VPS 与独立服务器的硬件基准跑分、';
+  const sub2 = isEn
+    ? '%st/%si steal telemetry, streaming unlock, BGP visibility, and China return routes.'
+    : '虚拟化 %st/%si 争抢曲线、原生流媒体解锁、BGP 拓扑与全国三网回程路由。';
+  const footerMeta = isEn
+    ? 'CPU & Storage  ·  Streaming Unlock  ·  China Return Routes  ·  Exotic Atlas'
+    : '硬件性能基准  ·  原生流媒体解锁  ·  全国三网回程  ·  奇葩小国图鉴';
 
   const allText = [
     'LowEndAFF',
-    '全球服务器独立测评手记',
-    '独立实测档案库',
+    headerSubtitle,
+    pillBadge,
     headline1,
     headline2,
     sub1,
@@ -818,15 +853,15 @@ export async function renderDefaultOgPng(): Promise<Uint8Array> {
   <image href="${avatarDataUri}" x="94" y="82" width="44" height="44" clip-path="url(#avatar-clip)" />
   <rect x="94" y="82" width="44" height="44" rx="10" fill="none" stroke="rgba(25,25,24,0.12)" stroke-width="1" />
   ${drawTextLine({ x: 152, y: 111, fontFamily: fontStack, fontSize: 24, fontWeight: 700, fill: '#191918', text: 'LowEndAFF' })}
-  ${drawTextLine({ x: 304, y: 111, fontFamily: fontStack, fontSize: 18.5, fontWeight: 500, fill: '#78746f', text: '·   全球服务器独立测评手记' })}
+  ${drawTextLine({ x: 304, y: 111, fontFamily: fontStack, fontSize: 18.5, fontWeight: 500, fill: '#78746f', text: headerSubtitle })}
 
-  <rect x="936" y="84" width="170" height="38" rx="19" fill="#eef6fe" stroke="#c5dff8" stroke-width="1" />
-  ${drawTextLine({ x: 1021, y: 109, textAnchor: 'middle', fontFamily: fontStack, fontSize: 16, fontWeight: 600, fill: '#005bab', text: '独立实测档案库' })}
+  <rect x="920" y="84" width="186" height="38" rx="19" fill="#eef6fe" stroke="#c5dff8" stroke-width="1" />
+  ${drawTextLine({ x: 1013, y: 109, textAnchor: 'middle', fontFamily: fontStack, fontSize: 16, fontWeight: 600, fill: '#005bab', text: pillBadge })}
 
   <line x1="94" y1="148" x2="1106" y2="148" stroke="#eeece7" stroke-width="1" />
 
-  ${drawTextLine({ x: 94, y: 236, fontFamily: fontStack, fontSize: 52, fontWeight: 700, fill: '#191918', text: headline1 })}
-  ${drawTextLine({ x: 94, y: 304, fontFamily: fontStack, fontSize: 52, fontWeight: 700, fill: '#0075de', text: headline2 })}
+  ${drawTextLine({ x: 94, y: 236, fontFamily: fontStack, fontSize: isEn ? 46 : 52, fontWeight: 700, fill: '#191918', text: headline1 })}
+  ${drawTextLine({ x: 94, y: 304, fontFamily: fontStack, fontSize: isEn ? 46 : 52, fontWeight: 700, fill: '#0075de', text: headline2 })}
 
   <rect x="94" y="346" width="1012" height="108" rx="12" fill="#f8f7f5" />
   <rect x="94" y="346" width="4" height="108" rx="2" fill="#0075de" />

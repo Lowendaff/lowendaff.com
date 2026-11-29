@@ -12,4 +12,10 @@ theme: teal
 enabled: true
 order: 2
 source: https://cloud.isif.net/cdn
+en:
+  title: ISIF Cloud CDN
+  description: Built for serving site images and software release packages. Prefetch large files ahead of a new release and purge individual cached assets cleanly after updates.
+  tags:
+    - CDN
+    - Cache Prefetch
 ---

@@ -12,4 +12,10 @@ theme: orange
 enabled: true
 order: 1
 source: https://gomami.io/store/hkg-turin
+en:
+  title: GoMami Hong Kong Turin Cloud Servers
+  description: 'Turin pairs dedicated mainland return paths per carrier: CN2 for China Telecom, AS9929 for China Unicom, and CMIN2 for China Mobile.'
+  tags:
+    - Hong Kong
+    - 3-Carrier Return
 ---

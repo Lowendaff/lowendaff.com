@@ -6,7 +6,7 @@ import { z } from 'astro/zod';
 import { postsLoader } from './loaders/posts';
 import { bilibiliUrls } from './lib/bilibili';
 import { reviewTypes } from './lib/review-types';
-import { isReviewPermalink } from './lib/review-url';
+import { isEnglishReviewPermalink, isReviewPermalink } from './lib/review-url';
 import { reviewGeoSchema } from './lib/review-map';
 import {
   compatibilitySchema,
@@ -207,6 +207,27 @@ const posts = defineCollection({
       startingPrice: z.boolean().default(false),
       specs: z.array(spec).default([]),
       review: review.optional(),
+      en: z
+        .object({
+          permalink: z
+            .string()
+            .refine(
+              isEnglishReviewPermalink,
+              'Use /en/reviews/{english-slug}-{YYYYMMDD}/',
+            )
+            .optional(),
+          title: z.string().trim().min(1),
+          description: z.string().trim().min(1),
+          location: z.string().trim().min(1),
+          city: z.string().trim().min(1),
+          tags: z.array(z.string().trim().min(1)).default([]),
+          price: z.string().trim().min(1).optional(),
+          terms: z.string().trim().min(1).optional(),
+          verdict: z.string().trim().min(1).optional(),
+          buyMarkdown: z.string().trim().min(1).optional(),
+          verdictMarkdown: z.string().trim().min(1).optional(),
+        })
+        .optional(),
       showcase: z
         .object({
           specs: z.boolean().default(false),
@@ -236,6 +257,12 @@ const posts = defineCollection({
           code: 'custom',
           path: ['permalink'],
           message: 'Missing permalink; run npm run urls:fill',
+        });
+      if (data.kind === 'review' && data.en && !data.en.permalink)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['en', 'permalink'],
+          message: 'Missing en.permalink; run npm run urls:fill',
         });
       if (data.updatedAt && data.updatedAt < data.publishedAt)
         ctx.addIssue({
@@ -400,9 +427,16 @@ const posts = defineCollection({
           data.testedAt ?? '',
           data.purchaseUrl ?? '',
           JSON.stringify(data.review ?? {}),
+          data.en?.title ?? '',
+          data.en?.description ?? '',
+          data.en?.location ?? '',
+          data.en?.city ?? '',
+          data.en?.buyMarkdown ?? '',
+          data.en?.verdictMarkdown ?? '',
         ].join('\n');
         if (
           textPool.includes('待填写') ||
+          textPool.includes('REPLACE_ME') ||
           textPool.includes('example.com/replace-')
         ) {
           ctx.addIssue({
@@ -451,6 +485,15 @@ const adSchema = z
     enabled: z.boolean().default(true),
     order: z.number().int().default(0),
     source: z.string(),
+    en: z
+      .object({
+        name: z.string().min(1).optional(),
+        title: z.string().min(1),
+        description: z.string(),
+        tags: z.array(z.string()).default([]),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 const homeAds = defineCollection({
@@ -516,6 +559,29 @@ const advertising = defineCollection({
     benefits: details,
     policies: details,
     terms: details,
+    en: z
+      .object({
+        contactLabel: z.string().optional(),
+        reference: z.string(),
+        placements: z.array(
+          z.object({
+            name: z.string(),
+            price: z.number().nonnegative().optional(),
+            type: z.enum(['home', 'top', 'side', 'bottom']),
+            copy: z.string(),
+            spec: z.string(),
+          }),
+        ),
+        bundle: z.object({
+          price: z.number().nonnegative().optional(),
+          description: z.string(),
+          availability: z.string(),
+        }),
+        benefits: details,
+        policies: details,
+        terms: details,
+      })
+      .optional(),
   }),
 });
 export const collections = {

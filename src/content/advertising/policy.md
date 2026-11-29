@@ -47,4 +47,45 @@ terms:
     description: 全额预付；年付按 10 个月计费。续费意向需在到期前 15 天告知，以便预留档期。
   - title: 素材准备
     description: 提供矢量 SVG 或明暗双色透明 PNG 品牌标识、精炼标题、一句话产品介绍、2–3 个特性标签及目标链接。
+en:
+  reference: Contact us to confirm current rates and slot availability.
+  placements:
+    - name: Homepage Dual Placement
+      type: home
+      copy: Covers both the lead native carousel slot in the homepage review feed and the above-the-fold Featured Sponsors panel.
+      spec: Provide an SVG or light/dark transparent PNG logo, concise title, one-sentence summary, and 2–3 feature tags.
+    - name: Article Top
+      type: top
+      copy: Presented as a three-column brand card grid with product highlights and order links right before the review body begins.
+      spec: Provide an SVG or light/dark transparent PNG logo, headline, core selling points, and tags.
+    - name: Article Sidebar
+      type: side
+      copy: Displayed persistently alongside the review body on desktop, flowing naturally with the article on mobile.
+      spec: Provide a brand logo, crisp title, short copy, and landing page URL.
+    - name: Article Footer
+      type: bottom
+      copy: Two-column cards right after the review conclusion, giving readers a clear next step once they finish reading.
+      spec: Provide a brand logo, core plan summary, and dedicated landing page URL.
+  bundle:
+    description: Covers Homepage Dual Placement (lead feed carousel + above-the-fold Featured Sponsors) plus Article Top, Sidebar, and Footer slots sitewide.
+    availability: Contact us to confirm slot availability and scheduling
+  benefits:
+    - title: Per-Placement Tailored Creatives
+      description: Showcase different flagship product lines and tags across Homepage, Article Top, Sidebar, and Footer reading contexts within the same campaign period.
+    - title: Pinned Telegram Channel Post
+      description: Promotional offers are pinned in our Telegram channel and kept pinned as agreed whenever there is no scheduling conflict.
+  policies:
+    - title: Randomized Rotation
+      description: Standard ad slots rotate in random order so every sponsor receives an equal share of first-position impressions.
+    - title: Bundle Priority
+      description: All-in-one bundle sponsors take priority and rotate randomly within the bundle group; exact scheduling is confirmed upon booking.
+    - title: Independent Per-Slot Assets
+      description: Each ad placement maintains its own copy and landing URL, allowing a single brand to promote tailored product lines per slot.
+  terms:
+    - title: Eligible Sponsors
+      description: Open exclusively to IDC, hosting, and related network infrastructure providers without a history of severe abuse or poor reputation. Campaigns receiving widespread verified complaints or fraud reports may be removed immediately without refund.
+    - title: Payment & Renewal
+      description: 100% prepaid; annual bookings are billed at 10 months. Please notify us at least 15 days before expiration to reserve renewal dates.
+    - title: Creative Specifications
+      description: Provide a vector SVG or light/dark transparent PNG brand logo, concise title, one-sentence product pitch, 2–3 feature tags, and target URL.
 ---

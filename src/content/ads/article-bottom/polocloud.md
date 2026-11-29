@@ -12,4 +12,10 @@ theme: slate
 enabled: true
 order: 3
 source: https://polocloud.net/index.php?rp=/store/dedicated-server
+en:
+  title: PoloCloud Dedicated Servers
+  description: Bring your own IP blocks for PoloCloud to announce on bare-metal rentals, or add a paid BGP session if you prefer to manage routing yourself.
+  tags:
+    - Dedicated Server
+    - BYOIP Broadcast
 ---

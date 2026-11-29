@@ -1,23 +1,31 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
+import type { ReviewBlock } from '../../lib/review-model';
 import BenchmarkResultsTable from '../mdx/BenchmarkResultsTable.astro';
 import BenchmarkTerminal from '../mdx/BenchmarkTerminal.astro';
 import BilibiliVideo from '../mdx/BilibiliVideo.astro';
 import VmCpuTelemetryChart from '../mdx/VmCpuTelemetryChart.astro';
 import Icon from '../Icon.astro';
-import type { ReviewBlock } from '../../lib/review-model';
+
 interface Props {
   block: ReviewBlock;
   sectionTitle: string;
+  locale?: Locale;
 }
-const { block, sectionTitle } = Astro.props;
+
+const { block, sectionTitle, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const asset = block.asset;
 const local =
   asset?.local ??
   (block.src?.startsWith('/archive-assets/') ? block.src : undefined);
+const isBgpTitle =
+  sectionTitle === 'BGP 透视' || sectionTitle === 'BGP Visibility';
 ---
 
 {block.type === 'bilibili' && block.src && (
-  <BilibiliVideo src={block.src} title={block.text} />
+  <BilibiliVideo src={block.src} title={block.text} locale={locale} />
 )}
 {block.type === 'table' && (
   <div data-source-table={block.id}>
@@ -26,6 +34,7 @@ const local =
       rows={block.rows || []}
       links={block.links}
       caption={block.headings?.at(-1) || sectionTitle}
+      locale={locale}
     />
   </div>
 )}
@@ -40,6 +49,7 @@ const local =
     <VmCpuTelemetryChart
       id={block.id ?? 'vm-telemetry'}
       payload={block.text ?? '{}'}
+      locale={locale}
     />
   ) : (
     <div id={block.id}>
@@ -47,6 +57,7 @@ const local =
         output={block.text ?? ''}
         title={block.headings?.at(-1) || sectionTitle}
         format="raw"
+        locale={locale}
       />
     </div>
   ))}
@@ -59,10 +70,20 @@ const local =
 {block.type === 'image' && (
   <figure class="archive-image">
     {local ? (
-      <a href={local} target="_blank" aria-label="打开原图查看">
+      <a
+        href={local}
+        target="_blank"
+        aria-label={isEn ? 'Open full-resolution image' : '打开原图查看'}
+      >
         <img
           src={local}
-          alt={block.alt?.endsWith('.png') ? '原作者测评配图' : block.alt}
+          alt={
+            block.alt?.endsWith('.png')
+              ? isEn
+                ? 'Benchmark screenshot'
+                : '原作者测评配图'
+              : block.alt
+          }
           loading="lazy"
           width={asset?.width}
           height={asset?.height}
@@ -72,22 +93,36 @@ const local =
     ) : (
       <div class="unavailable-image">
         <strong>
-          {block.alt?.includes('BGP') ? 'BGP 透视图暂不可用' : '图片暂不可用'}
+          {block.alt?.includes('BGP')
+            ? isEn
+              ? 'BGP graph unavailable'
+              : 'BGP 透视图暂不可用'
+            : isEn
+              ? 'Image unavailable'
+              : '图片暂不可用'}
         </strong>
         <a href={block.src} target="_blank" rel="noopener noreferrer">
-          查看图片 <Icon name="external-link-line" size={14} />
+          {isEn ? 'Open Image' : '查看图片'}{' '}
+          <Icon name="external-link-line" size={14} />
         </a>
       </div>
     )}
     {local && (
       <figcaption>
-        {sectionTitle === 'BGP 透视'
-          ? 'BGP 透视'
+        {isBgpTitle
+          ? isEn
+            ? 'BGP Visibility'
+            : 'BGP 透视'
           : block.alt &&
               !/\.(?:png|jpe?g|webp|avif|gif|svg)$/i.test(block.alt) &&
-              block.alt !== '原作者测评配图'
-            ? `${block.alt} · 点击查看原图`
-            : '测评配图 · 点击查看原图'}
+              block.alt !== '原作者测评配图' &&
+              block.alt !== 'Benchmark Screenshot'
+            ? isEn
+              ? `${block.alt} · Click for full size`
+              : `${block.alt} · 点击查看原图`
+            : isEn
+              ? 'Benchmark image · Click for full size'
+              : '测评配图 · 点击查看原图'}
       </figcaption>
     )}
   </figure>

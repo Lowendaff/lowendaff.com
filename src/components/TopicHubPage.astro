@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
 import Flag from './Flag.astro';
 import RecordList from './RecordList.astro';
+import { localeFromPathname, localePath, ui, type Locale } from '../lib/i18n';
 import type { TopicHub } from '../lib/topic-hubs';
 import { postPath } from '../lib/posts';
 import '../styles/directory.css';
@@ -10,20 +11,33 @@ import '../styles/directory.css';
 interface Props {
   hub: TopicHub;
   otherHubs?: TopicHub[];
+  locale?: Locale;
 }
 
-const { hub, otherHubs = [] } = Astro.props;
+const { hub, otherHubs = [], locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const t = ui(locale);
 const activeNav = hub.kind === 'type' ? 'home' : 'tags';
 const items = hub.posts.map((post) => ({
-  name: post.data.title,
-  path: postPath(post),
+  name: isEn ? (post.data.en?.title ?? post.data.title) : post.data.title,
+  path: postPath(post, locale),
 }));
 const cities = [
-  ...new Set(hub.posts.map(({ data }) => data.geo.city).filter(Boolean)),
+  ...new Set(
+    hub.posts
+      .map(({ data }) =>
+        isEn ? (data.en?.city ?? data.geo.city) : data.geo.city,
+      )
+      .filter(Boolean),
+  ),
 ];
 const vendors = [
   ...new Set(hub.posts.map(({ data }) => data.vendor).filter(Boolean)),
 ];
+const homeHref = localePath('/', locale);
+const tagsHref = localePath('/tags/', locale);
+const mapHref = localePath('/map/', locale);
 ---
 
 <BaseLayout
@@ -31,23 +45,24 @@ const vendors = [
   seoTitle={hub.seoTitle}
   description={hub.description}
   active={activeNav}
+  locale={locale}
   breadcrumbs={[
-    { name: '首页', path: '/' },
-    ...(hub.kind !== 'type' ? [{ name: '标签云', path: '/tags/' }] : []),
+    { name: t.navHome, path: homeHref },
+    ...(hub.kind !== 'type' ? [{ name: t.navTags, path: tagsHref }] : []),
     { name: hub.title, path: hub.path },
   ]}
   items={items}
 >
   <div class="shell directory-page home-revision">
-    <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
         <Icon name="book-2-line" size={14} />
-        <span>首页</span>
+        <span>{t.navHome}</span>
       </a>
       {hub.kind !== 'type' && (
         <>
           <Icon name="right-line" size={14} />
-          <a href="/tags/">标签云</a>
+          <a href={tagsHref}>{t.navTags}</a>
         </>
       )}
       <Icon name="right-line" size={14} />
@@ -62,18 +77,19 @@ const vendors = [
         </h1>
         <p>{hub.lead}</p>
         <p class="subtle-label" style="margin-top:8px;">
-          共 {hub.posts.length} 篇实测 · 覆盖 {cities.length} 座城市 ·{' '}
-          {vendors.length} 家服务商 · 最近更新 {hub.lastmod}
+          {isEn
+            ? `${hub.posts.length} ${hub.posts.length === 1 ? 'review' : 'reviews'} · ${cities.length} ${cities.length === 1 ? 'city' : 'cities'} · ${vendors.length} ${vendors.length === 1 ? 'provider' : 'providers'} · Updated ${hub.lastmod}`
+            : `共 ${hub.posts.length} 篇实测 · 覆盖 ${cities.length} 座城市 · ${vendors.length} 家服务商 · 最近更新 ${hub.lastmod}`}
         </p>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <a class="button secondary" href="/map/">
+        <a class="button secondary" href={mapHref}>
           <Icon name="earth-2-line" size={16} />
-          测评地图
+          {t.navMap}
         </a>
-        <a class="button secondary" href="/tags/">
+        <a class="button secondary" href={tagsHref}>
           <Icon name="tag-line" size={16} />
-          星云筛选
+          {isEn ? 'Tag Cloud' : '星云筛选'}
         </a>
       </div>
     </header>
@@ -82,15 +98,18 @@ const vendors = [
       records={hub.records}
       showTypeFilter={hub.kind !== 'type'}
       showVerdict={true}
+      locale={locale}
     />
 
     {otherHubs.length > 0 && (
       <section
         style="margin-top:36px;padding-top:24px;border-top:1px solid var(--border);"
-        aria-label="更多聚合专题"
+        aria-label={isEn ? 'More topic hubs' : '更多聚合专题'}
       >
         <div class="section-heading">
-          <h2 style="font-size:16px;">更多测评专题</h2>
+          <h2 style="font-size:16px;">
+            {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+          </h2>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
           {otherHubs.map((other) => (

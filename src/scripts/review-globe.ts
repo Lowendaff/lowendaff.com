@@ -279,13 +279,16 @@ export async function createReviewGlobe(
     '[data-globe-coordinates]',
   )!;
 
+  const isEn = Boolean(document.documentElement?.lang?.startsWith('en'));
   const canvas = document.createElement('canvas');
   canvas.style.touchAction = 'none';
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
   canvas.setAttribute(
     'aria-label',
-    '交互式测评地球，可使用方向键旋转，加减键缩放，Home 键复位',
+    isEn
+      ? 'Interactive 3D benchmark globe; use arrow keys to rotate, +/- to zoom, and Home to reset'
+      : '交互式测评地球，可使用方向键旋转，加减键缩放，Home 键复位',
   );
   canvas.setAttribute('aria-describedby', 'globe-instructions');
 
@@ -1277,7 +1280,9 @@ export async function createReviewGlobe(
         button.setAttribute('aria-controls', 'map-records');
         button.setAttribute(
           'aria-label',
-          `${place.city}，${place.count} 条测评`,
+          isEn
+            ? `${place.city}, ${place.count} ${place.count === 1 ? 'review' : 'reviews'}`
+            : `${place.city}，${place.count} 条测评`,
         );
         button.setAttribute('aria-pressed', String(selected === place.id));
         const dot = document.createElement('span');

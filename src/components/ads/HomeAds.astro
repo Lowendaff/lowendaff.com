@@ -1,8 +1,17 @@
 ---
 import { getAds } from '../../lib/commercial';
+import { localeFromPathname, localePath, type Locale } from '../../lib/i18n';
 import BrandMark from './BrandMark.astro';
 import Icon from '../Icon.astro';
-const products = await getAds('homeFeaturedAds');
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale =
+  Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const products = await getAds('homeFeaturedAds', locale);
 ---
 
 {products.length > 0 && (
@@ -10,10 +19,10 @@ const products = await getAds('homeFeaturedAds');
     <div class="partner-board-header">
       <div class="partner-board-title">
         <Icon name="star-line" size={16} />
-        <h2 id="products-title">赞助商精选</h2>
+        <h2 id="products-title">{isEn ? 'Featured Sponsors' : '赞助商精选'}</h2>
       </div>
-      <a class="partner-board-cta" href="/ads/">
-        赞助合作 <Icon name="right-line" size={14} />
+      <a class="partner-board-cta" href={localePath('/ads/', locale)}>
+        {isEn ? 'Advertise' : '赞助合作'} <Icon name="right-line" size={14} />
       </a>
     </div>
     <div class="partner-board-grid" data-home-ads>

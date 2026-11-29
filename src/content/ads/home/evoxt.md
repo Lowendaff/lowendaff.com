@@ -12,4 +12,10 @@ url: https://console.evoxt.com/aff.php?aff=160
 source: https://evoxt.com/pricing/
 enabled: true
 order: 7
+en:
+  title: Evoxt High-Frequency Cloud Servers
+  description: Evoxt cloud servers prioritize high single-core performance. Deploying applications in Hong Kong or Osaka? Choose the Premium Network series.
+  tags:
+    - High-Freq VPS
+    - Off-Site Backups
 ---

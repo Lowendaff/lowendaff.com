@@ -1,14 +1,21 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
+import type { ReviewPanel } from '../../lib/review-model';
 import BgpPerspective from './BgpPerspective.astro';
 import ArchiveBlock from './ArchiveBlock.astro';
 import RouteExplorer from './RouteExplorer.astro';
-import type { ReviewPanel } from '../../lib/review-model';
+
 interface Props {
   id: string;
   label: string;
   panels: ReviewPanel[];
+  locale?: Locale;
 }
-const { id, label, panels } = Astro.props;
+
+const { id, label, panels, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isBgpSection = (title: string) =>
+  title === 'BGP 透视' || title === 'BGP Visibility';
 ---
 
 <div class="review-panels" data-review-panels={id}>
@@ -42,11 +49,15 @@ const { id, label, panels } = Astro.props;
           class="source-section"
           data-source-section={section.title}
         >
-          {(panel.route || section.title === 'BGP 透视') &&
+          {(panel.route || isBgpSection(section.title)) &&
             section.blocks
               .filter((block) => block.type === 'bilibili')
               .map((block) => (
-                <ArchiveBlock block={block} sectionTitle={section.title} />
+                <ArchiveBlock
+                  block={block}
+                  sectionTitle={section.title}
+                  locale={locale}
+                />
               ))}
           {panel.route ? (
             <RouteExplorer
@@ -59,16 +70,21 @@ const { id, label, panels } = Astro.props;
                     : 'outbound-route'
               }
               inbound={panel.route === 'outbound'}
+              locale={locale}
             />
-          ) : section.title === 'BGP 透视' ? (
-            <BgpPerspective section={section} />
+          ) : isBgpSection(section.title) ? (
+            <BgpPerspective section={section} locale={locale} />
           ) : (
             <>
               {id !== 'speed' && (
                 <h3 class="panel-source-title">{section.title}</h3>
               )}
               {section.blocks.map((block) => (
-                <ArchiveBlock block={block} sectionTitle={section.title} />
+                <ArchiveBlock
+                  block={block}
+                  sectionTitle={section.title}
+                  locale={locale}
+                />
               ))}
             </>
           )}

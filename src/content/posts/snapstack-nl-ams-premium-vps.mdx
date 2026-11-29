@@ -25,6 +25,34 @@ purchaseUrl: 'https://portal.saltyfish.io/store/ams-premium'
 price: '$6.50 / 月'
 terms: '首次开通另收 $1.00 一次性设定费（初装费）；支持支付宝付款'
 verdict: 'SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 ams.p1 系列依托 AS41378 对接 CTGNet（CN2 GIA）与联通国际 CUG，实测电信走 CN2 GIA 低延迟隧道、联通走 AS9929/4837 优化回国、移动走欧亚陆缆直连（北京低至 123ms），全国 31 省三网 TCP 全部 0% 丢包且宿主机 AMD EPYC-Genoa 几乎零争抢，支持支付宝付款，是欧洲少见的高质量大陆三网精品回程机型。'
+en:
+  permalink: /en/reviews/snapstack-amsterdam-premium-vps-benchmark-review-20261129/
+  title: SnapStack Amsterdam Premium VPS Benchmark Review
+  description: 'Benchmark review of SnapStack (formerly SaltyFish) Amsterdam Premium ams.p1.mini KVM VPS ($6.50/mo): powered by AMD EPYC-Genoa on AS41378 with direct CTGNet (CN2 GIA) and CUG (AS9929/10099) upstreams, verified across China 3-Carrier Return Routes with 0% packet loss across all 31 mainland provinces.'
+  location: Amsterdam, Netherlands
+  city: Amsterdam
+  tags:
+    - Amsterdam
+    - CN2 GIA
+    - China Optimized
+    - EPYC
+  price: $6.50 / mo
+  terms: $1.00 one-time Setup Fee on initial order; Alipay supported
+  verdict: SnapStack (formerly SaltyFish) Amsterdam Premium ams.p1 pairs AS41378 with CTGNet (CN2 GIA), China Unicom CUG (AS9929/4837), and low-latency Eurasian terrestrial China Mobile paths (down to 123 ms to Beijing), achieving 0% TCP packet loss across all 31 mainland China provinces on near-zero-contention AMD EPYC-Genoa hardware with Alipay support.
+  buyMarkdown: |-
+    | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | ams.p1.mini | 1x vCore | 1GB | 10GB SSD | 1000GB @ 2.5Gbps | $6.50/mo | [Order Now](https://portal.saltyfish.io/store/ams-premium/p1-mini) |
+    | ams.p1.micro | 1x vCore | 2GB | 15GB SSD | 2000GB @ 2.5Gbps | $13.00/mo | [Order Now](https://portal.saltyfish.io/store/ams-premium/p1-micro) |
+    | ams.p1.medium | 2x vCores | 4GB | 30GB SSD | 4000GB @ 2.5Gbps | $26.00/mo | [Order Now](https://portal.saltyfish.io/store/ams-premium/amsp1medium) |
+
+    The table above lists all monthly tiers in the `ams-premium` (Premium Network · China Mainland Optimized) lineup, subject to a $1.00 one-time Setup Fee on first activation and payable via Alipay. Tested here is the entry `ams.p1.mini` (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps); all three tiers showed `0 available` (temporarily out of stock) at publication time—check the [Store Page](https://portal.saltyfish.io/store/ams-premium) for restocks, or run self-service network checks via the [Official Looking Glass](https://lg.saltyfish.io/).
+  verdictMarkdown: |-
+    SnapStack (formerly SaltyFish, operating at `portal.saltyfish.io` with a public Looking Glass) builds its Amsterdam Premium (`ams.p1`) series around premium China 3-Carrier Return Routes from Europe. BGP visibility and traceroute comparisons illustrate its split-routing design clearly: originated by AS41378 (Kirino LLC), international traffic to Europe, North America, and Singapore enters AS25369 (Hydra Communications) -> AS1299 (Arelion) at hop 2, whereas mainland China return traffic (consistent across both ICMP and 1024-byte large-packet TCP traceroutes) enters dedicated return tunnels right after leaving AS41378 at hop 1, masking MPLS backbone hops (`*`) across hops 2–9 before emerging directly inside provincial Chinese carrier backbones at hops 10–12. On China Telecom, Beijing (AS4847, both 163 and CN2 targets) returns in just 162.3–167.4 ms, Shanghai (AS4812) in 161.0–169.4 ms, and Guangzhou 163 (AS4134) in 173.7–178.9 ms—far ahead of typical 240–290 ms European 163 paths (the lone exception is Guangzhou CN2, which surfaces at London AS1299 at 22.4 ms on hop 10 before entering AS4134 -> AS4809 at 190.5–195.1 ms). On China Unicom, 9929 targets land directly on AS9929 (Shanghai 151.8–155.4 ms, Guangzhou 163.6 ms) while standard 4837 also rides low-latency return tunnels (Beijing/Langfang 145.6–147.0 ms, Jiangsu/Shanghai 162.5–168.7 ms). On China Mobile, traffic follows a short Eurasian terrestrial cable straight into AS9808, hitting 123.2–134.5 ms to Beijing, 147.2–154.8 ms to Shanghai, and 155.4–171.7 ms to Guangzhou. Every single one of the 100 standard and premium TCP probes across all 31 mainland provinces recorded 0.0% packet loss.
+
+    On hardware and host load, our entry `ams.p1.mini` unit (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps at $6.50/mo + $1.00 one-time Setup Fee) runs on a 4th-Gen AMD EPYC-Genoa processor (3693.0 MHz, 32 MiB L3 cache, AVX-512 and AES-NI enabled). Single-core compute is punchy: Sysbench single-thread scored 5,644.41 events/s, 7-Zip single-core 10,199 MIPS, PassMark single-thread 3,728.02, UnixBench single-core 1,760.56, and y-cruncher 25M-digit pi completed in 2.654 s, with Prime95 AVX-512 stress testing passing with zero errors (only Geekbench 6 skipped with OutOfMemory on 1 GB RAM without default swap—adding 1–2 GB swap is recommended for daily use). Across 23 minutes and 278 telemetry samples, host CPU steal (%st) averaged 0.03% (P95 0.20%, peak 0.25%), while SoftIRQ (%si) averaged 0.65% and peaked at 18.85% during multi-gigabit speedtests. Its 10 GB virtual SCSI SSD posted 10,168 / 10,190 IOPS (~39.7 / 39.8 MiB/s) in 4K random R/W and a flat ~100 MiB/s cap across 64K–1M sequential runs, reflecting clean per-VM I/O rate limiting.
+
+    Local throughput easily saturates the advertised 2.5 Gbps port: Amsterdam Cloudflare hit 2,682.65 Mbps down / 2,084.63 Mbps up (Bufferbloat grade A+, 0% UDP STUN packet loss), Apple CDN reached 2,843.40 Mbps four-thread down and 3,699.95 Mbps single-thread burst up, and intercontinental iperf3 clocked 1.9–3.2 Gbps to New York, Los Angeles, and Tokyo; mainland China CAICT speedtests sustained 141.16–203.80 Mbps down and 223.35–269.42 Mbps up (aside from a single 37.15 Mbps upload reading on Beijing Unicom). The VM is IPv4-only (no IPv6), assigned a `185.212.*.*` US-registered Broadcast IP geolocated to Amsterdam, Netherlands across all 4/4 GeoIP databases under AS41378, with 0/100 Scamalytics risk, zero GreyNoise noise, and SMTP 220 reachability across all 8 mail providers on port 25 (ProxyCheck flags 66/100 VPN and 1/19 DNSBLs hits SPFBL). It natively unlocks Netherlands YouTube Premium, Prime Video, Apple TV+, Spotify, Max, Crunchyroll, Twitch, NLZIET, and Viaplay plus US MUBI, Starz, and Sling TV (Netflix Originals Only; Disney+ and HK/MO/TW Bilibili unsupported). With Alipay checkout support, it is an ideal European CN2 GIA / 9929 / terrestrial Mobile reverse-proxy or low-latency endpoint—watch the store page for restocks and consider the 2GB+ `micro` or `medium` tiers for memory-heavier workloads.
 ---
 
 ## 买

@@ -12,4 +12,10 @@ theme: orange
 enabled: true
 order: 1
 source: https://gomami.io/store/jpn-pulse
+en:
+  title: GoMami Japan Pulse Cloud Servers
+  description: Hosting a blog or application in Japan with a sizable mainland China audience? Pulse delivers optimized routing across China Telecom, Unicom, and Mobile.
+  tags:
+    - Japan
+    - 3-Carrier Optimized
 ---

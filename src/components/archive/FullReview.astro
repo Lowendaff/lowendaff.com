@@ -1,20 +1,36 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import type { Review } from '../../lib/review-model';
+import { getReviewNavigation, reviewModel } from '../../lib/review-model';
 import HintHeading from './HintHeading.astro';
 import ArchiveBlock from './ArchiveBlock.astro';
 import ReviewPanels from './ReviewPanels.astro';
-import { reviewModel, reviewNavigation } from '../../lib/review-model';
+
 interface Props {
   review: Review;
+  locale?: Locale;
 }
-const { review } = Astro.props;
-const model = reviewModel(review);
+
+const { review, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const navBase = getReviewNavigation(locale);
+const model = reviewModel(review, locale);
 const groups = [model.hardware, model.unlock, model.speed, model.routing];
-const hints: Record<string, string> = {
-  speed: '不同工具分别查看，带宽与延迟不混作同一项成绩。',
-  routing: '先选方向，再选运营商与城市。',
-};
-const verdict = model.section('评');
+const hints: Record<string, string> = isEn
+  ? {
+      speed:
+        'Each benchmark suite is reported separately; bandwidth and latency are never conflated into a single score.',
+      routing:
+        'Select route direction first, then pick carrier group and target city.',
+    }
+  : {
+      speed: '不同工具分别查看，带宽与延迟不混作同一项成绩。',
+      routing: '先选方向，再选运营商与城市。',
+    };
+const buySection = model.section(model.titles.buy);
+const verdict = model.section(model.titles.verdict);
+const unlockSec = model.section(model.titles.unlock);
 const hasLegacyAnchors = Object.keys(review.legacyAnchors).length > 0;
 ---
 
@@ -49,19 +65,29 @@ const hasLegacyAnchors = Object.keys(review.legacyAnchors).length > 0;
       id="purchase"
       aria-labelledby="purchase-title"
     >
-      <h2 id="purchase-title">套餐与购买</h2>
-      {model.section('买').blocks.length > 0 && (
-        <div id={model.section('买').id}>
-          {model.section('买').blocks.map((block) => (
-            <ArchiveBlock block={block} sectionTitle="套餐与购买" />
+      <h2 id="purchase-title">{isEn ? 'Plans & Pricing' : '套餐与购买'}</h2>
+      {buySection.blocks.length > 0 && (
+        <div id={buySection.id}>
+          {buySection.blocks.map((block) => (
+            <ArchiveBlock
+              block={block}
+              sectionTitle={isEn ? 'Plans & Pricing' : '套餐与购买'}
+              locale={locale}
+            />
           ))}
         </div>
       )}
       {verdict.blocks.length > 0 && (
         <div id={verdict.id} class="article-attachments">
-          <h3 class="verdict-heading">作者评价</h3>
+          <h3 class="verdict-heading">
+            {isEn ? "Author's Verdict" : '作者评价'}
+          </h3>
           {verdict.blocks.map((block) => (
-            <ArchiveBlock block={block} sectionTitle="作者评价" />
+            <ArchiveBlock
+              block={block}
+              sectionTitle={isEn ? "Author's Verdict" : '作者评价'}
+              locale={locale}
+            />
           ))}
         </div>
       )}
@@ -69,64 +95,91 @@ const hasLegacyAnchors = Object.keys(review.legacyAnchors).length > 0;
   )}
   {groups.map(
     (panels, i) =>
-      model.navigation.some(
-        (item) => item.id === reviewNavigation[i + 1].id,
-      ) && (
-        <section class="review-chapter" id={reviewNavigation[i + 1].id}>
+      model.navigation.some((item) => item.id === navBase[i + 1].id) && (
+        <section class="review-chapter" id={navBase[i + 1].id}>
           <header class="chapter-heading">
             <div>
-              {hints[reviewNavigation[i + 1].id] ? (
+              {hints[navBase[i + 1].id] ? (
                 <HintHeading
-                  id={`${reviewNavigation[i + 1].id}-hint`}
-                  label={reviewNavigation[i + 1].label}
-                  text={hints[reviewNavigation[i + 1].id]}
+                  id={`${navBase[i + 1].id}-hint`}
+                  label={navBase[i + 1].label}
+                  text={hints[navBase[i + 1].id]}
                 />
               ) : (
-                <h2>{reviewNavigation[i + 1].label}</h2>
+                <h2>{navBase[i + 1].label}</h2>
               )}
             </div>
-            {reviewNavigation[i + 1].id === 'routing' && (
+            {navBase[i + 1].id === 'routing' && (
               <p class="route-attribution">
-                路由测试与节点归属解析基于开源项目{' '}
-                <a
-                  href="https://www.nxtrace.org/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  NextTrace
-                </a>
-                （
-                <a
-                  href="https://github.com/nxtrace/NTrace-core"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  nxtrace/NTrace-core
-                </a>
-                ），特此致谢。
+                {isEn ? (
+                  <>
+                    Route tracing and ASN/GeoIP hop enrichment powered by
+                    open-source{' '}
+                    <a
+                      href="https://www.nxtrace.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      NextTrace
+                    </a>{' '}
+                    (
+                    <a
+                      href="https://github.com/nxtrace/NTrace-core"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      nxtrace/NTrace-core
+                    </a>
+                    ).
+                  </>
+                ) : (
+                  <>
+                    路由测试与节点归属解析基于开源项目{' '}
+                    <a
+                      href="https://www.nxtrace.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      NextTrace
+                    </a>
+                    （
+                    <a
+                      href="https://github.com/nxtrace/NTrace-core"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      nxtrace/NTrace-core
+                    </a>
+                    ），特此致谢。
+                  </>
+                )}
               </p>
             )}
           </header>
-          {reviewNavigation[i + 1].id === 'unlock' && (
-            <div id={model.section('服务解锁测试').id}>
-              {model
-                .section('服务解锁测试')
-                .blocks.filter(
+          {navBase[i + 1].id === 'unlock' && (
+            <div id={unlockSec.id}>
+              {unlockSec.blocks
+                .filter(
                   (b) =>
                     b.type !== 'table' &&
                     b.type !== 'heading' &&
                     b.type !== 'code',
                 )
                 .map((block) => (
-                  <ArchiveBlock block={block} sectionTitle="服务解锁测试" />
+                  <ArchiveBlock
+                    block={block}
+                    sectionTitle={model.titles.unlock}
+                    locale={locale}
+                  />
                 ))}
             </div>
           )}
           {panels.length > 0 && (
             <ReviewPanels
-              id={reviewNavigation[i + 1].id}
-              label={reviewNavigation[i + 1].label}
+              id={navBase[i + 1].id}
+              label={navBase[i + 1].label}
               panels={panels}
+              locale={locale}
             />
           )}
         </section>

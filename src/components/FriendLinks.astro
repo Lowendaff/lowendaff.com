@@ -1,27 +1,48 @@
 ---
 import friends from '../data/friends.json';
+import { localeFromPathname, type Locale } from '../lib/i18n';
 import Icon from './Icon.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale =
+  Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 ---
 
 <section class="friend-links" id="friends" aria-labelledby="friends-title">
   <div class="section-heading">
     <div>
-      <h2 id="friends-title">友情链接</h2>
+      <h2 id="friends-title">{isEn ? 'Partner Blogs' : '友情链接'}</h2>
     </div>
-    <p>看看朋友们在写什么。</p>
+    <p>
+      {isEn
+        ? 'Independent hosting & network notes from fellow reviewers.'
+        : '看看朋友们在写什么。'}
+    </p>
   </div>
   <div class="friend-grid">
-    {friends.map((friend) =>
-      friend.url ? (
+    {friends.map((friend) => {
+      const displayName =
+        isEn && 'nameEn' in friend && friend.nameEn
+          ? friend.nameEn
+          : friend.name;
+      return friend.url ? (
         <a
           class="friend-button"
           href={friend.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`访问 ${friend.name}（在新标签页打开）`}
+          aria-label={
+            isEn
+              ? `Visit ${displayName} (opens in a new tab)`
+              : `访问 ${friend.name}（在新标签页打开）`
+          }
         >
           <span class="friend-name" translate="no">
-            {friend.name}
+            {displayName}
           </span>
           <span class="friend-arrow" aria-hidden="true">
             <Icon name="external-link-line" size={16} />
@@ -29,10 +50,10 @@ import Icon from './Icon.astro';
         </a>
       ) : (
         <span class="friend-unavailable">
-          <span>{friend.name}</span>
-          <small>暂无链接</small>
+          <span>{displayName}</span>
+          <small>{isEn ? 'Unavailable' : '暂无链接'}</small>
         </span>
-      ),
-    )}
+      );
+    })}
   </div>
 </section>

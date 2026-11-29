@@ -1,12 +1,18 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import type { MapArticle } from '../../lib/review-map';
-import { reviewTypeLabels } from '../../lib/review-types';
+import { getReviewTypeLabel } from '../../lib/review-types';
 import Icon from '../Icon.astro';
+
 interface Props {
   article: MapArticle;
+  locale?: Locale;
 }
-const { article } = Astro.props;
-const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+
+const { article, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const dateFormat = new Intl.DateTimeFormat(isEn ? 'en-CA' : 'zh-CN', {
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
@@ -28,7 +34,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   <a href={article.href}>
     <div class="atlas-article-meta">
       <span translate="no">{article.vendor}</span>
-      <span>{reviewTypeLabels[article.reviewType]}</span>
+      <span>{getReviewTypeLabel(article.reviewType, locale)}</span>
     </div>
     <h3>{article.title.replace(/^(?:\p{Regional_Indicator}{2}\s*)+/u, '')}</h3>
     <div class="atlas-article-bottom">
@@ -36,7 +42,7 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', {
         {dateFormat.format(new Date(`${article.date}T00:00:00Z`))}
       </time>
       <span>
-        阅读测评 <Icon name="arrow" size={16} />
+        {isEn ? 'Read Review' : '阅读测评'} <Icon name="arrow" size={16} />
       </span>
     </div>
   </a>

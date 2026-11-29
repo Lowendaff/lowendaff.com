@@ -1,8 +1,17 @@
 ---
 import { getAds } from '../../lib/commercial';
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import BrandMark from './BrandMark.astro';
 import Icon from '../Icon.astro';
-const products = await getAds('homeAds');
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale =
+  Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const products = await getAds('homeAds', locale);
 ---
 
 {products.length > 0 && (
@@ -10,13 +19,13 @@ const products = await getAds('homeAds');
     class="journal-card feed-ad-carousel"
     data-feed-carousel
     aria-roledescription="carousel"
-    aria-label="精选赞助商轮播推荐"
+    aria-label={isEn ? 'Featured sponsor showcase' : '精选赞助商轮播推荐'}
   >
     <div class="journal-card-meta feed-ad-toolbar">
       <div class="feed-ad-meta-left">
         <span class="feed-ad-badge">
           <Icon name="sparkles-line" size={13} />
-          <span>精选推荐</span>
+          <span>{isEn ? 'Featured' : '精选推荐'}</span>
         </span>
         {products.map((product, index) => (
           <span
@@ -40,8 +49,15 @@ const products = await getAds('homeAds');
       </div>
 
       {products.length > 1 && (
-        <div class="feed-ad-controls" aria-label="切换推荐内容">
-          <div class="feed-ad-dots" role="tablist" aria-label="推荐条目">
+        <div
+          class="feed-ad-controls"
+          aria-label={isEn ? 'Carousel controls' : '切换推荐内容'}
+        >
+          <div
+            class="feed-ad-dots"
+            role="tablist"
+            aria-label={isEn ? 'Featured items' : '推荐条目'}
+          >
             {products.map((product, index) => (
               <button
                 type="button"
@@ -49,7 +65,9 @@ const products = await getAds('homeAds');
                 class="feed-ad-dot"
                 data-feed-dot={index}
                 aria-selected={index === 0 ? 'true' : 'false'}
-                aria-label={`切换到 ${product.name}`}
+                aria-label={
+                  isEn ? `Switch to ${product.name}` : `切换到 ${product.name}`
+                }
               />
             ))}
           </div>
@@ -60,7 +78,7 @@ const products = await getAds('homeAds');
             type="button"
             class="feed-ad-arrow"
             data-feed-prev
-            aria-label="上一条推荐"
+            aria-label={isEn ? 'Previous sponsor' : '上一条推荐'}
           >
             <Icon name="left-line" size={15} />
           </button>
@@ -68,7 +86,7 @@ const products = await getAds('homeAds');
             type="button"
             class="feed-ad-arrow"
             data-feed-next
-            aria-label="下一条推荐"
+            aria-label={isEn ? 'Next sponsor' : '下一条推荐'}
           >
             <Icon name="right-line" size={15} />
           </button>
@@ -99,7 +117,7 @@ const products = await getAds('homeAds');
               size="sm"
             />
             <span class="journal-read-more">
-              前往官网
+              {isEn ? 'Visit Website' : '前往官网'}
               <Icon name="arrow-right-up-line" size={16} />
             </span>
           </div>

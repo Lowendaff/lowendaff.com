@@ -1,21 +1,32 @@
 ---
 import Icon from './Icon.astro';
-import { reviewTypes, reviewTypeLabels } from '../lib/review-types';
+import { localeFromPathname, type Locale } from '../lib/i18n';
+import { getReviewTypeLabel, reviewTypes } from '../lib/review-types';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale = Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const iconFor: Record<string, string> = {
   '': 'layout-grid-line',
   vps: 'cloud-line',
   dedicated: 'server-2-line',
 };
 const options = [
-  { value: '', label: '全部' },
-  ...reviewTypes.map((value) => ({ value, label: reviewTypeLabels[value] })),
+  { value: '', label: isEn ? 'All' : '全部' },
+  ...reviewTypes.map((value) => ({
+    value,
+    label: getReviewTypeLabel(value, locale),
+  })),
 ];
 ---
 
 <div
   class="review-type-filter notion-view-tabs"
   role="group"
-  aria-label="测评类型"
+  aria-label={isEn ? 'Server category' : '测评类型'}
   data-type-filter
   hidden
 >

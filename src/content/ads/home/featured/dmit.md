@@ -12,4 +12,10 @@ theme: indigo
 enabled: true
 order: 0
 source: https://www.dmit.io/pages/cloud-instance
+en:
+  title: DMIT AN5 Cloud Servers
+  description: AN5 is DMIT’s compute-intensive cloud family built for databases and high-traffic production websites.
+  tags:
+    - Compute Performance
+    - Databases
 ---

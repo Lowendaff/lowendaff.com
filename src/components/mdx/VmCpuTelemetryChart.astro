@@ -1,9 +1,15 @@
 ---
+import { localeFromPathname, type Locale } from '../../lib/i18n';
+
 interface Props {
   id: string;
   payload: string;
+  locale?: Locale;
 }
-const { id, payload } = Astro.props;
+
+const { id, payload, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const parsed = JSON.parse(payload) as {
   interval_seconds: number;
   sample_count: number;
@@ -90,16 +96,23 @@ const safeJson = JSON.stringify(compactPayload).replaceAll('</', '<\\/');
   id={id}
   class="telemetry-card"
   data-vm-telemetry-root
-  aria-label="虚拟化 CPU 抢占（%st）与软中断（%si）全程采样折线图"
+  aria-label={
+    isEn
+      ? 'VM CPU steal (%st) and softirq (%si) continuous telemetry chart'
+      : '虚拟化 CPU 抢占（%st）与软中断（%si）全程采样折线图'
+  }
 >
   <header class="telemetry-head">
     <strong class="telemetry-title">
-      虚拟化 CPU 抢占（%st）与软中断（%si）采样曲线
+      {isEn
+        ? 'VM CPU Steal (%st) & SoftIRQ (%si) Timeline'
+        : '虚拟化 CPU 抢占（%st）与软中断（%si）采样曲线'}
     </strong>
     <div class="telemetry-actions">
       <span class="telemetry-meta">
-        每 {parsed.interval_seconds}s 采样 · {parsed.sample_count} 个样本 ·
-        总时长 {durationLabel}
+        {isEn
+          ? `Every ${parsed.interval_seconds}s · ${parsed.sample_count} samples · Duration ${durationLabel}`
+          : `每 ${parsed.interval_seconds}s 采样 · ${parsed.sample_count} 个样本 · 总时长 ${durationLabel}`}
       </span>
       <button
         type="button"
@@ -107,14 +120,16 @@ const safeJson = JSON.stringify(compactPayload).replaceAll('</', '<\\/');
         data-vm-telemetry-reset
         hidden
       >
-        重置缩放
+        {isEn ? 'Reset Zoom' : '重置缩放'}
       </button>
     </div>
   </header>
   <div class="telemetry-echart" data-vm-telemetry-chart></div>
   <noscript>
     <p class="telemetry-noscript">
-      启用 JavaScript 后可查看交互式采样折线图；下方表格已列出完整统计值。
+      {isEn
+        ? 'Enable JavaScript for the interactive timeline chart; summary statistics are listed in the table below.'
+        : '启用 JavaScript 后可查看交互式采样折线图；下方表格已列出完整统计值。'}
     </p>
   </noscript>
   <script

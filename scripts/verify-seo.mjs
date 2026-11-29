@@ -9,6 +9,12 @@ import {
 import { buildTopicHubs } from '../src/lib/topic-hubs.ts';
 import { buildShareLinks } from '../src/lib/share.ts';
 import {
+  defaultAlternatePath,
+  localeFromPathname,
+  localePath,
+  vendorDisplayName,
+} from '../src/lib/i18n.ts';
+import {
   comparePostOrder,
   parseReviewTimestampMs,
   rankPostsWithVendorPinCap,
@@ -415,4 +421,110 @@ test('Per-vendor multi-pin cap picks exactly 1 random pinned post per vendor and
     'nnc-tyo',
   ]);
   assert.equal(seenVendorTopOrders.size, 6);
+});
+
+test('Bilingual English structured data, topic hubs, share intents and path helpers stay aligned', () => {
+  assert.equal(localeFromPathname('/'), 'zh');
+  assert.equal(localeFromPathname('/reviews/example/'), 'zh');
+  assert.equal(localeFromPathname('/en/'), 'en');
+  assert.equal(localeFromPathname('/en/reviews/example/'), 'en');
+  assert.equal(localePath('/', 'en'), '/en/');
+  assert.equal(localePath('/map/', 'en'), '/en/map/');
+  assert.equal(localePath('/en/map/', 'zh'), '/map/');
+  assert.equal(defaultAlternatePath('/exotic/', 'zh'), '/en/exotic/');
+  assert.equal(defaultAlternatePath('/en/exotic/', 'en'), '/exotic/');
+  assert.equal(vendorDisplayName('物语云', 'en'), 'WuyuIDC');
+  assert.equal(vendorDisplayName('弘速云', 'en'), 'Hosuyun');
+  assert.equal(vendorDisplayName('物语云', 'zh'), '物语云');
+
+  const enCanonical = new URL(
+    'https://lowendaff.com/en/reviews/snapstack-ams-20261129/',
+  );
+  const enGraph = structuredData({
+    title: 'SnapStack Amsterdam VPS Benchmark Review',
+    description: 'Measured results in Amsterdam.',
+    canonical: enCanonical,
+    locale: 'en',
+    article: {
+      publishedAt: '2026-11-29',
+      author: 'jam',
+      section: 'VPS Benchmarks',
+      location: 'Amsterdam, Netherlands',
+      country: 'NL',
+    },
+    breadcrumbs: [
+      { name: 'Benchmarks', path: '/en/' },
+      { name: 'VPS Benchmarks', path: '/en/vps/' },
+    ],
+  })['@graph'];
+  assert.equal(
+    enGraph.find((item) => item['@type'] === 'WebSite').inLanguage,
+    'en',
+  );
+  assert.equal(
+    enGraph.find((item) => item['@type'] === 'WebSite').url,
+    'https://lowendaff.com/en/',
+  );
+  assert.equal(
+    enGraph.find((item) => item['@type'] === 'WebPage').inLanguage,
+    'en',
+  );
+  assert.equal(
+    enGraph.find((item) => item['@type'] === 'BlogPosting').inLanguage,
+    'en',
+  );
+
+  const makePost = (id, country, vendor, reviewType = 'vps') => ({
+    id,
+    data: {
+      kind: 'review',
+      draft: false,
+      reviewType,
+      title: `${vendor} ${country} VPS 测试记录`,
+      permalink: `/reviews/${id}-20261129/`,
+      description: '实测记录',
+      vendor,
+      country,
+      location: country,
+      geo: { city: country, latitude: 22.28, longitude: 114.17 },
+      publishedAt: '2026-11-29',
+      en: {
+        permalink: `/en/reviews/${id}-20261129/`,
+        title: `${vendor} ${country} VPS Benchmark Review`,
+        description: 'Measured results.',
+        location: country,
+      },
+    },
+  });
+
+  const singleEn = buildTopicHubs([makePost('one', 'HK', '物语云')], 'en');
+  assert.deepEqual(
+    singleEn.typeHubs.map((h) => h.path),
+    ['/en/vps/'],
+  );
+  assert.equal(singleEn.countryHubHref('HK'), '/en/tags/?country=HK');
+  assert.equal(singleEn.vendorHubHref('物语云'), '/en/tags/?merchant=WuyuIDC');
+
+  const multiEn = buildTopicHubs(
+    [makePost('one', 'HK', '物语云'), makePost('two', 'HK', '物语云')],
+    'en',
+  );
+  assert.equal(multiEn.countryHubHref('HK'), '/en/countries/hk/');
+  assert.equal(multiEn.vendorHubHref('物语云'), '/en/vendors/wuyuidc/');
+
+  const enShare = buildShareLinks(
+    {
+      title: '🇳🇱 SnapStack Amsterdam VPS Benchmark Review',
+      url: enCanonical.href,
+      price: '$6.50 / mo',
+      verdict: 'Dual-ISP residential/clean ASN with 9990X single-core.',
+    },
+    'en',
+  );
+  const twText = new URL(enShare.twitterHref).searchParams.get('text') ?? '';
+  assert(
+    twText.startsWith(
+      'SnapStack Amsterdam VPS Benchmark Review ($6.50 / mo) — ',
+    ),
+  );
 });

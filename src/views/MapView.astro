@@ -1,0 +1,354 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import MapArticle from '../components/map/MapArticle.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { buildReviewMap } from '../lib/review-map';
+import { countryLabel } from '../lib/records';
+import { getReviewTypeLabel } from '../lib/review-types';
+import { serializeJsonLd } from '../lib/seo';
+import '../styles/review-map.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const { places } = buildReviewMap(posts, locale);
+const articleCount = posts.length;
+const countries = new Set(places.map((place) => place.country).filter(Boolean));
+const types = [
+  { value: 'all', label: isEn ? 'All' : '全部' },
+  { value: 'vps', label: getReviewTypeLabel('vps', locale) },
+  { value: 'dedicated', label: getReviewTypeLabel('dedicated', locale) },
+];
+const homeHref = localePath('/', locale);
+const mapHref = localePath('/map/', locale);
+const tagsHref = localePath('/tags/', locale);
+---
+
+<BaseLayout
+  locale={locale}
+  title={t.navMap}
+  active="map"
+  noindex={locale === 'zh' ? !posts.length : false}
+  description={
+    isEn
+      ? 'Explore LowEndAFF server benchmark locations worldwide on an interactive 3D globe synced with regional datacenter lists.'
+      : '沉浸式探索 LowEndAFF 测评过的全球城市，在无边框 3D 地球与地区列表之间双向联动查看实测记录。'
+  }
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navMap, path: mapHref },
+  ]}
+>
+  <div class="atlas-bleed-wrap">
+    <div class="shell atlas-page" data-review-map>
+      <header class="atlas-heading">
+        <div>
+          <h1>{t.navMap}</h1>
+          <p>
+            {isEn
+              ? 'Spin the 3D globe or pick a city on the right to inspect local VPS and bare-metal benchmarks.'
+              : '转动地球或点击右侧地区列表，双向联动查看当地服务器实测档案。'}
+          </p>
+        </div>
+        <p class="atlas-coverage">
+          <span data-map-place-count>{places.length}</span>{' '}
+          {isEn ? 'cities' : '个城市'} <span aria-hidden="true">·</span>{' '}
+          <span data-map-country-count>{countries.size}</span>{' '}
+          {isEn ? 'countries/regions' : '个国家或地区'}{' '}
+          <span aria-hidden="true">·</span>{' '}
+          <span data-map-article-count>{articleCount}</span>{' '}
+          {isEn ? 'reviews' : '条实测'}
+        </p>
+      </header>
+
+      <div class="atlas-workspace">
+        <section
+          class="atlas-scene"
+          aria-label={isEn ? '3D benchmark location globe' : '测评地区三维地球'}
+          data-globe-scene
+        >
+          <div class="atlas-globe-stage">
+            <div class="atlas-viewport" data-globe-viewport></div>
+            <div class="atlas-markers" data-globe-markers></div>
+
+            <div class="atlas-loading" data-globe-status role="status">
+              <Icon name="earth-2-line" size={32} />
+              <p data-globe-status-text>
+                {isEn
+                  ? 'Enable JavaScript to spin the 3D globe, or browse all tested locations directly on the right.'
+                  : '启用 JavaScript 可探索 3D 地球；右侧可直接浏览已测评地区与文章列表。'}
+              </p>
+              <button type="button" data-globe-retry hidden>
+                {isEn ? 'Retry' : '重新加载'}
+              </button>
+            </div>
+          </div>
+
+          <div class="atlas-dock-bar">
+            <div
+              class="atlas-controls"
+              data-globe-controls
+              hidden
+              aria-label={isEn ? 'Globe camera controls' : '地球视角控制'}
+            >
+              <button
+                type="button"
+                data-globe-zoom="out"
+                aria-label={isEn ? 'Zoom out' : '缩小地球'}
+                title={isEn ? 'Zoom out' : '缩小'}
+              >
+                <Icon name="minimize-line" size={16} />
+              </button>
+              <button
+                type="button"
+                data-globe-home
+                aria-label={isEn ? 'Reset view' : '回到初始视角'}
+                title={isEn ? 'Reset view' : '回到初始视角'}
+              >
+                <Icon name="earth-2-line" size={16} />
+              </button>
+              <button
+                type="button"
+                data-globe-zoom="in"
+                aria-label={isEn ? 'Zoom in' : '放大地球'}
+                title={isEn ? 'Zoom in' : '放大'}
+              >
+                <Icon name="add-line" size={16} />
+              </button>
+            </div>
+
+            <p class="atlas-gesture" id="globe-instructions">
+              <span class="atlas-desktop-hint">
+                {isEn
+                  ? 'Drag to rotate · Scroll to zoom'
+                  : '拖动旋转 · 滚轮缩放'}
+              </span>
+              <span class="atlas-touch-hint">
+                {isEn
+                  ? 'Swipe to rotate · Pinch to zoom'
+                  : '单指旋转 · 双指缩放'}
+              </span>
+              <span class="sr-only">
+                {isEn
+                  ? 'Use arrow keys to rotate, plus/minus keys to zoom, Home key to reset camera, and Tab to focus city markers.'
+                  : '键盘方向键旋转，加减键缩放，Home 键回到初始视角；Tab 键选择城市。'}
+              </span>
+            </p>
+
+            <span
+              class="atlas-coordinates"
+              data-globe-coordinates
+              aria-hidden="true"
+            ></span>
+          </div>
+        </section>
+
+        <aside
+          class="atlas-sidebar"
+          aria-label={
+            isEn ? 'Tested regions & benchmark list' : '已测评地区与文章列表'
+          }
+        >
+          <div
+            class="atlas-type-filter notion-view-tabs"
+            data-map-filters
+            role="group"
+            aria-label={isEn ? 'Server category' : '测评类型'}
+          >
+            {types.map(({ value, label }) => (
+              <button
+                type="button"
+                data-map-type={value}
+                aria-pressed={value === 'all' ? 'true' : 'false'}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div class="atlas-regions-panel">
+            <div class="atlas-panel-header">
+              <h2>
+                <Icon name="location-line" size={15} />
+                <span>{isEn ? 'Tested Locations' : '已测评地区'}</span>
+                <span class="atlas-panel-badge mono" data-map-region-badge>
+                  {places.length}
+                </span>
+              </h2>
+              <button
+                type="button"
+                class="atlas-clear-region"
+                data-map-clear
+                hidden
+              >
+                {isEn ? 'Show All Regions' : '显示全部地区'}
+              </button>
+            </div>
+
+            {places.length > 0 && (
+              <div
+                class="atlas-region-list"
+                data-map-region-list
+                role="group"
+                aria-label={isEn ? 'Select city' : '按城市联动定位'}
+              >
+                {places.map((place) => (
+                  <button
+                    type="button"
+                    class="atlas-region-item"
+                    data-map-select={place.id}
+                    data-city-label={place.city}
+                    data-country-code={place.country}
+                    data-country-label={countryLabel(
+                      place.country || 'unspecified',
+                      locale,
+                    )}
+                    aria-pressed="false"
+                  >
+                    <Flag code={place.country} size={16} />
+                    <span class="atlas-region-meta">
+                      <strong>{place.city}</strong>
+                      <small>
+                        {countryLabel(place.country || 'unspecified', locale)}
+                      </small>
+                    </span>
+                    <span class="atlas-region-count mono" data-place-count>
+                      {isEn
+                        ? `${place.articles.length}`
+                        : `${place.articles.length} 篇`}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <p
+              class="atlas-empty-inline"
+              data-map-regions-empty
+              hidden={places.length > 0}
+            >
+              {isEn ? 'No tested locations yet.' : '暂无已测评地区。'}
+            </p>
+          </div>
+
+          <div
+            class="atlas-articles-panel"
+            id="map-records"
+            data-map-articles-panel
+          >
+            <div class="atlas-panel-header">
+              <h2 data-map-title>
+                {isEn ? 'Benchmark Articles' : '测评文章列表'}
+              </h2>
+              <span
+                class="atlas-result-status"
+                data-map-result-status
+                role="status"
+              >
+                {isEn
+                  ? `All Regions · ${articleCount} ${articleCount === 1 ? 'review' : 'reviews'}`
+                  : `全部地区 · ${articleCount} 条测评`}
+              </span>
+            </div>
+
+            <div class="atlas-articles-frame" data-map-articles-frame>
+              <div class="atlas-articles-scroll" data-map-articles-scroll>
+                {places.map((place) => (
+                  <section
+                    class="atlas-place-group"
+                    data-map-place={place.id}
+                    data-city-label={place.city}
+                    data-country-label={countryLabel(
+                      place.country || 'unspecified',
+                      locale,
+                    )}
+                  >
+                    <div class="atlas-place-group-label">
+                      <Flag code={place.country} size={13} />
+                      <span>
+                        {isEn
+                          ? `${place.city}, ${countryLabel(place.country || 'unspecified', locale)}`
+                          : `${countryLabel(place.country || 'unspecified', locale)} · ${place.city}`}
+                      </span>
+                    </div>
+                    <ul class="atlas-articles">
+                      {place.articles.map((article) => (
+                        <MapArticle article={article} locale={locale} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+
+                <p class="atlas-empty" data-map-empty hidden={articleCount > 0}>
+                  {isEn ? 'No benchmark records yet.' : '暂无测试记录。'}
+                </p>
+              </div>
+              <span
+                class="atlas-scroll-fade atlas-scroll-fade-top"
+                aria-hidden="true"
+              ></span>
+              <span
+                class="atlas-scroll-fade atlas-scroll-fade-bottom"
+                aria-hidden="true"
+              ></span>
+            </div>
+
+            <a class="atlas-all-records" href={tagsHref} data-map-tags-link>
+              <span>
+                {isEn
+                  ? 'Cross-filter by provider & country in Tag Cloud'
+                  : '在标签云按商家与地区组合检索'}
+              </span>
+              <Icon name="arrow-right-line" size={15} />
+            </a>
+          </div>
+        </aside>
+      </div>
+
+      <p class="atlas-natural-earth">
+        {isEn ? (
+          <>
+            Markers indicate city-level reference coordinates rather than exact
+            datacenter street addresses · Coastline & boundary data from{' '}
+            <a
+              href="https://www.naturalearthdata.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Natural Earth
+            </a>
+          </>
+        ) : (
+          <>
+            标记仅代表所在城市，不代表机房精确物理地址 · 地理轮廓数据来自{' '}
+            <a
+              href="https://www.naturalearthdata.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Natural Earth
+            </a>
+          </>
+        )}
+      </p>
+
+      <script
+        type="application/json"
+        data-map-data
+        set:html={serializeJsonLd({ places })}
+      />
+    </div>
+  </div>
+</BaseLayout>
+<script>
+  import { initReviewMap } from '../scripts/review-map';
+  initReviewMap();
+</script>

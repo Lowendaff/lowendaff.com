@@ -1,7 +1,15 @@
 ---
 import { getAds } from '../../lib/commercial';
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import AdStack from './AdStack.astro';
-const ads = await getAds('articleTopAds');
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale =
+  Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
+const ads = await getAds('articleTopAds', locale);
 ---
 
-<AdStack ads={ads} placement="article-top" />
+<AdStack ads={ads} placement="article-top" locale={locale} />

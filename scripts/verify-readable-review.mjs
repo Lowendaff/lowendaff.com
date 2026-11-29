@@ -314,3 +314,94 @@ test('bare @-bandwidth specs never become mailto autolinks while explicit mailto
   assert.match(paraBlock.html, /href="mailto:ads@example\.com"/);
   assert.match(paraBlock.html, /href="mailto:ops@example\.com"/);
 });
+
+test('localizeReviewForEn deterministically translates benchmark sections and maps English unlock & route models with zero CJK residue', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { localizeReviewForEn } = await import('../src/lib/review-i18n.ts');
+  const { reviewModel } = await import('../src/lib/review-model.ts');
+
+  const postsDir = path.resolve(process.cwd(), 'src/content/posts');
+  const files = fs
+    .readdirSync(postsDir)
+    .filter((f) => f.endsWith('.mdx'))
+    .sort();
+  assert.ok(files.length >= 19);
+
+  const hasCjk = (s) => /[\p{Script=Han}，。、；：（）]/u.test(s);
+  for (const file of files) {
+    const raw = fs.readFileSync(path.join(postsDir, file), 'utf8');
+    const review = parseReadableReview(
+      raw,
+      { format: 'review-markdown', affiliate: true },
+      file.replace(/\.mdx$/, ''),
+      file,
+    );
+    const localized = localizeReviewForEn(review, {
+      affiliate: true,
+      en: {
+        buyMarkdown:
+          '| Plan | CPU | RAM | Price | Order |\n| --- | --- | --- | --- | --- |\n| Mini | 1 vCPU | 1 GB | $6.50/mo | [Order Now](https://example.com/order) |\n\nAffiliate disclosure: We may earn a commission.',
+        verdictMarkdown:
+          'Clean CN2 GIA return routes across all three carriers.',
+      },
+    });
+    const model = reviewModel(localized, 'en');
+    assert.ok(model.navigation.some((n) => n.id === 'purchase'));
+    assert.ok(model.hardware.length >= 4);
+    assert.ok(model.routing.length >= 1);
+
+    const buyTable = model.section('Plans & Pricing').blocks[0];
+    assert.equal(buyTable.type, 'table');
+    assert.deepEqual(buyTable.links, {
+      '0:4': { href: 'https://example.com/order', sponsored: true },
+    });
+
+    for (const sec of localized.sections) {
+      assert.equal(hasCjk(sec.title), false, `${file} section: ${sec.title}`);
+      for (const b of sec.blocks) {
+        if (b.type === 'heading') {
+          assert.equal(hasCjk(b.text), false, `${file} h${b.level}: ${b.text}`);
+        } else if (b.type === 'paragraph' || b.type === 'quote') {
+          assert.equal(hasCjk(b.html), false, `${file} p: ${b.html}`);
+        } else if (b.type === 'image' && b.alt) {
+          assert.equal(hasCjk(b.alt), false, `${file} img: ${b.alt}`);
+        } else if (b.type === 'table') {
+          for (const h of b.headings ?? [])
+            assert.equal(hasCjk(h), false, `${file} th-group: ${h}`);
+          for (const h of b.headers ?? [])
+            assert.equal(hasCjk(h), false, `${file} th: ${h}`);
+          for (const row of b.rows ?? []) {
+            for (const cell of row)
+              assert.equal(hasCjk(cell), false, `${file} td: ${cell}`);
+          }
+        }
+      }
+    }
+  }
+
+  const enUnlock = localizeReviewForEn(
+    convert(
+      '## 服务解锁测试\n\n### IPv4\n\n#### 亚洲平台\n\n| 服务 | 状态 | 区域 | 解锁方式 | 检测备注 |\n| --- | --- | --- | --- | --- |\n| Bilibili 港澳台 | 可用 | HK | 原生 | — |\n| Netflix | 仅自制内容 | US | 原生 | — |\n| TikTok | WAF 拦截 | — | — | — |',
+    ),
+  );
+  const tbl = enUnlock.sections[0].blocks.find((b) => b.type === 'table');
+  assert.equal(isUnlockTable(tbl.headers), true);
+  assert.deepEqual(resolveUnlockStatusBadge(tbl.rows[0][1]), {
+    icon: 'check-circle-line',
+    tone: 'unlocked',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge(tbl.rows[1][1]), {
+    icon: 'check-circle-line',
+    tone: 'partial',
+  });
+  assert.deepEqual(resolveUnlockStatusBadge(tbl.rows[2][1]), {
+    icon: 'close-circle-line',
+    tone: 'blocked',
+  });
+  assert.deepEqual(
+    resolveUnlockPlatformIcon('Bilibili HK/MO/TW'),
+    resolveUnlockPlatformIcon('Bilibili'),
+  );
+  assert.deepEqual(collectPostUnlockFlags({ review: enUnlock }), ['HK', 'US']);
+});

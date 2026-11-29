@@ -114,7 +114,28 @@ tags:
     "无论做站或者其他需求，都可以满足（Pro 档位另支持 Windows-ready ⊞），当然唯一的缺点是价格很贵。",
     "对于做站需求，每日整机备份到 AWS S3，保证数据安全。",
     "可以在后台选择使用 CN2 GIA 或者 163PP，163PP 部分地区延迟低于 CN2 GIA。流量以出方向计算。"
-  ]
+  ],
+  "en": {
+    "title": "Gomami Hong Kong Turin VPS Benchmark Review",
+    "location": "Hong Kong",
+    "city": "Hong Kong",
+    "tags": ["EPYC", "CN2 GIA", "163PP"],
+    "plans": [
+      {
+        "name": "🌋HKG.Turin.Mini",
+        "cpu": "2x vCPUs",
+        "memory": "4GB",
+        "disk": "100GB NVME SSD",
+        "traffic": "1000GB @ 2Gbps",
+        "url": "https://example.com/aff.php?aff=1&pid=14"
+      }
+    ],
+    "verdict": "Powered by AMD EPYC 9005 Turin with selectable CN2 GIA or 163PP return routing and daily AWS S3 full-VM backups (outbound-only metering).",
+    "verdictParagraphs": [
+      "Powered by AMD EPYC 9005 Turin cores, this instance delivers strong single- and multi-core throughput alongside China Mainland Optimized Pro routing across every tier.",
+      "Daily full-VM snapshots are backed up to AWS S3, and the control panel lets you switch between CN2 GIA and 163PP return paths; traffic is metered outbound-only."
+    ]
+  }
 }
 ```
 

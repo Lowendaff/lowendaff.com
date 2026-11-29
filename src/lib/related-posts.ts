@@ -1,11 +1,12 @@
 import type { CollectionEntry } from 'astro:content';
-import { postPath } from './posts';
-import { countryLabel } from './records';
-import { reviewPlaceHref } from './review-map';
-import { reviewTypeLabels } from './review-types';
-import { buildTopicHubs } from './topic-hubs';
+import { localePath, vendorDisplayName, type Locale } from './i18n.ts';
+import { postPath } from './posts.ts';
+import { countryLabel } from './records.ts';
+import { reviewPlaceHref } from './review-map.ts';
+import { getReviewTypeLabel } from './review-types.ts';
+import { buildTopicHubs } from './topic-hubs.ts';
 
-const MACRO_REGIONS: Record<string, string> = {
+const MACRO_REGIONS_ZH: Record<string, string> = {
   US: '北美西岸与美东',
   CA: '北美西岸与美东',
   MX: '北美与拉美',
@@ -25,6 +26,28 @@ const MACRO_REGIONS: Record<string, string> = {
   GB: '欧洲骨干枢纽',
   UK: '欧洲骨干枢纽',
   FR: '欧洲骨干枢纽',
+};
+
+const MACRO_REGIONS_EN: Record<string, string> = {
+  US: 'North America',
+  CA: 'North America',
+  MX: 'North & Latin America',
+  HK: 'East Asia Hub',
+  MO: 'East Asia Hub',
+  TW: 'East Asia Hub',
+  JP: 'East Asia Hub',
+  KR: 'East Asia Hub',
+  SG: 'SE Asia & Oceania',
+  MY: 'SE Asia & Oceania',
+  TH: 'SE Asia & Oceania',
+  VN: 'SE Asia & Oceania',
+  ID: 'SE Asia & Oceania',
+  AU: 'SE Asia & Oceania',
+  DE: 'European Backbone',
+  NL: 'European Backbone',
+  GB: 'European Backbone',
+  UK: 'European Backbone',
+  FR: 'European Backbone',
 };
 
 export interface RelatedArticleItem {
@@ -55,16 +78,22 @@ export function buildRecommendations(
   current: CollectionEntry<'posts'>,
   allPosts: CollectionEntry<'posts'>[],
   limit = 6,
+  locale: Locale = 'zh',
 ) {
+  const isEn = locale === 'en';
+  const macroMap = isEn ? MACRO_REGIONS_EN : MACRO_REGIONS_ZH;
   const p = current.data;
-  const currentHref = postPath(current);
+  const currentHref = postPath(current, locale);
   const currentId = p.recordId || current.id;
   const currentTags = new Set(
-    [...(p.tags || []), ...(p.categories || [])]
+    (isEn
+      ? (p.en?.tags ?? p.tags)
+      : [...(p.tags || []), ...(p.categories || [])]
+    )
       .map((t) => t.trim())
       .filter(Boolean),
   );
-  const currentMacro = p.country ? MACRO_REGIONS[p.country] : undefined;
+  const currentMacro = p.country ? macroMap[p.country] : undefined;
 
   const articles: RelatedArticleItem[] = allPosts
     .filter(({ data }) => !data.draft)
@@ -73,67 +102,97 @@ export function buildRecommendations(
       const href =
         entry.data.kind === 'archive-reference'
           ? entry.data.archiveSnapshot!
-          : postPath(entry);
+          : postPath(entry, locale);
       return id !== currentId && href !== currentHref;
     })
     .map((entry) => {
       const d = entry.data;
       let score = 0;
       const reasons: string[] = [];
+      const entryMerchant = vendorDisplayName(d.vendor, locale);
+      const entryCity = isEn ? (d.en?.city ?? d.geo.city) : d.geo.city;
 
       if (d.vendor === p.vendor) {
         score += 6;
-        reasons.push(`同商家 · ${d.vendor}`);
+        reasons.push(
+          isEn
+            ? `Same Provider · ${entryMerchant}`
+            : `同商家 · ${entryMerchant}`,
+        );
       }
 
       if (p.country && d.country === p.country) {
         if (p.geo?.city && d.geo?.city === p.geo.city) {
           score += 5;
-          reasons.push(`同城市 · ${d.geo.city}`);
+          reasons.push(
+            isEn ? `Same City · ${entryCity}` : `同城市 · ${entryCity}`,
+          );
         } else {
           score += 4;
-          reasons.push(`同地区 · ${countryLabel(d.country)}`);
+          reasons.push(
+            isEn
+              ? `Same Region · ${countryLabel(d.country, locale)}`
+              : `同地区 · ${countryLabel(d.country, locale)}`,
+          );
         }
       } else if (
         currentMacro &&
         d.country &&
-        MACRO_REGIONS[d.country] === currentMacro
+        macroMap[d.country] === currentMacro
       ) {
         score += 2;
-        reasons.push(`相邻区域 · ${currentMacro}`);
+        reasons.push(
+          isEn
+            ? `Nearby Region · ${currentMacro}`
+            : `相邻区域 · ${currentMacro}`,
+        );
       }
 
-      const candidateTags = [...(d.tags || []), ...(d.categories || [])]
+      const candidateTags = (
+        isEn
+          ? (d.en?.tags ?? d.tags)
+          : [...(d.tags || []), ...(d.categories || [])]
+      )
         .map((t) => t.trim())
         .filter(Boolean);
       const sharedTags = candidateTags.filter((t) => currentTags.has(t));
       if (sharedTags.length > 0) {
         score += Math.min(6, sharedTags.length * 3);
-        reasons.push(`同标签 · ${sharedTags[0]}`);
+        reasons.push(
+          isEn ? `Shared Tag · ${sharedTags[0]}` : `同标签 · ${sharedTags[0]}`,
+        );
       }
 
+      const typeLabel = getReviewTypeLabel(d.reviewType, locale);
       if (d.reviewType === p.reviewType) {
         score += 1;
         if (reasons.length === 0) {
-          reasons.push(`同类机型 · ${reviewTypeLabels[d.reviewType]}`);
+          reasons.push(
+            isEn ? `Same Type · ${typeLabel}` : `同类机型 · ${typeLabel}`,
+          );
         }
       }
 
       if (reasons.length === 0) {
-        reasons.push('其他实测推荐');
+        reasons.push(isEn ? 'Related Benchmark' : '其他实测推荐');
       }
 
+      const displayTitle = isEn ? (d.en?.title ?? d.title) : d.title;
       return {
         id: d.recordId || entry.id,
         href:
-          d.kind === 'archive-reference' ? d.archiveSnapshot! : postPath(entry),
+          d.kind === 'archive-reference'
+            ? d.archiveSnapshot!
+            : postPath(entry, locale),
         external: d.kind === 'archive-reference',
-        title: d.title.replace(/^(?:\p{Regional_Indicator}{2}\s*)+/u, ''),
-        description: d.description || '',
-        merchant: d.vendor,
+        title: displayTitle.replace(/^(?:\p{Regional_Indicator}{2}\s*)+/u, ''),
+        description: isEn
+          ? (d.en?.description ?? d.description ?? '')
+          : d.description || '',
+        merchant: entryMerchant,
         country: d.country,
-        location: d.location,
-        reviewTypeLabel: reviewTypeLabels[d.reviewType],
+        location: isEn ? (d.en?.location ?? d.location) : d.location,
+        reviewTypeLabel: typeLabel,
         date: d.publishedAt,
         reasons: reasons.slice(0, 2),
         score,
@@ -142,44 +201,69 @@ export function buildRecommendations(
     .sort((a, b) => b.score - a.score || b.date.localeCompare(a.date))
     .slice(0, limit);
 
-  // Build inferred topic channels from the article's region, vendor and tags.
-  const hubs = buildTopicHubs(allPosts);
+  const hubs = buildTopicHubs(allPosts, locale);
   const inferredTopics: InferredTopicChannel[] = [];
+  const currentCity = isEn ? (p.en?.city ?? p.geo?.city) : p.geo?.city;
+  const currentVendor = vendorDisplayName(p.vendor, locale);
+  const displayTags = isEn ? (p.en?.tags ?? p.tags) : p.tags;
+
   if (p.country) {
-    const regionText = countryLabel(p.country);
+    const regionText = countryLabel(p.country, locale);
     inferredTopics.push({
-      badge: `同国家地区 · ${p.country}`,
-      title: `${regionText}${p.geo?.city ? ` · ${p.geo.city}` : ''} 相关测评`,
-      subtitle: `检索位于${regionText}机房的其他 VPS 与独服实测数据`,
+      badge: isEn
+        ? `Same Country / Region · ${p.country}`
+        : `同国家地区 · ${p.country}`,
+      title: isEn
+        ? `${regionText}${currentCity ? ` · ${currentCity}` : ''} Benchmarks`
+        : `${regionText}${currentCity ? ` · ${currentCity}` : ''} 相关测评`,
+      subtitle: isEn
+        ? `Explore other VPS and dedicated server benchmarks in ${regionText}`
+        : `检索位于${regionText}机房的其他 VPS 与独服实测数据`,
       href: hubs.countryHubHref(p.country),
       icon: 'location-line',
       countryCode: p.country,
     });
   }
-  if (p.geo?.city && p.country) {
+  if (currentCity && p.country) {
     inferredTopics.push({
-      badge: '空间邻近节点',
-      title: `在 3D 地图定位 ${p.geo.city}`,
-      subtitle: '查看当地及周边城市的测评记录',
-      href: reviewPlaceHref(p.country, p.geo.city, p.reviewType),
+      badge: isEn ? '3D Globe Locator' : '空间邻近节点',
+      title: isEn
+        ? `Locate ${currentCity} on the 3D Globe`
+        : `在 3D 地图定位 ${currentCity}`,
+      subtitle: isEn
+        ? 'Browse benchmarks in this city and neighboring datacenters'
+        : '查看当地及周边城市的测评记录',
+      href: reviewPlaceHref(p.country, currentCity, p.reviewType, locale),
       icon: 'earth-2-line',
     });
   }
   inferredTopics.push({
-    badge: `服务商档案 · ${p.vendor}`,
-    title: `${p.vendor} 关联机型与同级对比`,
+    badge: isEn
+      ? `Provider Profile · ${currentVendor}`
+      : `服务商档案 · ${currentVendor}`,
+    title: isEn
+      ? `${currentVendor} Plans & Sibling Benchmarks`
+      : `${currentVendor} 关联机型与同级对比`,
     subtitle:
-      p.tags.length > 0
-        ? `关联标签：${p.tags.slice(0, 3).join(' / ')}`
-        : '查看这家服务商的其他测评',
+      displayTags.length > 0
+        ? isEn
+          ? `Tags: ${displayTags.slice(0, 3).join(' / ')}`
+          : `关联标签：${displayTags.slice(0, 3).join(' / ')}`
+        : isEn
+          ? 'View all published benchmarks from this provider'
+          : '查看这家服务商的其他测评',
     href: hubs.vendorHubHref(p.vendor),
     icon: 'building-2-line',
   });
   inferredTopics.push({
-    badge: '边缘网络延伸',
-    title: '奇葩小国 · 冷门地区与稀有海缆图鉴',
-    subtitle: '对比常规热门机房与全球 44 处奇葩小国节点的路由差异',
-    href: '/exotic/',
+    badge: isEn ? 'Edge & Subsea Atlas' : '边缘网络延伸',
+    title: isEn
+      ? 'Exotic Atlas · Offbeat ASNs & Subsea Cables'
+      : '奇葩小国 · 冷门地区与稀有海缆图鉴',
+    subtitle: isEn
+      ? 'Compare mainstream hubs against 44 rare territories and submarine cable routes'
+      : '对比常规热门机房与全球 44 处奇葩小国节点的路由差异',
+    href: localePath('/exotic/', locale),
     icon: 'planet-line',
   });
 

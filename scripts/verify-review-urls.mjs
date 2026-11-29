@@ -262,3 +262,36 @@ test('invalid YAML and duplicate keys are rejected instead of rewritten', async 
   fails(() => run('fill-review-urls.mjs', f.directory), /unique|duplicate/i);
   assert.equal(await f.read(), invalid);
 });
+
+test('English review permalinks fill deterministically, reject Chinese characters, and freeze once published', async (t) => {
+  const f = await fixture(t);
+  const enBlock =
+    "en:\n  title: '100TB Los Angeles CN2 VPS Benchmark Review'\n  description: 'English summary'\n  location: 'Los Angeles, US'\n  city: 'Los Angeles'\n  tags: ['KVM']\n";
+  const expectedEn =
+    '/en/reviews/100tb-los-angeles-cn2-vps-benchmark-review-20261110/';
+  await f.write(source(enBlock));
+  run('fill-review-urls.mjs', f.directory);
+  const filled = await f.read();
+  const parsed = parsePost(filled, f.file);
+  assert.equal(parsed.data.permalink, address);
+  assert.equal(parsed.data.en.permalink, expectedEn);
+  run('check-review-urls.mjs', f.directory);
+
+  commit(f.directory);
+  // Changing English title after publish keeps en.permalink immutable
+  const retitled = filled.replace(
+    '100TB Los Angeles CN2 VPS Benchmark Review',
+    'Updated 100TB Los Angeles Review Title',
+  );
+  await f.write(retitled);
+  run('check-review-urls.mjs', f.directory);
+
+  // Rewriting published en.permalink fails
+  await f.write(
+    retitled.replace(expectedEn, '/en/reviews/rewritten-20261110/'),
+  );
+  fails(
+    () => run('check-review-urls.mjs', f.directory),
+    /published en\.permalink is immutable/,
+  );
+});

@@ -63,7 +63,14 @@ npm run urls:fill               # 补全所有缺失地址，写回 Frontmatter
 npm run urls:check              # 只检查，不改文件
 ```
 
-生成的 `permalink` 是唯一地址来源，文件名仍可使用简短英文名称。已发布文章改标题或纠正日期必须保留原地址。站点不兼容旧地址，不提供别名或 301；`redirectFrom`、`originalUrl` 会被 CI 和构建拒绝。
+生成后的 `permalink` 是唯一地址来源，文件名仍可使用简短英文名称。已发布文章改标题或纠正日期必须保留原地址。站点不兼容旧地址，不提供别名或 301；`redirectFrom`、`originalUrl` 会被 CI 和构建拒绝。
+
+### 双语英文版（`/en/reviews/...`）
+
+每篇测评均同步生成简体中文（`/reviews/...`）与英文（`/en/reviews/...`）页面：
+
+- **客观基准章节自动英文化**：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`Cloudflare / Apple CDN Speedtest`、`路由追踪` 与 `TCP 大包回程路由` 由 AST 转换层（`src/lib/review-i18n.ts`）确定性转换为英文表头与节点名，单份 `.mdx` 数据源零重复维护；
+- **社论与套餐英文块（`en`）**：在 Frontmatter（或 `editorial.json` 的 `"en"` 对象）中提供 `en.title`、`en.description`、`en.location`、`en.price`、`en.verdict`、`en.tags`、`en.buyMarkdown` 与 `en.verdictMarkdown`。填写 `en.title` 后运行 `npm run urls:fill`，会自动生成纯 ASCII 英文固定地址 `/en/reviews/{english-slug}-{YYYYMMDD}/`，一旦 `draft: false` 发布即与中文 `permalink` 同等永久冻结（详见 `docs/i18n.md`）。
 
 ## 地球地图坐标（必填）
 

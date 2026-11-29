@@ -7,7 +7,13 @@ import {
   STANDARD_VPS_SECTIONS,
   vmCpuTelemetrySchema,
 } from './readable-review.ts';
-import { generateReviewPermalink, isReviewPermalink } from './review-url.ts';
+import {
+  generateEnglishReviewPermalink,
+  generateReviewPermalink,
+  isEnglishReviewPermalink,
+  isReviewPermalink,
+} from './review-url.ts';
+import { vendorDisplayName } from './i18n.ts';
 
 export const HANDLED_PLUGIN_IDS = new Set([
   'cpu.bench',
@@ -133,6 +139,31 @@ export const benchEditorialSchema = z.object({
   verdict: z.string().trim().min(1).optional(),
   verdictParagraphs: z.array(z.string().trim().min(1)).optional(),
   omittedSections: z.array(z.string().trim().min(1)).default([]),
+  en: z
+    .object({
+      title: z.string().trim().min(1).optional(),
+      permalink: z
+        .string()
+        .refine(
+          isEnglishReviewPermalink,
+          'Use /en/reviews/{english-slug}-{YYYYMMDD}/',
+        )
+        .optional(),
+      description: z.string().trim().min(1).optional(),
+      location: z.string().trim().min(1),
+      city: z.string().trim().min(1),
+      tags: z.array(z.string().trim().min(1)).default([]),
+      price: z.string().trim().min(1).optional(),
+      terms: z.string().trim().min(1).optional(),
+      offer: benchOfferSchema.optional(),
+      plans: z.array(benchPlanSchema).min(1).optional(),
+      planNotes: z.string().trim().min(1).optional(),
+      verdict: z.string().trim().min(1).optional(),
+      verdictParagraphs: z.array(z.string().trim().min(1)).optional(),
+      buyMarkdown: z.string().trim().min(1).optional(),
+      verdictMarkdown: z.string().trim().min(1).optional(),
+    })
+    .optional(),
 });
 
 export type BenchEditorialInput = z.input<typeof benchEditorialSchema>;
@@ -950,6 +981,9 @@ function yamlScalar(value: unknown, forceSingleQuote = false): string {
     return String(value);
   }
   const str = String(value);
+  if (str.includes('\n')) {
+    return JSON.stringify(str);
+  }
   if (
     forceSingleQuote ||
     str === '' ||
@@ -979,6 +1013,14 @@ function serializeFrontmatter(fm: Record<string, unknown>): string {
       lines.push(`${key}:`);
       for (const [subKey, subVal] of Object.entries(value as AnyRecord)) {
         if (subVal === undefined) continue;
+        if (Array.isArray(subVal)) {
+          lines.push(
+            subVal.length === 0
+              ? `  ${subKey}: []`
+              : `  ${subKey}: [${subVal.map((item) => yamlScalar(item)).join(', ')}]`,
+          );
+          continue;
+        }
         lines.push(`  ${subKey}: ${yamlScalar(subVal)}`);
       }
       continue;
@@ -2602,9 +2644,10 @@ export function renderBenchReport(
       global: '国际与公共节点',
     };
     const tcSet = tcpingOut.settings ?? {};
-    const groupLabels = Array.isArray(tcSet.groups)
-      ? tcSet.groups.map((g: string) => choiceMap[g] ?? g).join('、')
-      : '默认';
+    const groupLabels =
+      Array.isArray(tcSet.groups) && tcSet.groups.length > 0
+        ? tcSet.groups.map((g: string) => choiceMap[g] ?? g).join('、')
+        : '默认';
     const measuredCnt = tcpingTargets.filter(
       (t) => t.status === 'measured',
     ).length;
@@ -2852,6 +2895,152 @@ export function renderBenchReport(
   }
   const omittedSections = Array.from(omittedSet);
 
+  let enFrontmatter: Record<string, unknown> | undefined;
+  if (editorial.en) {
+    const enEd = editorial.en;
+    const enVendor = vendorDisplayName(editorial.vendor, 'en');
+    const defaultEnTitle =
+      reviewType === 'dedicated'
+        ? `${enVendor} ${enEd.city} ${hw?.board?.name ?? cpuInfo.model ?? ''} Dedicated Server Benchmark Review`.replace(
+            /\s+/g,
+            ' ',
+          )
+        : `${enVendor} ${enEd.city} ${cpuInfo.model ?? ''} VPS Benchmark Review`.replace(
+            /\s+/g,
+            ' ',
+          );
+    const enTitle = enEd.title ?? defaultEnTitle;
+    const enPermalink =
+      enEd.permalink ??
+      generateEnglishReviewPermalink(enTitle, editorial.testedAt);
+    const defaultEnDesc = (() => {
+      const cpuLead =
+        reviewType === 'dedicated'
+          ? `${cpuInfo.cores ?? cpuInfo.logical}-core ${cpuInfo.model} bare-metal server with ${gib(memInfo.total_bytes)} RAM.`
+          : `${cpuInfo.logical} vCPU ${cpuInfo.model} (${(sys.platform?.hypervisor ?? sys.platform?.container ?? 'VM').toUpperCase()}) with ${gib(memInfo.total_bytes)} RAM.`;
+      const gbLead = gbScores
+        ? ` Geekbench ${gbScores.version}: ${gbScores.single} single-core / ${gbScores.multi} multi-core.`
+        : '';
+      const routeTail =
+        tcpV4.length > 0
+          ? `${traceV4.length} IPv4 ICMP return routes and ${tcpV4.length} TCP large-packet return routes.`
+          : `${traceV4.length} IPv4 return routes.`;
+      return `${cpuLead}${gbLead} Full CPU, memory, fio storage, streaming unlock, and ${routeTail}`;
+    })();
+    const enDesc = formatBandwidthSpec(enEd.description ?? defaultEnDesc);
+    const enPrice =
+      enEd.price ?? (enEd.offer ? `${enEd.offer.monthly}/mo` : undefined);
+
+    const enPolicyLinks = [
+      editorial.tosUrl ? `[Terms of Service (ToS)](${editorial.tosUrl})` : null,
+      editorial.aupUrl
+        ? `[Acceptable Use Policy (AUP)](${editorial.aupUrl})`
+        : null,
+      editorial.privacyUrl ? `[Privacy Policy](${editorial.privacyUrl})` : null,
+    ].filter(Boolean);
+    const enPolicyLine =
+      enPolicyLinks.length > 0 ? `Terms: ${enPolicyLinks.join(' · ')}` : null;
+
+    let enBuyMd = enEd.buyMarkdown;
+    if (!enBuyMd) {
+      const buyParts: string[] = [];
+      if (enEd.plans && enEd.plans.length > 0) {
+        const hasPort = enEd.plans.some((p) => Boolean(p.port));
+        const hasPrice = enEd.plans.some((p) => Boolean(p.price));
+        const hasFeatures = enEd.plans.some((p) => Boolean(p.features));
+        const hasUrl = enEd.plans.some((p) => Boolean(p.url));
+        const headersEn = [
+          'Plan',
+          'CPU',
+          'RAM',
+          'Storage',
+          'Traffic',
+          ...(hasPort ? ['Port'] : []),
+          ...(hasFeatures ? ['Features & Route'] : []),
+          ...(hasPrice ? ['Price'] : []),
+          ...(hasUrl ? ['Order'] : []),
+        ];
+        buyParts.push(
+          renderTable(
+            headersEn,
+            enEd.plans.map((p) => [
+              p.name,
+              p.cpu,
+              p.memory,
+              p.disk,
+              formatBandwidthSpec(p.traffic),
+              ...(hasPort ? [p.port ?? null] : []),
+              ...(hasFeatures ? [p.features ?? null] : []),
+              ...(hasPrice ? [p.price ?? null] : []),
+              ...(hasUrl ? [p.url ? linkCell('Order Now', p.url) : null] : []),
+            ]),
+          ),
+        );
+        if (enEd.planNotes) buyParts.push(formatBandwidthSpec(enEd.planNotes));
+        if (enPolicyLine) buyParts.push(enPolicyLine);
+        if (editorial.affiliate) {
+          buyParts.push(
+            'Affiliate disclosure: We may earn a commission if you purchase through these links.',
+          );
+        }
+      } else if (enEd.offer) {
+        if (!editorial.purchaseUrl) {
+          throw new Error('editorial.en.offer requires editorial.purchaseUrl');
+        }
+        const offer = enEd.offer;
+        const rowsEn: unknown[][] = [];
+        if (offer.plan) rowsEn.push(['Plan', offer.plan]);
+        rowsEn.push(
+          ['Processor', offer.cpu],
+          ['Memory', offer.memory],
+          ['Storage', offer.disk],
+        );
+        if (offer.raid) rowsEn.push(['RAID', offer.raid]);
+        rowsEn.push(
+          ['Network Port', offer.port],
+          ['Traffic', formatBandwidthSpec(offer.traffic)],
+          ['IP Addresses', offer.ip],
+        );
+        if (offer.ipmi) rowsEn.push(['Out-of-Band (IPMI / KVM)', offer.ipmi]);
+        if (offer.delivery) rowsEn.push(['Provisioning', offer.delivery]);
+        rowsEn.push(['Monthly Price', enPrice ?? offer.monthly]);
+        if (offer.setup) rowsEn.push(['Setup Fee', offer.setup]);
+        buyParts.push(
+          renderTable(['Item', 'Advertised Spec & Pricing'], rowsEn),
+        );
+        buyParts.push(`[Order from ${enVendor}](${editorial.purchaseUrl})`);
+        if (offer.notes) buyParts.push(formatBandwidthSpec(offer.notes));
+        if (enPolicyLine) buyParts.push(enPolicyLine);
+        if (editorial.affiliate) {
+          buyParts.push(
+            'Affiliate disclosure: We may earn a commission if you purchase through these links.',
+          );
+        }
+      }
+      if (buyParts.length > 0) enBuyMd = buyParts.join('\n\n');
+    }
+
+    const enVerdictMd =
+      enEd.verdictMarkdown ??
+      (enEd.verdictParagraphs && enEd.verdictParagraphs.length > 0
+        ? enEd.verdictParagraphs.map(formatBandwidthSpec).join('\n\n')
+        : undefined);
+
+    enFrontmatter = {
+      permalink: enPermalink,
+      title: enTitle,
+      description: enDesc,
+      location: enEd.location,
+      city: enEd.city,
+      tags: enEd.tags,
+      ...(enPrice ? { price: enPrice } : {}),
+      ...(enEd.terms ? { terms: enEd.terms } : {}),
+      ...(enEd.verdict ? { verdict: formatBandwidthSpec(enEd.verdict) } : {}),
+      ...(enBuyMd ? { buyMarkdown: enBuyMd } : {}),
+      ...(enVerdictMd ? { verdictMarkdown: enVerdictMd } : {}),
+    };
+  }
+
   const frontmatter: Record<string, unknown> = {
     kind: 'review',
     format: 'review-markdown',
@@ -2884,6 +3073,7 @@ export function renderBenchReport(
     ...(editorial.verdict
       ? { verdict: formatBandwidthSpec(editorial.verdict) }
       : {}),
+    ...(enFrontmatter ? { en: enFrontmatter } : {}),
   };
 
   const mdx = `${serializeFrontmatter(frontmatter)}\n\n${blocks.join('\n\n')}\n`;

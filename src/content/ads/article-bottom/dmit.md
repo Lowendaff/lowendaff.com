@@ -12,4 +12,10 @@ theme: indigo
 enabled: true
 order: 0
 source: https://www.dmit.io/pages/colocation
+en:
+  title: DMIT Server Colocation
+  description: Already own server hardware? Ship your equipment to a DMIT data center for on-site engineers to rack and bring online—from single 1U servers to full cabinets.
+  tags:
+    - Single-Server Colo
+    - Full-Rack Colo
 ---

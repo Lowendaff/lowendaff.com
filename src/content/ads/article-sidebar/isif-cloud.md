@@ -12,4 +12,10 @@ theme: teal
 enabled: true
 order: 2
 source: https://cloud.isif.net/transit
+en:
+  title: ISIF Cloud Data Center Interconnect
+  description: This point-to-point Layer 2 Ethernet private line bridges two data centers onto the same VLAN for private cross-facility networking.
+  tags:
+    - DC Interconnect
+    - Layer 2 Ethernet
 ---

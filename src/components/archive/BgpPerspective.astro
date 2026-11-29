@@ -1,18 +1,29 @@
 ---
-import ArchiveBlock from './ArchiveBlock.astro';
+import { localeFromPathname, type Locale } from '../../lib/i18n';
 import type { ReviewSection } from '../../lib/review-model';
+import ArchiveBlock from './ArchiveBlock.astro';
+
 interface Props {
   section: ReviewSection;
+  locale?: Locale;
 }
-const { section } = Astro.props;
+
+const { section, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const versions = ['IPv4', 'IPv6'];
 const images = section.blocks.filter((block) => block.type === 'image');
+const titleText = isEn ? 'BGP Visibility' : 'BGP 透视';
 ---
 
-<section class="bgp-perspective" data-bgp aria-label="BGP 透视">
+<section class="bgp-perspective" data-bgp aria-label={titleText}>
   <div class="bgp-heading">
-    <h3>BGP 透视</h3>
-    <div class="bgp-tabs" role="tablist" aria-label="BGP IP 协议">
+    <h3>{titleText}</h3>
+    <div
+      class="bgp-tabs"
+      role="tablist"
+      aria-label={isEn ? 'BGP IP family' : 'BGP IP 协议'}
+    >
       {versions.map((version, i) => (
         <button
           type="button"
@@ -40,11 +51,19 @@ const images = section.blocks.filter((block) => block.type === 'image');
         data-bgp-panel={version}
       >
         {image ? (
-          <ArchiveBlock block={image} sectionTitle="BGP 透视" />
+          <ArchiveBlock
+            block={image}
+            sectionTitle={titleText}
+            locale={locale}
+          />
         ) : (
           <div class="bgp-empty">
             <span class="mono">{version}</span>
-            <strong>暂无 {version} BGP 图</strong>
+            <strong>
+              {isEn
+                ? `No ${version} BGP graph recorded`
+                : `暂无 ${version} BGP 图`}
+            </strong>
           </div>
         )}
       </div>

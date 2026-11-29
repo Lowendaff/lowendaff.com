@@ -24,6 +24,44 @@ purchaseUrl: 'https://new.nnc.sh/deploy/?region=2&group=5&product=9'
 price: '$3.00 / 月起（全系免初装费；季付 $9 / 半年 $18 / 年付 $36）'
 terms: '流量按 max(IN, OUT) 单向峰值计费；开通 24 小时内且流量未超 20 GiB 可申请退回账户余额（不退回原支付渠道），24 小时内若 IP 被墙且流量未超 5 GiB 可免费更换一次 IP'
 verdict: 'NNC 美国洛杉矶 LAX LITE 入门款 LAX-LITE Lite（1C1G / EPYC 7R43 / 10GB SSD / 1TB max(IN,OUT) 单向流量，$3/月免初装费），Akari AS38136 双栈原生美区 IP 解锁 Netflix、Disney+、YouTube、Max、ESPN+ 等流媒体；EPYC 7R43 单核强劲且 %st 均值仅 0.014%，万兆口本地突发上行 9.26 Gbps（压测触发网关短暂限流），支持 USDT TRC20 与支付宝（Alipay）。'
+en:
+  permalink: /en/reviews/nnc-los-angeles-lite-vps-benchmark-review-20261128/
+  title: NNC Los Angeles LITE VPS Benchmark Review
+  description: Hands-on benchmark of NNC's entry LAX-LITE Lite VPS in Los Angeles (1 vCPU AMD EPYC 7R43, 1 GB RAM, 10 GB SSD, 1 TB single-direction bandwidth at $3/mo with zero setup fee). Features Akari AS38136 US Dual-Stack Native IPs unlocking Disney+, YouTube, Max, and ESPN+ with 0.014% mean CPU steal (%st).
+  location: Los Angeles, United States
+  city: Los Angeles
+  tags:
+    - United States
+    - Native IP
+    - Dual-Stack
+    - EPYC
+    - Streaming Unlock
+  price: From $3.00 / mo (no setup fee; $9 / qtr · $18 / semi-annual · $36 / yr)
+  terms: Metered on single-direction peak max(IN, OUT); refundable to account credit within 24 hours if usage is under 20 GiB (no original-payment refunds); one free IP replacement within 24 hours if blocked upon delivery and usage is under 5 GiB
+  verdict: NNC's entry Los Angeles LAX-LITE Lite VPS (1C1G / EPYC 7R43 / 10GB SSD / 1TB max(IN,OUT) at $3/mo, no setup fee) pairs Akari AS38136 US Dual-Stack Native IPs—unlocking Netflix, Disney+, YouTube, Max, and ESPN+—with strong EPYC 7R43 single-core performance, 0.014% mean CPU steal (%st), 9.26 Gbps local 10Gbps burst upload (briefly triggering gateway rate-limiting under stress), and USDT TRC20 plus Alipay support.
+  buyMarkdown: |-
+    | Plan              | CPU    | RAM    | Storage  | Bandwidth        | Price                                   | Order                                                               |
+    | ----------------- | ------ | ------ | -------- | ---------------- | --------------------------------------- | ------------------------------------------------------------------- |
+    | LAX-LITE Lite     | 1 vCPU | 1024MB | 10GB SSD | 1TB max(IN,OUT)  | $3/mo · $9/qtr · $18/6mo · $36/yr       | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=9)  |
+    | LAX-LITE Medium   | 1 vCPU | 2048MB | 20GB SSD | 2TB max(IN,OUT)  | $5/mo · $15/qtr · $30/6mo · $60/yr      | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=22) |
+    | LAX-LITE Standard | 2 vCPU | 2048MB | 20GB SSD | 4TB max(IN,OUT)  | $9/mo · $27/qtr · $54/6mo · $108/yr     | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=23) |
+    | LAX-LITE Plus     | 2 vCPU | 4096MB | 20GB SSD | 8TB max(IN,OUT)  | $17/mo · $51/qtr · $102/6mo · $204/yr   | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=24) |
+    | LAX-LITE Large    | 4 vCPU | 4096MB | 20GB SSD | 16TB max(IN,OUT) | $32/mo · $96/qtr · $192/6mo · $384/yr   | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=25) |
+    | LAX-LITE Huge     | 4 vCPU | 8192MB | 20GB SSD | 32TB max(IN,OUT) | $64/mo · $480/qtr · $960/6mo · $1920/yr | [Order Now](https://new.nnc.sh/deploy/?region=2&group=5&product=26) |
+
+    The benchmarked unit is the entry LAX-LITE Lite plan (1C / 1024M / 10G / 1TB at $3.00/mo, with setup fees waived across all 6 tiers and billing cycles; note that flagship LAX-LITE Huge lists $64/mo in the store while quarterly/semi-annual/annual cycles remain at legacy pricing). LAX LITE connects to HE + Cogent + GTT international backbones (no mainland China direct-route guarantee), includes US streaming unlock support, and meters bandwidth in a single direction based on the higher of inbound or outbound traffic `max(IN, OUT)`.
+
+    Merchant Policies: [Terms of Service (ToS)](https://nnc.sh/tos) · [Privacy Policy](https://nnc.sh/privacy-policy)
+  verdictMarkdown: |-
+    In Los Angeles, NNC separates its lineup into LAX LITE (international BGP with streaming unlocks) and LAX PRO (best-effort mainland China route optimization). Benchmarked here, LAX LITE is NNC's lowest-barrier product family: the entry LAX-LITE Lite tier (1 vCPU / 1024MB / 10GB / 1TB) costs just $3.00/mo, $9.00/qtr, or $36.00/yr with zero setup fees across all 6 tiers, and traffic is metered on `max(IN, OUT)`—taking whichever of inbound or outbound is larger—targeting budget US West international connectivity and US streaming workloads.
+
+    IP reputation and US streaming unlocks are well executed: both IPv4 (/24, RIPE handle AKARI-US-LAX1-02) and IPv6 (/36, ARIN handle Akari Networks) are originated by AS38136 (RPKI valid) and transit upstream AS983 into major North American and trans-Pacific Tier-1 carriers including Hurricane Electric (AS6939), Cogent (AS174), GTT (AS3257), Arelion (AS1299), Lumen, NTT, PCCW, Tata, Zayo, and AT&T. All four GeoIP providers locate both stacks in Los Angeles (with IPv4 flagged as a US Native IP), posting Scamalytics fraud scores of 5/100 on IPv4 and 0/100 on IPv6 (ProxyCheck 66/100; 1/18 IPv4 DNSBL hits on SPFBL, 0 on IPv6; outbound IPv4 port 25 returned 220 across all 8 major mail providers tested, subject to strict ToS anti-spam rules). Dual-Stack natively unlocks Netflix, US YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, Max, and Pluto TV, with IPv6 also unlocking US ESPN+ and IPv4 unlocking US DAZN, Twitch, MUBI, Viaplay, Starz, and Sling TV.
+
+    Compute and disk quotas outperform typical entry-level peers: powered by 1 vCPU AMD EPYC 7R43 (Zen 3, AES-NI and AMD-V passthrough, 16 MiB L3 cache) and 1 GB RAM, single-core scores reached 3,396.51 events/s in Sysbench, 5,825 MIPS in 7-Zip, 1,425.5 in UnixBench, 2,192.4 in PassMark, 5.38 s in y-cruncher 25M, and—with temporary swap attached—1,013 single-core / 713 multi-core in Geekbench 7.1.0, alongside 76.7 ns memory latency and 27,432.0 MB/s STREAM Copy. Across 56 minutes of testing (673 samples), host CPU steal (%st) averaged just 0.014% (P95 0.20%, max 0.21%) with virtually zero neighbor contention, while storage quotas proved more generous than NNC's Singapore and Tokyo entry plans at 6,480 / 6,486 IOPS (~25.3 MiB/s) in fio 4K random I/O and 668.7 / 713.2 MiB/s in 1M sequential.
+
+    Network testing revealed a notable gateway protection behavior: on the opening local Los Angeles Leaseweb iperf3 run, IPv4 burst to 9,256.3 Mbps (~9.26 Gbps at 2.7 ms RTT) near full 10Gbps line rate, which briefly triggered outbound gateway protection/rate-limiting on the host and caused subsequent IPv4 iperf3 targets, China speedtests, Cloudflare/Apple CDN tests, IPv4 TCP latency probes, and early IPv4 traceroutes to time out or return first-hop Network Errors before automatically recovering midway through route tracing (subsequent BGP, IP quality, and unlock tests ran normally). IPv6 remained unaffected throughout, posting 133.7–138.2 ms TCP latency to Shanghai Telecom IPv6, 159.2–167.2 ms to Guangzhou Telecom, 165.5–170.5 ms to Beijing Telecom, and ~189.1–204.5 ms to Beijing/Shanghai/Guangzhou Unicom IPv6; once recovered, IPv4 China 3-Carrier Return Routes followed standard US West paths—Telecom and Unicom primarily crossed the Pacific via Arelion (AS1299) (210.7 ms to Guangzhou Unicom 4837, 227.9 ms to Mobile CMIN2 via Arelion), while Mobile CMNET and select Unicom 9929 nodes peered via Hurricane Electric (AS6939) (~235–248 ms). Pacing packet rates is advisable during sustained high-concurrency bursts.
+
+    Checkout supports USDT TRC20 and Alipay. Under NNC's Terms of Service (ToS), new orders qualify for an account-credit refund within 24 hours if bandwidth usage stays within 20 GiB (gateway fees deducted; no refunds to original payment methods), and newly provisioned IPs blocked by firewall within 24 hours under 5 GiB usage receive one free IP replacement ($5 per replacement otherwise). Open proxies, Tor nodes, port scanning, and mail abuse are strictly prohibited, and users should maintain off-site backups.
 ---
 
 ## 买

@@ -12,4 +12,10 @@ theme: teal
 enabled: true
 order: 2
 source: https://t.me/isifchannel/114
+en:
+  title: ISIF Cloud Taipei Cloud Servers
+  description: Taipei instances connect to Chunghwa Telecom HiNet with direct C2C subsea cable connectivity to Hong Kong, ideal for dual-site Taiwan and HK services.
+  tags:
+    - Taiwan HiNet
+    - TW-HK Interconnect
 ---

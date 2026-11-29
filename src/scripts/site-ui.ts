@@ -1,4 +1,7 @@
+import { LOCALE_STORAGE_KEY } from '../lib/i18n';
 import { shuffleChildren } from '../lib/ui-client';
+
+const isEn = Boolean(document.documentElement?.lang?.startsWith('en'));
 
 // 1. Activate deferred non-blocking font stylesheets.
 document
@@ -14,10 +17,12 @@ document
   )
   .forEach((container) => shuffleChildren(container));
 
-// 3. Theme switcher & mobile navigation menus (mutually exclusive popovers).
+// 3. Theme switcher, language switcher & mobile navigation menus (mutually exclusive popovers).
 const picker = document.querySelector<HTMLDetailsElement>('.theme-picker');
+const langPicker = document.querySelector<HTMLDetailsElement>('.lang-picker');
 const mobileNav = document.querySelector<HTMLDetailsElement>('.mobile-nav');
 const pickerSummary = picker?.querySelector('summary');
+const langSummary = langPicker?.querySelector('summary');
 const pickerButtons = picker?.querySelectorAll<HTMLButtonElement>(
   '[data-appearance-option]',
 );
@@ -41,9 +46,12 @@ const applyAppearance = (value: string | null | undefined) => {
       meta.content = mode === 'dark' ? '#191919' : '#f6f5f4';
     });
 
-  const label = { system: '跟随系统', light: '浅色', dark: '深色' }[appearance];
-  pickerSummary?.setAttribute('aria-label', `外观：${label}`);
-  pickerSummary?.setAttribute('title', `外观：${label}`);
+  const label = isEn
+    ? { system: 'System', light: 'Light', dark: 'Dark' }[appearance]
+    : { system: '跟随系统', light: '浅色', dark: '深色' }[appearance];
+  const fullLabel = isEn ? `Theme: ${label}` : `外观：${label}`;
+  pickerSummary?.setAttribute('aria-label', fullLabel);
+  pickerSummary?.setAttribute('title', fullLabel);
   pickerButtons?.forEach((button) =>
     button.setAttribute(
       'aria-pressed',
@@ -82,16 +90,78 @@ if (picker) {
       picker.open = false;
   });
   picker.addEventListener('toggle', () => {
-    if (picker.open && mobileNav) mobileNav.open = false;
+    if (picker.open) {
+      if (langPicker) langPicker.open = false;
+      if (mobileNav) mobileNav.open = false;
+    }
   });
 }
 
+if (langPicker) {
+  langPicker.addEventListener('focusout', (event) => {
+    if (
+      event.relatedTarget instanceof Node &&
+      !langPicker.contains(event.relatedTarget)
+    )
+      langPicker.open = false;
+  });
+  langPicker.addEventListener('toggle', () => {
+    if (langPicker.open) {
+      if (picker) picker.open = false;
+      if (mobileNav) mobileNav.open = false;
+    }
+  });
+}
+
+// Persist explicit language choice and preserve location.hash across locale switch.
+document
+  .querySelectorAll<HTMLAnchorElement>('a[data-set-locale]')
+  .forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const nextLocale = link.dataset.setLocale;
+      if (nextLocale === 'zh' || nextLocale === 'en') {
+        try {
+          localStorage.setItem(LOCALE_STORAGE_KEY, nextLocale);
+        } catch {
+          /* Ignore storage errors in private mode. */
+        }
+      }
+      if (langPicker) langPicker.open = false;
+      if (mobileNav) mobileNav.open = false;
+      if (
+        !event.defaultPrevented &&
+        event.button === 0 &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.shiftKey &&
+        !event.altKey &&
+        location.hash &&
+        !link.getAttribute('href')?.includes('#')
+      ) {
+        event.preventDefault();
+        location.assign(`${link.href}${location.hash}`);
+      }
+    });
+  });
+
 if (mobileNav) {
   mobileNav.addEventListener('toggle', () => {
-    if (mobileNav.open && picker) picker.open = false;
+    if (mobileNav.open) {
+      if (picker) picker.open = false;
+      if (langPicker) langPicker.open = false;
+    }
     mobileNav
       .querySelector('summary')
-      ?.setAttribute('aria-label', mobileNav.open ? '关闭导航' : '打开导航');
+      ?.setAttribute(
+        'aria-label',
+        mobileNav.open
+          ? isEn
+            ? 'Close navigation'
+            : '关闭导航'
+          : isEn
+            ? 'Open navigation'
+            : '打开导航',
+      );
   });
   mobileNav.addEventListener('focusout', (event) => {
     if (
@@ -108,6 +178,10 @@ document.addEventListener('keydown', (event) => {
     picker.open = false;
     pickerSummary?.focus({ preventScroll: true });
   }
+  if (langPicker?.open) {
+    langPicker.open = false;
+    langSummary?.focus({ preventScroll: true });
+  }
   if (mobileNav?.open) {
     mobileNav.open = false;
     mobileNav.querySelector('summary')?.focus({ preventScroll: true });
@@ -117,6 +191,8 @@ document.addEventListener('keydown', (event) => {
 document.addEventListener('click', (event) => {
   if (!(event.target instanceof Node)) return;
   if (picker?.open && !picker.contains(event.target)) picker.open = false;
+  if (langPicker?.open && !langPicker.contains(event.target))
+    langPicker.open = false;
   if (mobileNav?.open && !mobileNav.contains(event.target))
     mobileNav.open = false;
 });
@@ -135,7 +211,7 @@ document.addEventListener('click', async (event) => {
   try {
     await navigator.clipboard.writeText(button.dataset.copy || '');
     if (status) {
-      status.textContent = '已复制';
+      status.textContent = isEn ? 'Copied' : '已复制';
       copyTimers.set(
         button,
         window.setTimeout(() => {
@@ -144,7 +220,10 @@ document.addEventListener('click', async (event) => {
       );
     }
   } catch {
-    if (status) status.textContent = '复制失败，请选中文字手动复制';
+    if (status)
+      status.textContent = isEn
+        ? 'Copy failed — please select and copy manually'
+        : '复制失败，请选中文字手动复制';
   }
 });
 

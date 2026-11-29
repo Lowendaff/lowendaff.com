@@ -8,8 +8,19 @@ import '../styles/advertising.css';
 import '../styles/motion.css';
 import Icon from '../components/Icon.astro';
 import TelegramLogo from '../components/TelegramLogo.astro';
+import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import ThemeSwitcher from '../components/ThemeSwitcher.astro';
 import Analytics from '../components/Analytics.astro';
+import {
+  defaultAlternatePath,
+  HTML_LANG,
+  localeFromPathname,
+  localePath,
+  OG_LOCALE,
+  SITE_DESCRIPTIONS,
+  ui,
+  type Locale,
+} from '../lib/i18n';
 import { siteIndexable } from '../lib/site';
 import {
   siteIdentity,
@@ -20,6 +31,7 @@ import {
   type Breadcrumb,
   type ListEntry,
 } from '../lib/seo';
+
 interface Props {
   title: string;
   seoTitle?: string;
@@ -32,11 +44,13 @@ interface Props {
   breadcrumbs?: Breadcrumb[];
   items?: ListEntry[];
   markdownAlternate?: string;
+  locale?: Locale;
+  alternatePath?: string;
 }
+
 const {
   title,
   seoTitle,
-  description = siteIdentity.description,
   active = 'home',
   noindex = false,
   article,
@@ -45,13 +59,35 @@ const {
   breadcrumbs,
   items,
   markdownAlternate,
+  locale: localeProp,
+  alternatePath,
 } = Astro.props;
+
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const t = ui(locale);
+const description = Astro.props.description ?? SITE_DESCRIPTIONS[locale];
+
+const pairPath =
+  alternatePath ?? defaultAlternatePath(Astro.url.pathname, locale);
+const zhPath = isEn ? pairPath : Astro.url.pathname;
+const enPath = isEn ? Astro.url.pathname : pairPath;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const effectiveCover = coverImage ?? siteIdentity.defaultOgImage;
+const zhUrl = new URL(zhPath, Astro.site);
+const enUrl = new URL(enPath, Astro.site);
+
+const defaultOg = isEn
+  ? siteIdentity.defaultOgImageEn
+  : siteIdentity.defaultOgImage;
+const effectiveCover = coverImage ?? defaultOg;
 const isGeneratedOg = effectiveCover.startsWith('/og/');
 const image = new URL(effectiveCover, Astro.site);
 const imageAlt = coverImage ? coverAlt : `${title} · LowEndAFF`;
 const pageTitle = seoTitle ?? `${title} · LowEndAFF`;
+const rssPath = isEn ? '/en/rss.xml' : '/rss.xml';
+const llmsPath = isEn ? '/en/llms.txt' : '/llms.txt';
+const homeHref = localePath('/', locale);
+
 const schema = structuredData({
   title,
   description,
@@ -60,18 +96,45 @@ const schema = structuredData({
   coverImage,
   breadcrumbs,
   items,
+  locale,
 });
+
 const navItems = [
-  { key: 'home', href: '/', label: '首页', icon: 'book-2-line' },
-  { key: 'exotic', href: '/exotic/', label: '奇葩小国', icon: 'planet-line' },
-  { key: 'map', href: '/map/', label: '测评地图', icon: 'earth-2-line' },
-  { key: 'tags', href: '/tags/', label: '标签云', icon: 'tag-line' },
-  { key: 'ads', href: '/ads/', label: '广告', icon: 'star-line' },
+  {
+    key: 'home',
+    href: localePath('/', locale),
+    label: t.navHome,
+    icon: 'book-2-line',
+  },
+  {
+    key: 'exotic',
+    href: localePath('/exotic/', locale),
+    label: t.navExotic,
+    icon: 'planet-line',
+  },
+  {
+    key: 'map',
+    href: localePath('/map/', locale),
+    label: t.navMap,
+    icon: 'earth-2-line',
+  },
+  {
+    key: 'tags',
+    href: localePath('/tags/', locale),
+    label: t.navTags,
+    icon: 'tag-line',
+  },
+  {
+    key: 'ads',
+    href: localePath('/ads/', locale),
+    label: t.navAds,
+    icon: 'star-line',
+  },
 ];
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={HTML_LANG[locale]}>
   <head>
     {import.meta.env.DEV && import.meta.env.PUBLIC_FIGMA_CAPTURE === 'true' && (
       <script
@@ -116,28 +179,51 @@ const navItems = [
     <link rel="canonical" href={canonical} />
     <link
       rel="alternate"
+      hreflang="zh-Hans"
+      href={zhUrl.href}
+      data-locale-link="zh"
+      data-locale-path={zhPath}
+    />
+    <link
+      rel="alternate"
+      hreflang="en"
+      href={enUrl.href}
+      data-locale-link="en"
+      data-locale-path={enPath}
+    />
+    <link rel="alternate" hreflang="x-default" href={enUrl.href} />
+    <link
+      rel="alternate"
       type="application/rss+xml"
-      title="LowEndAFF"
-      href="/rss.xml"
+      title={isEn ? 'LowEndAFF (English)' : 'LowEndAFF'}
+      href={rssPath}
     />
     {siteIndexable && !noindex && (
       <link
         rel="alternate"
         type="text/plain"
-        title="LowEndAFF AI Directory"
-        href="/llms.txt"
+        title={
+          isEn ? 'LowEndAFF English AI Directory' : 'LowEndAFF AI Directory'
+        }
+        href={llmsPath}
       />
     )}
     {siteIndexable && !noindex && markdownAlternate && (
       <link
         rel="alternate"
         type="text/markdown"
-        title={`${title}（Markdown 实测原文）`}
+        title={
+          isEn ? `${title} (Raw Markdown)` : `${title}（Markdown 实测原文）`
+        }
         href={markdownAlternate}
       />
     )}
     <meta property="og:site_name" content="LowEndAFF" />
-    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale" content={OG_LOCALE[locale]} />
+    <meta
+      property="og:locale:alternate"
+      content={OG_LOCALE[isEn ? 'zh' : 'en']}
+    />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
@@ -179,7 +265,49 @@ const navItems = [
     <title>{pageTitle}</title>
     <Analytics />
     <script is:inline>
-      // Apply explicit preferences before paint; no preference uses CSS media queries.
+      // 1) Browser language detection & saved preference redirect (skipping crawlers/WebDriver).
+      (() => {
+        try {
+          if (navigator.webdriver) return;
+          const ua = navigator.userAgent || '';
+          if (
+            /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|twitterbot|telegrambot|slackbot|discordbot|whatsapp|gptbot|claudebot|perplexity|bytespider|applebot|bingpreview|googleother|headlesschrome|lighthouse/i.test(
+              ua,
+            )
+          ) {
+            return;
+          }
+          const current = document.documentElement.lang.startsWith('en')
+            ? 'en'
+            : 'zh';
+          let preferred = '';
+          try {
+            const saved = localStorage.getItem('lowendaff-locale');
+            if (saved === 'zh' || saved === 'en') preferred = saved;
+          } catch {}
+          if (!preferred) {
+            const langs =
+              Array.isArray(navigator.languages) && navigator.languages.length
+                ? navigator.languages
+                : [navigator.language || ''];
+            const first = String(langs[0] || '').toLowerCase();
+            if (!first) return;
+            preferred = first.startsWith('zh') ? 'zh' : 'en';
+          }
+          if (preferred && preferred !== current) {
+            const link = document.querySelector(
+              'link[data-locale-link="' + preferred + '"]',
+            );
+            const targetPath = link && link.getAttribute('data-locale-path');
+            if (targetPath && targetPath !== location.pathname) {
+              location.replace(targetPath + location.search + location.hash);
+              return;
+            }
+          }
+        } catch {}
+      })();
+
+      // 2) Apply explicit appearance preferences before paint; no preference uses CSS media queries.
       let appearance = 'system';
       try {
         const saved = localStorage.getItem('lowendaff-appearance');
@@ -199,12 +327,12 @@ const navItems = [
   </head>
   <body>
     <a class="skip-link" href="#main">
-      跳到正文
+      {t.skipToMain}
     </a>
     <header class="site-header">
       <div class="nav-shell">
         <div class="nav-left">
-          <a class="brand" href="/" aria-label="LowEndAFF 首页">
+          <a class="brand" href={homeHref} aria-label={t.brandAria}>
             <img
               class="brand-avatar"
               src="/brand/lowendaff-avatar.jpg"
@@ -218,7 +346,7 @@ const navItems = [
             </span>
           </a>
           <span class="nav-sep" aria-hidden="true"></span>
-          <nav class="desktop-nav" aria-label="主导航">
+          <nav class="desktop-nav" aria-label={t.primaryNavAria}>
             {navItems.map((item) => (
               <a
                 href={item.href}
@@ -234,15 +362,16 @@ const navItems = [
         <div class="nav-actions">
           <a
             class="icon-button nav-rss"
-            href="/rss.xml"
+            href={rssPath}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="订阅 RSS"
-            title="订阅 RSS"
+            aria-label={isEn ? 'Subscribe via RSS' : '订阅 RSS'}
+            title={isEn ? 'Subscribe via RSS' : '订阅 RSS'}
           >
             <Icon name="rss-2-line" size={18} />
           </a>
-          <ThemeSwitcher />
+          <LanguageSwitcher locale={locale} zhHref={zhPath} enHref={enPath} />
+          <ThemeSwitcher locale={locale} />
           <span class="nav-sep nav-cta-sep" aria-hidden="true"></span>
           <a
             class="nav-subscribe"
@@ -251,10 +380,10 @@ const navItems = [
             rel="noopener noreferrer"
           >
             <Icon name="telegram-line" size={16} />
-            <span>关注更新</span>
+            <span>{isEn ? 'Telegram' : '关注更新'}</span>
           </a>
           <details class="mobile-nav">
-            <summary aria-label="打开导航">
+            <summary aria-label={isEn ? 'Open navigation' : '打开导航'}>
               <span class="mobile-nav-open-icon">
                 <Icon name="menu-line" size={20} />
               </span>
@@ -262,7 +391,7 @@ const navItems = [
                 <Icon name="close-line" size={20} />
               </span>
             </summary>
-            <nav aria-label="移动导航">
+            <nav aria-label={isEn ? 'Mobile navigation' : '移动导航'}>
               {navItems.map((item) => (
                 <a
                   href={item.href}
@@ -273,9 +402,18 @@ const navItems = [
                 </a>
               ))}
               <div class="mobile-nav-divider"></div>
-              <a href="/rss.xml" target="_blank" rel="noopener noreferrer">
+              <a
+                href={isEn ? zhPath : enPath}
+                hreflang={isEn ? 'zh-Hans' : 'en'}
+                lang={isEn ? 'zh-CN' : 'en'}
+                data-set-locale={isEn ? 'zh' : 'en'}
+              >
+                <Icon name="translate-2-line" size={17} />
+                <span translate="no">{isEn ? '简体中文' : 'English'}</span>
+              </a>
+              <a href={rssPath} target="_blank" rel="noopener noreferrer">
                 <Icon name="rss-2-line" size={17} />
-                <span>RSS 订阅</span>
+                <span>{t.footerRss}</span>
               </a>
               <a
                 href="https://x.com/jam23ly"
@@ -291,7 +429,7 @@ const navItems = [
                 rel="noopener noreferrer"
               >
                 <TelegramLogo size={17} />
-                <span>Telegram 频道</span>
+                <span>{isEn ? 'Telegram Channel' : 'Telegram 频道'}</span>
               </a>
             </nav>
           </details>
@@ -303,7 +441,7 @@ const navItems = [
     </main>
     <footer class="site-footer shell">
       <div>
-        <a class="brand" href="/" translate="no">
+        <a class="brand" href={homeHref} translate="no">
           <img
             class="brand-avatar"
             src="/brand/lowendaff-avatar.jpg"
@@ -315,30 +453,54 @@ const navItems = [
           />
           <span class="brand-name">LowEndAFF</span>
         </a>
-        <p>我们评测全世界，让每一次选择都有依据。</p>
         <p>
-          感谢{' '}
-          <span class="footer-designer" translate="no">
-            <img
-              src="/brand/still-avatar.webp"
-              width="22"
-              height="22"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            Still
-          </span>{' '}
-          设计前端页面。
+          {isEn
+            ? 'Benchmarking servers worldwide, so every choice is backed by real data.'
+            : '我们评测全世界，让每一次选择都有依据。'}
+        </p>
+        <p>
+          {isEn ? (
+            <>
+              Frontend designed by{' '}
+              <span class="footer-designer" translate="no">
+                <img
+                  src="/brand/still-avatar.webp"
+                  width="22"
+                  height="22"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                Still
+              </span>
+              .
+            </>
+          ) : (
+            <>
+              感谢{' '}
+              <span class="footer-designer" translate="no">
+                <img
+                  src="/brand/still-avatar.webp"
+                  width="22"
+                  height="22"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                Still
+              </span>{' '}
+              设计前端页面。
+            </>
+          )}
         </p>
       </div>
       <div class="footer-right">
         <div>
           <a
-            href="/rss.xml"
+            href={rssPath}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="订阅 RSS"
+            aria-label={isEn ? 'Subscribe via RSS' : '订阅 RSS'}
           >
             <Icon name="rss-2-line" size={16} /> RSS
           </a>
@@ -346,7 +508,7 @@ const navItems = [
             href="https://x.com/jam23ly"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="关注 Twitter（X）"
+            aria-label={isEn ? 'Follow on Twitter (X)' : '关注 Twitter（X）'}
           >
             <Icon name="social-x-line" size={16} />
             <span translate="no">Twitter</span>

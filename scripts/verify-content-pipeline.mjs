@@ -68,6 +68,11 @@ try {
     'rss.xml',
     'sitemap.xml',
     'llms.txt',
+    'en/index.html',
+    'en/tags/index.html',
+    'en/map/index.html',
+    'en/rss.xml',
+    'en/llms.txt',
   ]) {
     const html = await readFile(join(workDir, `dist/${file}`), 'utf8');
     assert(
@@ -79,6 +84,28 @@ try {
       `${file}: draft leaked`,
     );
   }
+  const enArticle = await readFile(
+    join(
+      workDir,
+      'dist/en/reviews/pipeline-verification-published-20261101/index.html',
+    ),
+    'utf8',
+  );
+  assert(
+    enArticle.includes(
+      'This paragraph must render through the MDX collection.',
+    ),
+  );
+  assert(enArticle.includes('Updated 2026-11-09'));
+  await assert.rejects(
+    readFile(
+      join(
+        workDir,
+        'dist/en/reviews/pipeline-verification-draft-20261101/index.html',
+      ),
+    ),
+    { code: 'ENOENT' },
+  );
   await assert.rejects(
     readFile(
       join(

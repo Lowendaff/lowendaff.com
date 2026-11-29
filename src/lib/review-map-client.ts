@@ -1,3 +1,4 @@
+import { localePath, type Locale } from './i18n.ts';
 import type { ReviewType } from './review-types.ts';
 
 export interface MapArticle {
@@ -32,6 +33,7 @@ export type FilteredReviewPlace = ReviewPlace & {
 export function filterReviewPlaces(
   places: ReviewPlace[],
   type: MapReviewFilter = 'all',
+  locale: Locale = 'zh',
 ): FilteredReviewPlace[] {
   const filtered: FilteredReviewPlace[] = [];
   for (const place of places) {
@@ -46,8 +48,9 @@ export function filterReviewPlaces(
       count: articles.length,
     });
   }
+  const sortLocale = locale === 'en' ? 'en' : 'zh-CN';
   return filtered.sort(
-    (a, b) => b.count - a.count || a.city.localeCompare(b.city, 'zh-CN'),
+    (a, b) => b.count - a.count || a.city.localeCompare(b.city, sortLocale),
   );
 }
 
@@ -59,10 +62,11 @@ export function reviewPlaceHref(
   country: string,
   city: string,
   reviewType: ReviewType,
+  locale: Locale = 'zh',
 ) {
   const params = new URLSearchParams({
     type: reviewType,
     place: reviewPlaceId(country, city),
   });
-  return `/map/?${params.toString()}`;
+  return `${localePath('/map/', locale)}?${params.toString()}`;
 }

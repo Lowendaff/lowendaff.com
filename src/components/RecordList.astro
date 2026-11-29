@@ -3,23 +3,30 @@ import Icon from './Icon.astro';
 import Flag from './Flag.astro';
 import ReviewTypeFilter from './ReviewTypeFilter.astro';
 import HomeFeedCarousel from './ads/HomeFeedCarousel.astro';
+import { localeFromPathname, type Locale } from '../lib/i18n';
 import { getRecords } from '../lib/records';
 import { stripLeadingFlags } from '../lib/title-clean';
+
 interface Props {
   filters?: boolean;
   showTypeFilter?: boolean;
   showVerdict?: boolean;
   prependCarousel?: boolean;
   records: ReturnType<typeof getRecords>;
+  locale?: Locale;
 }
+
 const {
   filters = false,
   showTypeFilter = true,
   showVerdict = true,
   prependCarousel = false,
   records,
+  locale: localeProp,
 } = Astro.props;
-const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const dateFormat = new Intl.DateTimeFormat(isEn ? 'en-CA' : 'zh-CN', {
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
@@ -40,13 +47,13 @@ const cleanTitle = (raw: string) =>
     {showTypeFilter && records.length > 0 ? (
       <>
         <h2 id="reviews-title" class="sr-only" tabindex="-1">
-          测试记录
+          {isEn ? 'Benchmarks' : '测试记录'}
         </h2>
-        <ReviewTypeFilter />
+        <ReviewTypeFilter locale={locale} />
       </>
     ) : (
       <h2 id="reviews-title" class="view-bar-heading" tabindex="-1">
-        测试记录
+        {isEn ? 'Benchmarks' : '测试记录'}
       </h2>
     )}
     <p
@@ -55,12 +62,14 @@ const cleanTitle = (raw: string) =>
       id="result-count"
       hidden={records.length === 0}
     >
-      {records.length} 条记录{records.length > 20 ? ' · 每页 20 条' : ''}
+      {isEn
+        ? `${records.length} ${records.length === 1 ? 'record' : 'records'}${records.length > 20 ? ' · 20 per page' : ''}`
+        : `${records.length} 条记录${records.length > 20 ? ' · 每页 20 条' : ''}`}
     </p>
   </div>
 
   <div class="article-list">
-    {prependCarousel && <HomeFeedCarousel />}
+    {prependCarousel && <HomeFeedCarousel locale={locale} />}
     {records.map((post) => (
       <a
         class="article-row journal-card"
@@ -80,7 +89,7 @@ const cleanTitle = (raw: string) =>
           {post.pinCandidate && (
             <span class="pinned-badge" data-pin-badge hidden={!post.pinned}>
               <Icon name="pin-line" size={12} />
-              <span>置顶</span>
+              <span>{isEn ? 'Pinned' : '置顶'}</span>
             </span>
           )}
           <span class="journal-location">
@@ -115,7 +124,13 @@ const cleanTitle = (raw: string) =>
             {post.merchant}
           </span>
           <span class="journal-read-more">
-            {post.external ? '查看归档' : '阅读全文'}
+            {post.external
+              ? isEn
+                ? 'View Archive'
+                : '查看归档'
+              : isEn
+                ? 'Read Benchmark'
+                : '阅读全文'}
             <Icon
               name={post.external ? 'external-link-line' : 'arrow-right-line'}
               size={16}
@@ -130,29 +145,47 @@ const cleanTitle = (raw: string) =>
       id="empty-results"
       hidden={records.length > 0}
     >
-      <h3>{records.length ? '这个组合还没有测试记录' : '暂无测试记录'}</h3>
+      <h3>
+        {records.length
+          ? isEn
+            ? 'No benchmarks match this filter combination'
+            : '这个组合还没有测试记录'
+          : isEn
+            ? 'No benchmark records yet'
+            : '暂无测试记录'}
+      </h3>
       {records.length > 0 && (
         <>
           <p>
             {filters
-              ? '换一个类型、商家或国家，也可以清除筛选。'
+              ? isEn
+                ? 'Try another server type, provider, or country, or clear active filters.'
+                : '换一个类型、商家或国家，也可以清除筛选。'
               : showTypeFilter
-                ? '换一个类型，也可以清除筛选。'
-                : '可以清除筛选，查看全部记录。'}
+                ? isEn
+                  ? 'Try switching the server type or clearing active filters.'
+                  : '换一个类型，也可以清除筛选。'
+                : isEn
+                  ? 'Clear active filters to browse all benchmark records.'
+                  : '可以清除筛选，查看全部记录。'}
           </p>
           <button class="button secondary" data-reset-filters type="button">
             <Icon name="refresh-2-line" size={16} />
-            清除筛选
+            {isEn ? 'Reset Filters' : '清除筛选'}
           </button>
         </>
       )}
     </div>
   </div>
 
-  <nav class="record-pagination" aria-label="测试记录分页" hidden>
+  <nav
+    class="record-pagination"
+    aria-label={isEn ? 'Benchmark pagination' : '测试记录分页'}
+    hidden
+  >
     <button class="button secondary" type="button" data-page-prev>
       <Icon name="left-line" size={16} />
-      上一页
+      {isEn ? 'Previous' : '上一页'}
     </button>
     <span
       class="pagination-status mono"
@@ -160,13 +193,17 @@ const cleanTitle = (raw: string) =>
       data-page-status
     ></span>
     <button class="button secondary" type="button" data-page-next>
-      下一页
+      {isEn ? 'Next' : '下一页'}
       <Icon name="right-line" size={16} />
     </button>
   </nav>
   {records.length > 0 && (
     <noscript>
-      <p class="archive-note">已显示全部测试记录。</p>
+      <p class="archive-note">
+        {isEn
+          ? 'Showing all published benchmark records.'
+          : '已显示全部测试记录。'}
+      </p>
     </noscript>
   )}
 </section>

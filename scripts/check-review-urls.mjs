@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import {
   assertUniqueReviewUrls,
   generateReviewPermalink,
+  generateEnglishReviewPermalink,
 } from '../src/lib/review-url.ts';
 import { readPosts, parsePost, postsDirectory } from './review-url-files.mjs';
 
@@ -94,6 +95,22 @@ for (const post of current) {
     );
     if (post.data.permalink !== expected)
       throw new Error(`${post.file}: initial permalink must be ${expected}`);
+  }
+
+  if (published && previous.data.en?.permalink) {
+    if (post.data.en?.permalink !== previous.data.en.permalink)
+      throw new Error(
+        `${post.file}: published en.permalink is immutable; restore ${previous.data.en.permalink}`,
+      );
+  } else if (post.data.en !== undefined) {
+    const expectedEn = generateEnglishReviewPermalink(
+      post.data.en.title,
+      post.data.testedAt,
+    );
+    if (post.data.en.permalink !== expectedEn)
+      throw new Error(
+        `${post.file}: initial en.permalink must be ${expectedEn}`,
+      );
   }
 }
 console.log(

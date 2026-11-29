@@ -1,0 +1,41 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import { getPublishedPosts, postEnglishPermalink } from '../../../lib/posts';
+import { localizeReviewForEn } from '../../../lib/review-i18n';
+import ReviewLayout from '../../../layouts/ReviewLayout.astro';
+import FullReview from '../../../components/archive/FullReview.astro';
+
+export async function getStaticPaths() {
+  return (await getPublishedPosts()).map((post) => ({
+    params: { id: postEnglishPermalink(post).split('/')[3]! },
+    props: { post },
+  }));
+}
+
+interface Props {
+  post: CollectionEntry<'posts'>;
+}
+const { post } = Astro.props;
+const readable = post.data.format === 'review-markdown';
+const localizedReview = post.data.review
+  ? localizeReviewForEn(post.data.review, post.data)
+  : undefined;
+const rendered = readable ? undefined : await render(post);
+const Content = rendered?.Content;
+const headings = rendered?.headings ?? [];
+---
+
+<ReviewLayout
+  post={post}
+  headings={headings}
+  locale="en"
+  localizedReview={localizedReview}
+>
+  {readable && localizedReview ? (
+    <FullReview review={localizedReview} locale="en" />
+  ) : localizedReview ? (
+    Content && <Content />
+  ) : (
+    <div class="prose">{Content && <Content />}</div>
+  )}
+</ReviewLayout>

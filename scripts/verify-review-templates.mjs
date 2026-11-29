@@ -94,6 +94,13 @@ try {
     'images',
     `${header}\n## 系统信息\n\n![Topology](/archive-assets/template-check-topology.png)\n\n## BGP 透视\n\n### IPv6\n\n![IPv6 BGP](/archive-assets/template-check-bgp.png)\n`,
   );
+  await addPositive(
+    'bilingual',
+    `${header.replace(
+      /^draft: false$/m,
+      `draft: false\nen:\n  permalink: '/en/reviews/template-check-bilingual-20261108/'\n  title: 'Template Bilingual Dedicated Server Benchmark Review'\n  description: 'English validation fixture.'\n  location: 'Los Angeles, United States'\n  city: 'Los Angeles'\n  price: '$99.00 / mo'\n  verdict: 'English summary verdict.'\n  buyMarkdown: |\n    | Item | Spec |\n    | --- | --- |\n    | Plan | English Plan Sentinel |\n  verdictMarkdown: |\n    English Verdict Body Sentinel.`,
+    )}\n## 买\n\n中文套餐段落\n\n## 评\n\n中文评价段落\n\n## 系统信息\n\n| 项目 | 结果 |\n| --- | --- |\n| CPU | Dual Xeon |\n`,
+  );
 
   execFileSync('npm', ['run', 'build'], {
     cwd: positiveDir,
@@ -135,7 +142,31 @@ try {
       readDist(`dist/reviews/template-check-${name}-draft-20261108/index.html`),
       { code: 'ENOENT' },
     );
+    const enHtml = await readDist(
+      `dist/en/reviews/template-check-${name}-20261108/index.html`,
+    );
+    assert(enHtml.includes('lang="en"'));
+    assert(enHtml.includes('ASN Usage Type'));
+    assert(enHtml.includes('Mode'));
+    await assert.rejects(
+      readDist(
+        `dist/en/reviews/template-check-${name}-draft-20261108/index.html`,
+      ),
+      { code: 'ENOENT' },
+    );
   }
+  const bilingualEn = await readDist(
+    'dist/en/reviews/template-check-bilingual-20261108/index.html',
+  );
+  assert(
+    bilingualEn.includes(
+      'Template Bilingual Dedicated Server Benchmark Review',
+    ),
+  );
+  assert(bilingualEn.includes('English Plan Sentinel'));
+  assert(bilingualEn.includes('English Verdict Body Sentinel.'));
+  assert(!bilingualEn.includes('中文套餐段落'));
+  assert(!bilingualEn.includes('中文评价段落'));
   const minimal = await readDist(
     'dist/reviews/template-check-minimal-20261108/index.html',
   );

@@ -1,6 +1,8 @@
 import { z } from 'astro/zod';
+import { vendorDisplayName, type Locale } from './i18n.ts';
 import { rankPostsWithVendorPinCap } from './post-sort.ts';
 import type { ReviewType } from './review-types.ts';
+import { normalizeEnglishReviewTitle } from './review-url.ts';
 import {
   filterReviewPlaces,
   reviewPlaceHref,
@@ -31,6 +33,7 @@ export const reviewGeoSchema = z
   .strict();
 
 interface MapPost {
+  id?: string;
   data: {
     title: string;
     permalink?: string;
@@ -44,31 +47,53 @@ interface MapPost {
     kind: 'review' | 'archive-reference';
     draft: boolean;
     geo: z.infer<typeof reviewGeoSchema>;
+    en?: {
+      permalink?: string;
+      title?: string;
+      location?: string;
+      city?: string;
+    };
   };
 }
 
-export function buildReviewMap(posts: MapPost[]) {
+export function buildReviewMap(posts: MapPost[], locale: Locale = 'zh') {
+  const isEn = locale === 'en';
   const places = new Map<string, ReviewPlace>();
-  for (const { data } of posts) {
+  for (const post of posts) {
+    const { data } = post;
     if (data.draft || data.kind !== 'review') continue;
     if (!data.permalink) throw new Error(`${data.title}: missing permalink`);
+    const geo = reviewGeoSchema.parse(data.geo);
+    const displayCity = isEn ? (data.en?.city ?? geo.city) : geo.city;
+    const enHrefFallback = () => {
+      if (data.en?.permalink) return data.en.permalink;
+      const rawDate = (data.testedAt ?? data.publishedAt ?? '2026-01-01')
+        .slice(0, 10)
+        .replaceAll('-', '');
+      const slug =
+        normalizeEnglishReviewTitle(post.id ?? '') ||
+        normalizeEnglishReviewTitle(data.title) ||
+        'review';
+      return `/en/reviews/${slug}-${rawDate}/`;
+    };
     const article: MapArticle = {
-      title: data.title,
-      href: encodeURI(data.permalink),
-      vendor: data.vendor,
+      title: isEn ? (data.en?.title ?? data.title) : data.title,
+      href: encodeURI(isEn ? enHrefFallback() : data.permalink),
+      vendor: vendorDisplayName(data.vendor, locale),
       country: data.country,
-      location: data.location,
+      location: isEn ? (data.en?.location ?? data.location) : data.location,
       date: data.publishedAt,
       testedAt: data.testedAt,
       pinned: Boolean(data.pinned),
       reviewType: data.reviewType,
     };
-    const geo = reviewGeoSchema.parse(data.geo);
-    const id = reviewPlaceId(data.country, geo.city);
+    const id = reviewPlaceId(data.country, displayCity);
     const place = places.get(id) ?? {
       id,
       country: data.country,
-      ...geo,
+      latitude: geo.latitude,
+      longitude: geo.longitude,
+      city: displayCity,
       articles: [],
     };
     place.articles.push(article);
@@ -91,11 +116,12 @@ export function buildReviewMap(posts: MapPost[]) {
       chronoRank,
     }));
   }
+  const sortLocale = isEn ? 'en' : 'zh-CN';
   return {
     places: [...places.values()].sort(
       (a, b) =>
         b.articles.length - a.articles.length ||
-        a.city.localeCompare(b.city, 'zh-CN'),
+        a.city.localeCompare(b.city, sortLocale),
     ),
   };
 }

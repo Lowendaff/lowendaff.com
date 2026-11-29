@@ -24,6 +24,26 @@ export function postsLoader(): Loader {
             entry.id,
             entry.filePath,
           );
+          const enData = entry.data.en as
+            { buyMarkdown?: string; verdictMarkdown?: string } | undefined;
+          if (enData?.buyMarkdown || enData?.verdictMarkdown) {
+            const enParts: string[] = [];
+            if (enData.buyMarkdown)
+              enParts.push(`## 买\n\n${enData.buyMarkdown}`);
+            if (enData.verdictMarkdown)
+              enParts.push(`## 评\n\n${enData.verdictMarkdown}`);
+            parseReadableReview(
+              `---\n{}\n---\n\n${enParts.join('\n\n')}\n`,
+              {
+                format: 'review-markdown',
+                recordId: entry.data.recordId,
+                purchaseUrl: entry.data.purchaseUrl,
+                affiliate: entry.data.affiliate,
+              },
+              `${entry.id}-en`,
+              `${entry.filePath}#en`,
+            );
+          }
           return context.parseData({
             ...entry,
             data: { ...entry.data, review },

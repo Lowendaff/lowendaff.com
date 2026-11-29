@@ -24,6 +24,40 @@ purchaseUrl: 'https://my.kuroit.com/store/india-in-vps-servers'
 price: '£3 / 月'
 terms: '默认封禁 TCP 25 端口（正规发信须提交工单核验），严禁垃圾邮件、加密货币挖矿及发包扫描；违反服务条款或合理使用政策即刻清退且不予退款'
 verdict: '英国主机商 Kuroit 印度旁遮普邦贾朗达尔（KuroDC JAL1）双栈 KVM VPS（£3/月起），分配 APNIC 印度原生商业 IPv4/IPv6 并双栈原生解锁印区 Netflix、YouTube Premium、Apple TV+、Spotify 与 Max；实测宿主机 %st 均值仅 0.01%、4K 随机读写约 5.5 万 IOPS，沪粤电信 CN2 与联通 9929 经新加坡、香港回程延迟约 118–149 ms，支持银行卡、支付宝（AliPay）、iDEAL、先买后付、PayPal 与加密货币（Cryptomus）付款。'
+en:
+  permalink: /en/reviews/kuroit-jalandhar-india-vps-benchmark-review-20261127/
+  title: Kuroit Jalandhar, India VPS Benchmark Review
+  description: Hands-on benchmark of Kuroit's entry 1GB KVM VPS in Jalandhar, Punjab, India (1 vCPU Xeon E5-2682 v4, 1 GB DDR4 RAM, 15 GB NVMe, 1 Gbps Dual-Stack port). APNIC Indian commercial Dual-Stack Native IP unlocks Indian Netflix, YouTube Premium, Apple TV+, Spotify, and Max. Covers 7 CPU benchmarks, memory, fio, IP quality, bandwidth, TCP latency, and China 3-Carrier Return Routes.
+  location: Jalandhar, Punjab, India
+  city: Jalandhar
+  tags:
+    - India
+    - South Asia
+    - Native IP
+    - Dual-Stack
+    - NVMe
+  price: £3.00 / mo
+  terms: Outbound TCP port 25 blocked by default (ticket verification required for legitimate mail); spam, crypto mining, and packet scanning strictly prohibited; ToS/AUP violations result in immediate termination without refund
+  verdict: UK host Kuroit's Jalandhar, Punjab (KuroDC JAL1) Dual-Stack KVM VPS (from £3/mo) pairs an APNIC Indian commercial Native IP—unlocking Indian Netflix, YouTube Premium, Apple TV+, Spotify, and Max over IPv4/IPv6—with 0.01% mean CPU steal (%st), ~55,000 4K random IOPS, 118–149 ms Shanghai/Guangzhou Telecom CN2 and Unicom 9929 return latency via Singapore/Hong Kong, and card, Alipay, iDEAL, BNPL, PayPal, and Cryptomus crypto payments.
+  buyMarkdown: |-
+    | Plan    | CPU               | RAM      | Storage   | Bandwidth   | Price  | Order                                                         |
+    | ------- | ----------------- | -------- | --------- | ----------- | ------ | ------------------------------------------------------------- |
+    | 1GB RAM | 1x vCore Xeon E5  | 1GB DDR4 | 10GB NVMe | 1TB @ 1Gbps | £3/mo  | [Order Now](https://my.kuroit.com/store/india-in-vps-servers) |
+    | 2GB RAM | 1x vCore Xeon E5  | 2GB DDR4 | 25GB NVMe | 1TB @ 1Gbps | £5/mo  | [Order Now](https://my.kuroit.com/store/india-in-vps-servers) |
+    | 4GB RAM | 2x vCores Xeon E5 | 4GB DDR4 | 50GB NVMe | 2TB @ 1Gbps | £10/mo | [Order Now](https://my.kuroit.com/store/india-in-vps-servers) |
+    | 6GB RAM | 3x vCores Xeon E5 | 6GB DDR4 | 75GB NVMe | 2TB @ 1Gbps | £15/mo | [Order Now](https://my.kuroit.com/store/india-in-vps-servers) |
+
+    All plans are hosted at the Jalandhar, Punjab data center in India (KuroDC JAL1) using KVM virtualization and enterprise RAID 10 SSD/NVMe storage, complete with 1 dedicated IPv4, a /64 IPv6 subnet, a shared 1 Gbps port, and 160 Gbps+ always-on DDoS protection. The control panel supports custom ISOs, automated rDNS, and manual backup slots; this review tests the entry 1C1G plan (provisioned with a 15 GiB root disk on our test unit).
+
+    Merchant Policies: [Terms of Service (ToS)](https://www.kuroit.com/terms-and-conditions/) · [Acceptable Use Policy (AUP)](https://www.kuroit.com/acceptable-use-policy/)
+  verdictMarkdown: |-
+    UK-registered multi-location provider Kuroit operates its Indian node in Jalandhar, Punjab (KuroDC JAL1), with standard KVM plans starting at £3/mo. Both stacks are assigned APNIC Indian commercial Native IPs (originated by AS152586 Kuroit under RIR handle KUROIT, single-homed upstream to Indian backbone operator Bharti Airtel AS9498, scoring 0/100 risk on both Scamalytics and ProxyCheck). IPv4 and IPv6 natively unlock Indian Netflix, YouTube Premium, Apple TV+, Spotify, Crunchyroll, and Max, while IPv4 also natively unlocks Indian DAZN, Twitch, and MUBI.
+
+    On the tested 1C1G entry tier (1 vCPU Intel Xeon E5-2682 v4 @ 2.50 GHz / 1 GB DDR4 / 15 GiB virtio root disk running Debian 13 with bbr + fq), the host passes through AES-NI and Intel VT-x virtualization flags and maintained negligible contention over the 39-minute 35-second full-load benchmark (mean CPU steal (%st) of just 0.01%, P95 0%, peak 0.60%), while single-core SoftIRQ (%si) averaged 1.10% (peaking at 20.89% near gigabit Cloudflare saturation). Single-threaded CPU scores reached 1,730.2 in PassMark, 1,133.1 in UnixBench, and 4,129 MIPS in 7-Zip (Geekbench 6 did not finish due to ~929 MiB physical RAM with no default swap); disk fio 4K random read/write hit 54,947 / 55,092 IOPS (~215 MiB/s) and 512K/1M sequential speeds reached 1.87–2.00 GiB/s, matching enterprise NVMe RAID 10 performance.
+
+    For public throughput and China 3-Carrier Return Routes, the 1 Gbps port achieved 839 Mbps download / 903 Mbps upload over IPv4 and ~837 Mbps bidirectional over IPv6 to Cloudflare New Delhi (DEL, 32.5 ms), with international TCP latencies of 30.0 ms to Mumbai, 72–77 ms to Singapore, 106–109 ms to Hong Kong, and 147–161 ms to Frankfurt and London. Mainland China routes showed a sharp split: Shanghai/Guangzhou Telecom CN2, Unicom 9929, and Shanghai Telecom 163 routed via Airtel through Mumbai/Chennai directly to Singapore (Lumen / Singtel / Tata) and Hong Kong, posting 117.7 ms to Guangzhou CN2, 131.8 ms to Shanghai CN2, and 149.0 ms to Shanghai 9929 (Guangzhou Telecom speedtest hit 122.7 Mbps down / 212.3 Mbps up); meanwhile, Beijing standard 163/169 and China Mobile (CMNET / CMIN2) detoured west via Airtel through London and Europe (peering with Cogent or UK CMI) at ~235–380 ms, while IPv6 returned via Hurricane Electric (AS6939) in Mumbai (~245–278 ms to China Mobile IPv6).
+
+    Supported payment methods include Debit & Credit Cards, AliPay, iDEAL, Buy Now-Pay Later, PayPal, and Bitcoin plus major altcoins via Cryptomus. Under its compliance rules, Kuroit blocks outbound TCP port 25 by default (blocked across all eight mail providers tested; legitimate mail senders can request ticket verification to unblock), strictly forbids cryptocurrency mining, bulk spam, port scanning, and DDoS attacks on VPS instances, provides manual control-panel backup slots, and immediately terminates accounts without refund for ToS or AUP violations.
 ---
 
 ## 买

@@ -1,9 +1,11 @@
 import {
+  getReviewTypeLabel,
   isReviewType,
-  reviewTypeLabels,
   type ReviewType,
 } from '../lib/review-types';
 import { bindRovingTabs, shufflePinnedElements } from '../lib/ui-client';
+const isEn = Boolean(document.documentElement?.lang?.startsWith('en'));
+const locale = isEn ? 'en' : 'zh';
 const root = document.querySelector<HTMLElement>('[data-record-list]');
 if (root) {
   const PAGE_SIZE = 20;
@@ -128,7 +130,10 @@ if (root) {
         matches.push(row);
       }
     }
-    if (resultLink) resultLink.textContent = `查看 ${matches.length} 条记录`;
+    if (resultLink)
+      resultLink.textContent = isEn
+        ? `View ${matches.length} ${matches.length === 1 ? 'record' : 'records'}`
+        : `查看 ${matches.length} 条记录`;
     const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
     page = Math.min(page, pages);
     const visible = new Set(
@@ -205,7 +210,9 @@ if (root) {
     if (feedCarousel) feedCarousel.hidden = matches.length === 0;
     const count = root.querySelector('#result-count');
     if (count)
-      count.textContent = `${matches.length} 条记录${pages > 1 ? ` · 每页 ${PAGE_SIZE} 条` : ''}`;
+      count.textContent = isEn
+        ? `${matches.length} ${matches.length === 1 ? 'record' : 'records'}${pages > 1 ? ` · ${PAGE_SIZE} per page` : ''}`
+        : `${matches.length} 条记录${pages > 1 ? ` · 每页 ${PAGE_SIZE} 条` : ''}`;
     const empty = root.querySelector<HTMLElement>('#empty-results');
     if (empty) empty.hidden = matches.length > 0;
     const pagination = root.querySelector<HTMLElement>('.record-pagination');
@@ -226,12 +233,12 @@ if (root) {
       );
       selection.textContent =
         [
-          reviewType ? reviewTypeLabels[reviewType] : '',
+          reviewType ? getReviewTypeLabel(reviewType, locale) : '',
           merchant,
           country ? countryChip?.dataset.tagLabel : '',
         ]
           .filter(Boolean)
-          .join(' · ') || '全部记录';
+          .join(' · ') || (isEn ? 'All records' : '全部记录');
     }
     const url = new URL(location.href);
     // Retired search parameters must not leave invisible filters behind.

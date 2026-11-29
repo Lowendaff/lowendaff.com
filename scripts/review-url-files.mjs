@@ -35,3 +35,18 @@ export function insertPermalink(source, permalink) {
     `---${newline}permalink: '${permalink}'${newline}`,
   );
 }
+
+export function insertEnglishPermalink(source, enPermalink) {
+  const newline = source.startsWith('---\r\n') ? '\r\n' : '\n';
+  const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!match) throw new Error('missing YAML frontmatter');
+  const fm = match[1];
+  if (!/^en:\s*(?:#.*)?$/m.test(fm)) {
+    throw new Error('missing top-level en: block in frontmatter');
+  }
+  const updatedFm = fm.replace(
+    /^(en:\s*(?:#.*)?)$/m,
+    `$1${newline}  permalink: '${enPermalink}'`,
+  );
+  return `${source.slice(0, 3 + newline.length)}${updatedFm}${source.slice(3 + newline.length + fm.length)}`;
+}

@@ -26,6 +26,7 @@ export function validPage(url, site) {
   if (typeof url !== 'string') return false;
   try {
     const parsed = new URL(url);
+    const decodedPath = decodeURIComponent(parsed.pathname);
     return (
       parsed.origin === site &&
       !parsed.username &&
@@ -34,11 +35,14 @@ export function validPage(url, site) {
       !parsed.hash &&
       parsed.href === url &&
       // Keep former ASCII article URLs valid for deletion notifications after migration,
-      // alongside quality-gated static type, country and vendor topic hubs.
-      /^\/(?:ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/|reviews\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/)?$/u.test(
-        decodeURIComponent(parsed.pathname),
-      ) &&
-      encodeURI(decodeURIComponent(parsed.pathname)) === parsed.pathname
+      // alongside quality-gated static type, country, vendor and /en/ pure-ASCII routes.
+      (/^\/(?:ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/|reviews\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/)?$/u.test(
+        decodedPath,
+      ) ||
+        /^\/en\/(?:ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9]+(?:-[a-z0-9]+)*\/|reviews\/[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(
+          decodedPath,
+        )) &&
+      encodeURI(decodedPath) === parsed.pathname
     );
   } catch {
     return false;

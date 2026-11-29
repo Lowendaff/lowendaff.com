@@ -11,6 +11,8 @@ import type { createReviewGlobe } from './review-globe';
 export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
   const root = document.querySelector<HTMLElement>('[data-review-map]');
   if (!root) return;
+  const isEn = Boolean(document.documentElement?.lang?.startsWith('en'));
+  const locale = isEn ? 'en' : 'zh';
   root
     .querySelectorAll<HTMLElement>('.atlas-articles')
     .forEach((list) => shufflePinnedElements(list, '[data-map-article]'));
@@ -31,7 +33,7 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
   function restoreFromUrl() {
     const url = new URL(window.location.href);
     type = parseType(url.searchParams.get('type'));
-    filteredPlaces = filterReviewPlaces(places, type);
+    filteredPlaces = filterReviewPlaces(places, type, locale);
     const requestedPlace = url.searchParams.get('place') ?? '';
     selected = filteredPlaces.some((place) => place.id === requestedPlace)
       ? requestedPlace
@@ -150,7 +152,7 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
   }
 
   function render(updateUrl = true) {
-    filteredPlaces = filterReviewPlaces(places, type);
+    filteredPlaces = filterReviewPlaces(places, type, locale);
     const filteredById = new Map(
       filteredPlaces.map((place) => [place.id, place]),
     );
@@ -165,8 +167,12 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
     const activeButton = selected ? regionButtonById.get(selected) : undefined;
 
     title.textContent = activePlace
-      ? `${activePlace.city} 测评文章`
-      : '测评文章列表';
+      ? isEn
+        ? `${activePlace.city} Benchmarks`
+        : `${activePlace.city} 测评文章`
+      : isEn
+        ? 'Benchmark Articles'
+        : '测评文章列表';
     if (clearBtn) clearBtn.hidden = !activePlace;
 
     typeButtons.forEach((button) =>
@@ -192,7 +198,13 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
     if (regionsEmptyEl) {
       regionsEmptyEl.hidden = filteredPlaces.length > 0;
       regionsEmptyEl.textContent =
-        places.length > 0 ? '暂无此类型的已测评地区。' : '暂无已测评地区。';
+        places.length > 0
+          ? isEn
+            ? 'No tested locations for this server type yet.'
+            : '暂无此类型的已测评地区。'
+          : isEn
+            ? 'No tested locations yet.'
+            : '暂无已测评地区。';
     }
 
     let visibleCount = 0;
@@ -215,7 +227,8 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
           String(Boolean(activePlace && activePlace.id === id)),
         );
         const countEl = btn.querySelector('[data-place-count]');
-        if (countEl) countEl.textContent = `${totalForType} 篇`;
+        if (countEl)
+          countEl.textContent = isEn ? `${totalForType}` : `${totalForType} 篇`;
       }
 
       section.hidden =
@@ -229,20 +242,31 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
     emptyEl.hidden = visibleCount > 0;
     emptyEl.textContent =
       places.length === 0
-        ? '暂无测试记录。'
+        ? isEn
+          ? 'No benchmark records yet.'
+          : '暂无测试记录。'
         : activePlace
-          ? '该城市暂无此类型的测试记录。'
-          : '暂无此类型的测试记录。';
+          ? isEn
+            ? 'No benchmarks of this type in the selected city.'
+            : '该城市暂无此类型的测试记录。'
+          : isEn
+            ? 'No benchmarks of this type yet.'
+            : '暂无此类型的测试记录。';
 
-    const countryText = activeButton?.dataset.countryLabel ?? '全部地区';
-    resultStatus.textContent = `${activePlace ? `${countryText} · ${activePlace.city}` : '全部地区'} · ${visibleCount} 条测评`;
+    const defaultRegionLabel = isEn ? 'All Regions' : '全部地区';
+    const countryText =
+      activeButton?.dataset.countryLabel ?? defaultRegionLabel;
+    resultStatus.textContent = isEn
+      ? `${activePlace ? `${activePlace.city}, ${countryText}` : 'All Regions'} · ${visibleCount} ${visibleCount === 1 ? 'review' : 'reviews'}`
+      : `${activePlace ? `${countryText} · ${activePlace.city}` : '全部地区'} · ${visibleCount} 条测评`;
 
     if (tagsLinkEl) {
       const tagsParams = new URLSearchParams();
       if (type !== 'all') tagsParams.set('type', type);
       if (activePlace?.country) tagsParams.set('country', activePlace.country);
       const qs = tagsParams.toString();
-      tagsLinkEl.setAttribute('href', qs ? `/tags/?${qs}` : '/tags/');
+      const baseTags = isEn ? '/en/tags/' : '/tags/';
+      tagsLinkEl.setAttribute('href', qs ? `${baseTags}?${qs}` : baseTags);
     }
 
     globe?.setPlaces(filteredPlaces, hovered || selected);
@@ -333,7 +357,9 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
     globe = undefined;
     status.hidden = false;
     controls.hidden = true;
-    statusText.textContent = '暂时无法显示 3D 地球，仍可在右侧浏览各地区测评。';
+    statusText.textContent = isEn
+      ? '3D globe unavailable on this device — browse all tested locations on the right.'
+      : '暂时无法显示 3D 地球，仍可在右侧浏览各地区测评。';
     retry.hidden = false;
   }
 
@@ -342,7 +368,7 @@ export function initReviewMap(loadGlobe?: typeof createReviewGlobe) {
     loading = true;
     status.hidden = false;
     retry.hidden = true;
-    statusText.textContent = '正在加载地球…';
+    statusText.textContent = isEn ? 'Loading 3D globe…' : '正在加载地球…';
     try {
       const createGlobe =
         loadGlobe ?? (await import('./review-globe')).createReviewGlobe;

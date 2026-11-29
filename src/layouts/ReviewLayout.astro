@@ -3,8 +3,15 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import Flag from '../components/Flag.astro';
-import { reviewModel } from '../lib/review-model';
-import { reviewTypeLabels } from '../lib/review-types';
+import {
+  localeFromPathname,
+  localePath,
+  ui,
+  vendorDisplayName,
+  type Locale,
+} from '../lib/i18n';
+import { reviewModel, type Review } from '../lib/review-model';
+import { getReviewTypeLabel } from '../lib/review-types';
 import { postPath } from '../lib/posts';
 import { stripLeadingFlags } from '../lib/title-clean';
 import { buildRecommendations } from '../lib/related-posts';
@@ -17,33 +24,65 @@ import SocialShare from '../components/SocialShare.astro';
 import '../styles/editorial.css';
 import '../styles/compact.css';
 import '../styles/reading.css';
+
 interface Props {
   post: CollectionEntry<'posts'>;
   headings: { depth: number; slug: string; text: string }[];
+  locale?: Locale;
+  localizedReview?: Review;
 }
-const { post, headings } = Astro.props;
+
+const { post, headings, locale: localeProp, localizedReview } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const t = ui(locale);
 const p = post.data;
-const review = p.review;
+const review = localizedReview ?? p.review;
 const navigation = review
-  ? reviewModel(review).navigation
+  ? reviewModel(review, locale).navigation
   : headings
       .filter((h) => h.depth === 2)
       .map((h) => ({ id: h.slug, label: h.text }));
-const cleanTitle = stripLeadingFlags(p.title);
-const fullDisplayTitle = cleanTitle.endsWith('测试记录')
+
+const rawTitle = isEn ? (p.en?.title ?? p.title) : p.title;
+const cleanTitle = stripLeadingFlags(rawTitle);
+const typeLabel = getReviewTypeLabel(p.reviewType, locale);
+const fullDisplayTitle = isEn
   ? cleanTitle
-  : `${cleanTitle} ${reviewTypeLabels[p.reviewType]} 测试记录`;
-const currentPath = postPath(post);
+  : cleanTitle.endsWith('测试记录')
+    ? cleanTitle
+    : `${cleanTitle} ${typeLabel} 测试记录`;
+const displayDescription = isEn
+  ? (p.en?.description ?? p.description)
+  : p.description;
+const displayLocation = isEn ? (p.en?.location ?? p.location) : p.location;
+const displayPrice = isEn ? (p.en?.price ?? p.price) : p.price;
+const displayVerdict = isEn ? (p.en?.verdict ?? p.verdict) : p.verdict;
+const displayTags = isEn ? (p.en?.tags ?? p.tags) : p.tags;
+const displayVendor = vendorDisplayName(p.vendor, locale);
+
+const zhPath = postPath(post, 'zh');
+const enPath = postPath(post, 'en');
+const currentPath = isEn ? enPath : zhPath;
+const alternatePath = isEn ? zhPath : enPath;
 const canonicalHref = new URL(currentPath, Astro.site).href;
 
 const allCollectionPosts = await getCollection('posts');
-const hubs = buildTopicHubs(allCollectionPosts);
+const hubs = buildTopicHubs(allCollectionPosts, locale);
 const typeCategoryHref = hubs.typeHubHref(p.reviewType);
 const { articles: relatedRecords, inferredTopics } = buildRecommendations(
   post,
   allCollectionPosts,
   6,
+  locale,
 );
+
+const homeHref = localePath('/', locale);
+const tagsHref = localePath('/tags/', locale);
+const typeSectionLabel = isEn ? `${typeLabel} Benchmarks` : `${typeLabel} 测评`;
+const ccDeedUrl = isEn
+  ? 'https://creativecommons.org/licenses/by/4.0/'
+  : 'https://creativecommons.org/licenses/by/4.0/deed.zh-hans';
 
 const chapterIcon: Record<string, string> = {
   purchase: 'shopping-bag-2-line',
@@ -55,43 +94,54 @@ const chapterIcon: Record<string, string> = {
 ---
 
 <BaseLayout
-  title={p.title}
-  description={p.description}
+  title={rawTitle}
+  description={displayDescription}
   active="review"
-  coverImage={p.coverImage ?? `/og/reviews/${post.id}.png`}
-  coverAlt={p.coverAlt ?? `${fullDisplayTitle}（${p.location}）实测摘要卡`}
-  markdownAlternate={`/ai/reviews/${post.id}.md`}
+  locale={locale}
+  alternatePath={alternatePath}
+  coverImage={
+    p.coverImage ??
+    (isEn ? `/og/en/reviews/${post.id}.png` : `/og/reviews/${post.id}.png`)
+  }
+  coverAlt={
+    isEn
+      ? `${fullDisplayTitle} (${displayLocation}) benchmark card`
+      : (p.coverAlt ?? `${fullDisplayTitle}（${displayLocation}）实测摘要卡`)
+  }
+  markdownAlternate={
+    isEn ? `/en/ai/reviews/${post.id}.md` : `/ai/reviews/${post.id}.md`
+  }
   breadcrumbs={[
-    { name: '首页', path: '/' },
+    { name: t.navHome, path: homeHref },
     {
-      name: `${reviewTypeLabels[p.reviewType]} 测评`,
+      name: typeSectionLabel,
       path: typeCategoryHref,
     },
-    { name: p.vendor, path: currentPath },
+    { name: displayVendor, path: currentPath },
   ]}
   article={{
     publishedAt: p.publishedAt,
     updatedAt: p.updatedAt,
     author: p.author,
     authorUrl: p.authorUrl,
-    tags: p.tags,
-    section: `${reviewTypeLabels[p.reviewType]} 测评`,
+    tags: displayTags,
+    section: typeSectionLabel,
     license: 'https://creativecommons.org/licenses/by/4.0/',
-    location: p.location,
+    location: displayLocation,
     country: p.country || undefined,
   }}
 >
   <div class="shell review-shell review-revision">
-    <nav class="breadcrumb" aria-label="面包屑">
-      <a href="/">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
         <Icon name="book-2-line" size={14} />
-        <span>首页</span>
+        <span>{t.navHome}</span>
       </a>
       <Icon name="right-line" size={14} />
-      <a href={typeCategoryHref}>{reviewTypeLabels[p.reviewType]} 测评</a>
+      <a href={typeCategoryHref}>{typeSectionLabel}</a>
       <Icon name="right-line" size={14} />
       <span class="breadcrumb-current" translate="no">
-        {p.vendor}
+        {displayVendor}
       </span>
     </nav>
 
@@ -102,13 +152,18 @@ const chapterIcon: Record<string, string> = {
             <Flag code={p.country} size={22} class="notion-doc-flag" />
             <h1>{fullDisplayTitle}</h1>
           </div>
-          {p.description && <p class="notion-doc-lead">{p.description}</p>}
+          {displayDescription && (
+            <p class="notion-doc-lead">{displayDescription}</p>
+          )}
 
-          <dl class="notion-properties" aria-label="测评文档属性">
+          <dl
+            class="notion-properties"
+            aria-label={isEn ? 'Benchmark metadata' : '测评文档属性'}
+          >
             <div class="notion-prop-row">
               <dt>
                 <Icon name="server-line" size={15} />
-                <span>测评类型</span>
+                <span>{isEn ? 'Category' : '测评类型'}</span>
               </dt>
               <dd>
                 <span
@@ -116,26 +171,26 @@ const chapterIcon: Record<string, string> = {
                   data-review-kind={p.reviewType}
                   translate="no"
                 >
-                  {reviewTypeLabels[p.reviewType]}
+                  {typeLabel}
                 </span>
               </dd>
             </div>
             <div class="notion-prop-row">
               <dt>
                 <Icon name="location-line" size={15} />
-                <span>地区</span>
+                <span>{isEn ? 'Location' : '地区'}</span>
               </dt>
               <dd>
                 <span class="notion-prop-inline">
                   <Flag code={p.country} size={14} />
-                  <span>{p.location}</span>
+                  <span>{displayLocation}</span>
                 </span>
               </dd>
             </div>
             <div class="notion-prop-row">
               <dt>
                 <Icon name="user-3-line" size={15} />
-                <span>作者与发布</span>
+                <span>{isEn ? 'Author & Date' : '作者与发布'}</span>
               </dt>
               <dd>
                 <span class="notion-prop-inline">
@@ -149,13 +204,21 @@ const chapterIcon: Record<string, string> = {
                   <span class="prop-dot" aria-hidden="true">
                     ·
                   </span>
-                  <time datetime={p.publishedAt}>{p.publishedAt} 发布</time>
+                  <time datetime={p.publishedAt}>
+                    {isEn
+                      ? `Published ${p.publishedAt}`
+                      : `${p.publishedAt} 发布`}
+                  </time>
                   {p.updatedAt && p.updatedAt !== p.publishedAt && (
                     <>
                       <span class="prop-dot" aria-hidden="true">
                         ·
                       </span>
-                      <time datetime={p.updatedAt}>{p.updatedAt} 更新</time>
+                      <time datetime={p.updatedAt}>
+                        {isEn
+                          ? `Updated ${p.updatedAt}`
+                          : `${p.updatedAt} 更新`}
+                      </time>
                     </>
                   )}
                 </span>
@@ -165,53 +228,58 @@ const chapterIcon: Record<string, string> = {
               <div class="notion-prop-row">
                 <dt>
                   <Icon name="time-line" size={15} />
-                  <span>实测采样</span>
+                  <span>{isEn ? 'Sampled At' : '实测采样'}</span>
                 </dt>
                 <dd class="review-introduction">
-                  测试时间：<strong>{p.testedAt}</strong>
+                  {isEn ? 'Tested: ' : '测试时间：'}
+                  <strong>{p.testedAt}</strong>
                 </dd>
               </div>
             )}
-            {p.price && (
+            {displayPrice && (
               <div class="notion-prop-row">
                 <dt>
                   <Icon name="shopping-bag-2-line" size={15} />
-                  <span>参考起步价</span>
+                  <span>{isEn ? 'Starting Price' : '参考起步价'}</span>
                 </dt>
                 <dd>
-                  <span class="mono">{p.price}</span>
+                  <span class="mono">{displayPrice}</span>
                 </dd>
               </div>
             )}
-            {p.verdict && (
+            {displayVerdict && (
               <div class="notion-prop-row is-multiline">
                 <dt>
                   <Icon name="check-line" size={15} />
-                  <span>实测结论</span>
+                  <span>{isEn ? 'TL;DR Verdict' : '实测结论'}</span>
                 </dt>
-                <dd class="notion-prop-verdict">{p.verdict}</dd>
+                <dd class="notion-prop-verdict">{displayVerdict}</dd>
               </div>
             )}
             <div class="notion-prop-row notion-prop-share">
               <dt>
                 <Icon name="share-forward-line" size={15} />
-                <span>社媒分享</span>
+                <span>{isEn ? 'Share' : '社媒分享'}</span>
               </dt>
               <dd>
                 <SocialShare
                   title={fullDisplayTitle}
                   url={canonicalHref}
-                  verdict={p.verdict}
-                  description={p.description}
-                  price={p.price}
+                  verdict={displayVerdict}
+                  description={displayDescription}
+                  price={displayPrice}
                   variant="inline"
+                  locale={locale}
                 />
               </dd>
             </div>
           </dl>
         </header>
 
-        <nav class="article-toc notion-view-tabs" aria-label="文章目录">
+        <nav
+          class="article-toc notion-view-tabs"
+          aria-label={isEn ? 'Table of contents' : '文章目录'}
+        >
           {navigation.map((s, idx) => (
             <a
               href={`#${s.id}`}
@@ -228,11 +296,17 @@ const chapterIcon: Record<string, string> = {
           <summary>
             <span class="mobile-toc-title">
               <Icon name="menu-line" size={16} />
-              本文目录
+              {isEn ? 'Contents' : '本文目录'}
             </span>
-            <span class="mobile-toc-count">{navigation.length} 个章节</span>
+            <span class="mobile-toc-count">
+              {isEn
+                ? `${navigation.length} sections`
+                : `${navigation.length} 个章节`}
+            </span>
           </summary>
-          <nav aria-label="移动端文章目录">
+          <nav
+            aria-label={isEn ? 'Mobile table of contents' : '移动端文章目录'}
+          >
             {navigation.map((s, idx) => (
               <a
                 href={`#${s.id}`}
@@ -246,7 +320,7 @@ const chapterIcon: Record<string, string> = {
           </nav>
         </details>
 
-        <ArticleTopAds />
+        <ArticleTopAds locale={locale} />
 
         <slot />
 
@@ -258,29 +332,35 @@ const chapterIcon: Record<string, string> = {
           <div class="cc-license-head">
             <span class="cc-license-title" id="cc-license-heading">
               <Icon name="creative-commons-line" size={18} />
-              <span>知识共享许可协议 · CC BY 4.0</span>
+              <span>
+                {isEn
+                  ? 'Creative Commons License · CC BY 4.0'
+                  : '知识共享许可协议 · CC BY 4.0'}
+              </span>
             </span>
             <a
               class="cc-license-badge"
-              href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans"
+              href={ccDeedUrl}
               target="_blank"
               rel="license noopener noreferrer"
             >
-              <span>CC BY 4.0 协议全文</span>
+              <span>{isEn ? 'CC BY 4.0 Deed' : 'CC BY 4.0 协议全文'}</span>
               <Icon name="arrow-right-up-line" size={14} />
             </a>
           </div>
           <dl class="cc-license-meta">
             <div>
-              <dt>文档标题</dt>
+              <dt>{isEn ? 'Title' : '文档标题'}</dt>
               <dd>{fullDisplayTitle}</dd>
             </div>
             <div>
-              <dt>署名作者</dt>
-              <dd>{p.author}（LowEndAFF）</dd>
+              <dt>{isEn ? 'Author' : '署名作者'}</dt>
+              <dd>
+                {isEn ? `${p.author} (LowEndAFF)` : `${p.author}（LowEndAFF）`}
+              </dd>
             </div>
             <div class="cc-license-url-row">
-              <dt>本文链接</dt>
+              <dt>{isEn ? 'Canonical URL' : '本文链接'}</dt>
               <dd>
                 <span class="cc-url-text mono">{decodeURI(canonicalHref)}</span>
                 <span class="cc-copy-wrap">
@@ -290,7 +370,7 @@ const chapterIcon: Record<string, string> = {
                     data-copy={decodeURI(canonicalHref)}
                   >
                     <Icon name="copy-2-line" size={13} />
-                    <span>复制链接</span>
+                    <span>{isEn ? 'Copy URL' : '复制链接'}</span>
                   </button>
                   <small
                     class="subtle-label"
@@ -302,20 +382,39 @@ const chapterIcon: Record<string, string> = {
             </div>
           </dl>
           <p class="cc-license-note">
-            除服务商商标与基准脚本原始输出外，本文由 <strong>{p.author}</strong>{' '}
-            原创发布，采用{' '}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/deed.zh-hans"
-              target="_blank"
-              rel="license noopener noreferrer"
-            >
-              知识共享署名 4.0 国际许可协议（CC BY 4.0）
-            </a>{' '}
-            授权。转载、节选或二次整理请保留本文链接与实测采样日期并明确署名。
+            {isEn ? (
+              <>
+                Except for third-party trademarks and raw benchmark outputs,
+                this article is originally authored by{' '}
+                <strong>{p.author}</strong> and licensed under{' '}
+                <a
+                  href={ccDeedUrl}
+                  target="_blank"
+                  rel="license noopener noreferrer"
+                >
+                  Creative Commons Attribution 4.0 International (CC BY 4.0)
+                </a>
+                . Please retain the canonical URL, test date, and clear
+                attribution when quoting or republishing.
+              </>
+            ) : (
+              <>
+                除服务商商标与基准脚本原始输出外，本文由{' '}
+                <strong>{p.author}</strong> 原创发布，采用{' '}
+                <a
+                  href={ccDeedUrl}
+                  target="_blank"
+                  rel="license noopener noreferrer"
+                >
+                  知识共享署名 4.0 国际许可协议（CC BY 4.0）
+                </a>{' '}
+                授权。转载、节选或二次整理请保留本文链接与实测采样日期并明确署名。
+              </>
+            )}
           </p>
         </section>
 
-        <ArticleBottomAds />
+        <ArticleBottomAds locale={locale} />
 
         <section
           class="related-reviews"
@@ -325,29 +424,39 @@ const chapterIcon: Record<string, string> = {
           <div class="related-reviews-head">
             <h2 id="related-reviews-heading">
               <Icon name="book-2-line" size={18} />
-              <span>相关推荐与延伸线索</span>
+              <span>
+                {isEn
+                  ? 'Related Benchmarks & Topic Channels'
+                  : '相关推荐与延伸线索'}
+              </span>
             </h2>
-            <a class="partner-board-cta" href="/tags/">
-              星云筛选 <Icon name="right-line" size={14} />
+            <a class="partner-board-cta" href={tagsHref}>
+              {isEn ? 'Tag Cloud' : '星云筛选'}{' '}
+              <Icon name="right-line" size={14} />
             </a>
           </div>
 
-          {(p.vendor || p.location || p.tags.length > 0) && (
-            <div class="related-signal-pills" aria-label="本文关联特征">
-              <span class="subtle-label">匹配特征：</span>
+          {(p.vendor || displayLocation || displayTags.length > 0) && (
+            <div
+              class="related-signal-pills"
+              aria-label={isEn ? 'Article signals' : '本文关联特征'}
+            >
+              <span class="subtle-label">
+                {isEn ? 'Signals:' : '匹配特征：'}
+              </span>
               {p.vendor && (
                 <a class="tag" href={hubs.vendorHubHref(p.vendor)}>
                   <Icon name="building-2-line" size={12} />
-                  <span translate="no">{p.vendor}</span>
+                  <span translate="no">{displayVendor}</span>
                 </a>
               )}
-              {p.location && (
+              {displayLocation && (
                 <a class="tag" href={hubs.countryHubHref(p.country)}>
                   <Flag code={p.country} size={12} />
-                  <span>{p.location}</span>
+                  <span>{displayLocation}</span>
                 </a>
               )}
-              {p.tags.map((tag) => (
+              {displayTags.map((tag) => (
                 <span class="tag">
                   <Icon name="tag-line" size={12} />
                   <span>{tag}</span>
@@ -415,26 +524,27 @@ const chapterIcon: Record<string, string> = {
 
         <div class="review-doc-footer">
           <a
-            href={`/?type=${p.reviewType}#reviews`}
+            href={`${homeHref}?type=${p.reviewType}#reviews`}
             class="button secondary review-back"
           >
             <Icon name="arrow-left-line" size={16} />
-            返回测试记录
+            {isEn ? 'Back to Benchmarks' : '返回测试记录'}
           </a>
           <SocialShare
             title={fullDisplayTitle}
             url={canonicalHref}
-            verdict={p.verdict}
-            description={p.description}
-            price={p.price}
+            verdict={displayVerdict}
+            description={displayDescription}
+            price={displayPrice}
             variant="bar"
+            locale={locale}
           />
         </div>
       </article>
 
       <aside class="review-sidebar full-sidebar">
-        <Sponsors />
-        <ArticleSidebarAds />
+        <Sponsors locale={locale} />
+        <ArticleSidebarAds locale={locale} />
       </aside>
     </div>
   </div>

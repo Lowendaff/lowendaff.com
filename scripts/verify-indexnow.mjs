@@ -70,6 +70,12 @@ test('strict configuration and canonical URL boundaries', () => {
     `${home}dedicated/`,
     `${home}countries/hk/`,
     `${home}vendors/gomami/`,
+    `${home}en/`,
+    `${home}en/vps/`,
+    `${home}en/exotic/`,
+    `${home}en/countries/hk/`,
+    `${home}en/vendors/gomami/`,
+    `${home}en/reviews/snapstack-amsterdam-premium-vps-benchmark-review-20261129/`,
   ]) {
     validateIndex(
       {

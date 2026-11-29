@@ -25,6 +25,45 @@ price: '$20.00 / 年起（黑五限量款可能已售罄；常规款 $10 / 月�
 coupon: 'LEB2026BF'
 terms: '首单 VPS 享 3 天退款保障（流量耗尽、被攻击封禁或违反 AUP 除外）；被 DDoS 攻击将黑洞封堵 24 小时，严禁公开代理、BT/P2P、Tor 与长期跑满资源'
 verdict: '早在 2015–2016 年就用过的老牌商家 StarryDNS，但这台 $20/年黑五特惠日本大阪 VPS（BF2026-1，100Mbps 端口，目前黑五款很可能已售罄）实际表现并没有理想那么好：EPYC-Milan 单核、NVMe 读写与大阪原生商业 IP 流媒体解锁固然扎实，IPv4 也能跑满标称 100Mbps，但跨区 TCP 重传偏高、对华凌晨非高峰仍有丢包限速，且 IPv6 严重拥塞（吞吐仅 0.2–6.1 Mbps、连东京本地都丢包 50%），双栈网络体验打折。'
+en:
+  permalink: /en/reviews/starrydns-osaka-japan-vps-benchmark-review-20261128/
+  title: StarryDNS Osaka Japan VPS Benchmark Review
+  description: Benchmark review of veteran host StarryDNS 2026 Black Friday Osaka KVM VPS BF2026-1 (1 vCPU AMD EPYC-Milan, 1 GB RAM, 20 GB SSD, 1TB @ 100Mbps at $20/yr after promo code; Black Friday stock likely sold out). Clean Osaka Native IP unlocks Japanese streaming and IPv4 hits 100 Mbps, but heavy TCP retransmissions, unoptimized China paths, and severely congested IPv6 hold it back.
+  location: Osaka, Japan
+  city: Osaka
+  tags:
+    - Japan
+    - Native IP
+    - Dual-Stack
+    - EPYC
+    - Streaming Unlock
+    - Black Friday
+  price: From $20.00 / yr (Black Friday promo likely sold out; standard plans from $10 / mo)
+  terms: 3-day refund guarantee on first VPS order (void if bandwidth exhausted, DDoS null-routed, or AUP violated); DDoS targets null-routed for 24 hours; public proxies, BitTorrent/P2P, Tor, and sustained resource saturation prohibited
+  verdict: 'Although StarryDNS is a veteran APAC host we first used back in 2015–2016, this $20/yr Black Friday Osaka VPS (BF2026-1, 100 Mbps port; promo likely sold out) underwhelms overall: EPYC-Milan compute, NVMe I/O, Osaka Native IP streaming unlocks, and 100 Mbps IPv4 peak speeds are solid, yet heavy cross-region TCP retransmissions, off-peak China packet loss, and severely congested IPv6 (0.2–6.1 Mbps with 50% packet loss even to Tokyo) drag down the Dual-Stack experience.'
+  buyMarkdown: |-
+    | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
+    | --- | --- | --- | --- | --- | --- | --- |
+    | BF2026-1 BF Promo | 1 vCPU | 1GB | 20GB SSD | 1TB @ 100Mbps | $20/yr (code LEB2026BF, likely OOS) | [Order Now](https://my.starrydns.com/index.php?rp=%2Fstore%2Fpromotion%2Fbf2026-1&utm_source=lowendaff) |
+    | BF2026-2 BF Promo | 2 vCPU | 6GB | 60GB SSD | 3TB @ 200Mbps | $50/yr (limited, likely OOS) | [Order Now](https://my.starrydns.com/index.php?rp=%2Fstore%2Fpromotion%2Fbf2026-2&utm_source=lowendaff) |
+    | JP-KVM-1GB | 1 vCPU | 1GB | 20GB SSD | 1000GB @ 300Mbps | $10/mo · $100/yr | [Order Now](https://my.starrydns.com/index.php?rp=/store/japan-vps/jp-kvm-1gb) |
+    | JP-KVM-2GB | 2 vCPU | 2GB | 50GB SSD | 1500GB @ 300Mbps | $19/mo · $190/yr | [Order Now](https://my.starrydns.com/index.php?rp=/store/japan-vps/jp-kvm-2gb) |
+    | JP-KVM-3GB | 2 vCPU | 3GB | 100GB SSD | 2000GB @ 300Mbps | $28/mo · $280/yr | [Order Now](https://my.starrydns.com/index.php?rp=/store/japan-vps/jp-kvm-3gb) |
+    | JP-KVM-6GB | 4 vCPU | 6GB | 200GB SSD | 3000GB @ 300Mbps | $40/mo · $400/yr | [Order Now](https://my.starrydns.com/index.php?rp=/store/japan-vps/jp-kvm-6gb) |
+
+    The first two tiers—`BF2026-1` (1C1G / 100Mbps, $25/yr list price reduced to $20/yr with checkout promo code `LEB2026BF`) and `BF2026-2` (2C6G / 200Mbps, $50/yr no code needed)—are 2026 Black Friday limited specials (see the [LowEndTalk Offer Thread](https://lowendtalk.com/discussion/comment/4959414/#Comment_4959414); selectable across Osaka, Hong Kong, Singapore, or Amsterdam with KVM virtualization and 1 IPv4 + IPv6 Dual-Stack). **Note that Black Friday promo stock is very likely sold out**; our review unit is the `BF2026-1` Osaka node (provisioned inside the OS with a 20 GB system disk + 20 GB data disk). The `JP-KVM-*` rows below represent standard year-round Osaka plans on 300 Mbps ports.
+
+    Vendor Terms: [Terms of Service (ToS)](https://www.starrydns.com/en/tos) · [Acceptable Use Policy (AUP)](https://www.starrydns.com/en/aup) · [Privacy Policy](https://www.starrydns.com/en/privacy-policy)
+  verdictMarkdown: |-
+    StarryDNS (Starry Network Limited) is a long-running APAC provider we first used back in 2015–2016; for Black Friday 2026, it released limited annual specials selectable across Osaka, Hong Kong, Singapore, and Amsterdam (down to $20/yr after promo code for 1C1G / 100Mbps, though promo inventory is likely already sold out). Judging from our hands-on test of the Osaka `BF2026-1` unit, however, real-world results fall short of expectations—compute, NVMe disk speeds, and Native IP streaming unlocks are genuinely good, yet international and China routing are rough, and the IPv6 path is nearly unusable.
+
+    To its credit, IP reputation and streaming unlocks easily justify a $20/yr price tag: both IPv4 (`/24`, APNIC `Osaka1`) and IPv6 (`/32`, APNIC `Osaka`) are originated by Starry Network AS134835 (RPKI valid) and transit PacketFabric Japan (AS24295) into KDDI (AS2516), Lumen (AS3356), and NTT (AS2914). All four GeoIP providers identify Dual-Stack Osaka, Japan business Native IPs, with 0/100 fraud scores on both Scamalytics and ProxyCheck, zero proxy/VPN/Tor/abuse flags, and outbound IPv4 port 25 returning SMTP 220 across all 8 major mail providers including Gmail and Outlook (subject to strict AUP anti-spam rules). Dual-Stack natively unlocks Japan Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, and domestic services U-NEXT, Lemino, and NHK+, while IPv4 additionally unlocks TVer, Niconico, radiko, DAZN, Twitch, MUBI, and Viaplay.
+
+    Host hardware and underlying storage are equally solid: provisioned with 1 vCPU AMD EPYC-Milan (~3.0 GHz, 32 MiB L3 cache, AES-NI passthrough), 1 GB RAM (plus 1 GB preconfigured swap), and dual 20 GB + 20 GB virtio disks, single-core benchmarks posted Sysbench 3,734.05 events/s, 7-Zip 5,894 MIPS, UnixBench 1,209.1, PassMark single-thread 2,459.7, HPL 45.11 GFLOP/s, and y-cruncher 25M-digit pi in 4.91 s (Geekbench 6 skipped because available memory/disk space fell short of its 2 GiB threshold); across 50 minutes of testing, host CPU steal (%st) averaged 0.094% with a 0.87% peak. Disk fio delivered 31,261 / 31,343 IOPS (~122 MiB/s) in 4K random R/W and 4.10 / 4.37 GiB/s in 1M sequential R/W, confirming ample NVMe array headroom.
+
+    Where the instance disappoints is routing quality and IPv6 congestion: IPv4 peak throughput meets the advertised 100 Mbps port with slight headroom (Osaka Kansai Cloudflare KIX hit 115.3 Mbps down, Apple CDN posted 1.49 ms unloaded latency and 114.7–118.8 Mbps bidirectional, and CAICT 3-carrier uploads burst to 125.6–146.5 Mbps), yet IPv4 iperf3 from Osaka to nearby Tokyo Leaseweb detoured to 105.7 ms RTT, and runs to Tokyo, US West, US East, and Frankfurt all suffered 26,000 to 42,900 TCP retransmissions (dropping New York download to 66.2 Mbps). China 3-Carrier Return Routes over standard international BGP (PacketFabric, KDDI, NTT) struggled even at 04:19 CST off-peak: Guangzhou Telecom CAICT download managed just 26.2 Mbps, Shanghai Telecom CN2 and Guangzhou Unicom 9929 TCP probes saw 30% and 80% packet loss respectively, and Shanghai/Guangzhou Unicom 4837 median latency sat at 123.9–145.6 ms. Worse still, IPv6 is severely congested—iperf3 reached only 2.94 / 6.15 Mbps to Tokyo and 0.21–4.27 Mbps to Europe/US, Cloudflare IPv6 speedtests failed outright, intra-Japan Tokyo IPv6 TCP probes suffered 50% packet loss (85.2 ms median RTT), and mainland China IPv6 saw 10%–60% packet loss (even causing traceroute GeoIP API lookups over IPv6 to throw Network Errors).
+
+    Payment coverage is broad, supporting Credit/Debit Cards, PayPal, Alipay, Bank Transfer, Crypto (USDT), and South Korean Naver Pay. Under the official ToS, refund policy, and AUP, a new customer’s first VPS payment qualifies for a 3-day no-questions-asked refund (unless bandwidth is exhausted, the IP is DDoS-blocked, or AUP is violated; subsequent orders receive pro-rated 90% unused-day refunds minus gateway fees). Any DDoS-targeted IP is null-routed for 24 hours, and public proxies, BitTorrent/P2P, Tor nodes, mining, and sustained CPU/network saturation are strictly forbidden. Unless you specifically want a $20/yr clean Osaka Native IPv4 for light-traffic streaming unlocks, missing out on this sold-out Black Friday batch is no real loss.
 ---
 
 ## 买

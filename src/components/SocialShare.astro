@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import { localeFromPathname, type Locale } from '../lib/i18n';
 import { buildShareLinks } from '../lib/share';
 
 interface Props {
@@ -9,6 +10,7 @@ interface Props {
   description?: string;
   price?: string;
   variant?: 'inline' | 'bar';
+  locale?: Locale;
 }
 
 const {
@@ -18,34 +20,42 @@ const {
   description,
   price,
   variant = 'inline',
+  locale: localeProp,
 } = Astro.props;
 
-const links = buildShareLinks({ title, url, verdict, description, price });
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
+const links = buildShareLinks(
+  { title, url, verdict, description, price },
+  locale,
+);
 const iconSize = variant === 'bar' ? 16 : 14;
 ---
 
 <div
   class:list={['social-share', `social-share--${variant}`]}
   role="group"
-  aria-label="分享本文"
+  aria-label={isEn ? 'Share this benchmark' : '分享本文'}
 >
-  {variant === 'bar' && <span class="social-share-label">分享本文</span>}
+  {variant === 'bar' && (
+    <span class="social-share-label">{isEn ? 'Share' : '分享本文'}</span>
+  )}
   <a
     class="share-btn share-btn--twitter"
     href={links.twitterHref}
     target="_blank"
     rel="noopener noreferrer"
-    aria-label="分享本文至 Twitter（X）"
+    aria-label={isEn ? 'Share on Twitter (X)' : '分享本文至 Twitter（X）'}
   >
     <Icon name="social-x-line" size={iconSize} />
-    <span>分享至 Twitter</span>
+    <span>{isEn ? 'Post on X' : '分享至 Twitter'}</span>
   </a>
   <a
     class="share-btn"
     href={links.telegramHref}
     target="_blank"
     rel="noopener noreferrer"
-    aria-label="分享本文至 Telegram"
+    aria-label={isEn ? 'Share on Telegram' : '分享本文至 Telegram'}
   >
     <Icon name="telegram-line" size={iconSize} />
     <span translate="no">Telegram</span>
@@ -55,10 +65,10 @@ const iconSize = variant === 'bar' ? 16 : 14;
       type="button"
       class="share-btn"
       data-copy={links.readableUrl}
-      aria-label="复制本文链接"
+      aria-label={isEn ? 'Copy article URL' : '复制本文链接'}
     >
       <Icon name="link-line" size={iconSize} />
-      <span>复制链接</span>
+      <span>{isEn ? 'Copy Link' : '复制链接'}</span>
     </button>
     <small
       class="subtle-label share-copy-status"
@@ -76,6 +86,6 @@ const iconSize = variant === 'bar' ? 16 : 14;
     hidden
   >
     <Icon name="share-forward-line" size={iconSize} />
-    <span>更多</span>
+    <span>{isEn ? 'More' : '更多'}</span>
   </button>
 </div>

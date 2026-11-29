@@ -1,3 +1,6 @@
+import type { Locale } from './i18n.ts';
+import { EXOTIC_TERRITORIES_EN, EXOTIC_ZONES_EN } from './exotic-en.ts';
+
 let exoticTerritoryCodes: Set<string> | undefined;
 
 export function isExoticTerritoryCode(code?: string): boolean {
@@ -992,3 +995,34 @@ export const EXOTIC_TERRITORIES: ExoticTerritory[] = [
     ],
   },
 ];
+
+export function getExoticZones(
+  locale: Locale = 'zh',
+): Array<{ id: ExoticFilterId; label: string }> {
+  if (locale !== 'en') return EXOTIC_ZONES;
+  return EXOTIC_ZONES.map((zone) => ({
+    id: zone.id,
+    label: EXOTIC_ZONES_EN[zone.id] ?? zone.label,
+  }));
+}
+
+export function getExoticTerritories(locale: Locale = 'zh'): ExoticTerritory[] {
+  if (locale !== 'en') return EXOTIC_TERRITORIES;
+  return EXOTIC_TERRITORIES.map((territory) => {
+    const en = EXOTIC_TERRITORIES_EN[territory.code];
+    if (!en) return territory;
+    return {
+      ...territory,
+      name: en.name,
+      city: en.city,
+      tag: en.tag,
+      rarity: en.rarity,
+      cable: en.cable,
+      note: en.note,
+      episodes: territory.episodes.map((ep) => ({
+        ...ep,
+        title: en.episodes[ep.bvid] ?? ep.title,
+      })),
+    };
+  });
+}

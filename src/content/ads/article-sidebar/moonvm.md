@@ -12,4 +12,10 @@ theme: indigo
 enabled: true
 order: 7
 source: https://store.moonvm.com/cart.php
+en:
+  title: MoonVM Hong Kong & Taiwan VPS
+  description: 'MoonVM segments plans by local ISP carrier: Hong Kong HKT provides dynamic IPv4, HGC provides static IPv4, and Taiwan HiNet offers both options.'
+  tags:
+    - HK HKT / HGC
+    - Taiwan HiNet
 ---

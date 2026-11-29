@@ -1,0 +1,69 @@
+import type { APIRoute } from 'astro';
+import { vendorDisplayName } from '../../lib/i18n';
+import { getPublishedPosts, postPath } from '../../lib/posts';
+import { getReviewTypeLabel } from '../../lib/review-types';
+import { markdownText, siteIdentity } from '../../lib/seo';
+import { siteIndexable } from '../../lib/site';
+import { buildTopicHubs } from '../../lib/topic-hubs';
+
+/** Optional English discovery aid; canonical HTML pages remain the source of truth. */
+export const GET: APIRoute = async ({ site }) => {
+  const posts = siteIndexable ? await getPublishedPosts() : [];
+  const { allHubs } = buildTopicHubs(posts, 'en');
+  const url = (path: string) => new URL(path, site).href;
+  const lines = [
+    `# ${siteIdentity.name} (English)`,
+    '',
+    `> ${siteIdentity.descriptionEn}`,
+    '',
+    ...(siteIndexable
+      ? [
+          '## Entry Points',
+          '',
+          `- [Home](${url('/en/')}): Global VPS & dedicated server benchmark archive.`,
+          `- [Exotic Atlas](${url('/en/exotic/')}): Offbeat countries, submarine cables, and rare ASN benchmarks.`,
+          `- [Globe Map](${url('/en/map/')}): Interactive 3D city-level benchmark locator.`,
+          `- [Tag Cloud](${url('/en/tags/')}): Cross-filter benchmarks by provider, country, and server category.`,
+          ...allHubs.map(
+            (hub) =>
+              `- [${markdownText(hub.title)}](${url(hub.path)}): ${markdownText(hub.lead)}`,
+          ),
+          `- [Full Corpus (LLM Edition)](${url('/en/llms-full.txt')}): Complete English benchmark tables and ASN return-route summaries across all published reviews.`,
+          `- [RSS Feed](${url('/en/rss.xml')}): English benchmark syndication feed.`,
+          `- [Simplified Chinese AI Index](${url('/llms.txt')}): 中文版索引（zh-CN）。`,
+          '',
+          '## Citation & Licensing',
+          '',
+          'Every review publishes a canonical HTML page (with full per-hop masked traceroutes) alongside a concise Markdown mirror (`/en/ai/reviews/{id}.md`). Please cite the canonical URL and test date, distinguish advertised plan specs from measured results, and retain tool versions, units, protocols, and test vantage caveats.',
+          'Original prose and structured tables are licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Sponsored placements and Infrastructure Sponsors are commercial displays, never editorial endorsements.',
+          '',
+          '## Published Benchmarks',
+          '',
+          ...(posts.length
+            ? posts.map((post) => {
+                const { data } = post;
+                const title = data.en?.title ?? data.title;
+                const location = data.en?.location ?? data.location;
+                const vendor = vendorDisplayName(data.vendor, 'en');
+                const price = data.en?.price ?? data.price;
+                const desc = data.en?.description ?? data.description;
+                const verdict = data.en?.verdict ?? data.verdict;
+                const metaParts = [
+                  getReviewTypeLabel(data.reviewType, 'en'),
+                  `${markdownText(location)} (${markdownText(vendor)})`,
+                  ...(price ? [`From ${markdownText(price)}`] : []),
+                ];
+                const verdictPart = verdict
+                  ? ` Key Verdict: ${markdownText(verdict)}`
+                  : '';
+                return `- [${markdownText(title)}](${url(postPath(post, 'en'))}): ${metaParts.join(' · ')}; ${markdownText(desc)}${verdictPart} Published ${data.publishedAt}${data.updatedAt ? `, updated ${data.updatedAt}` : ''} ([Raw Markdown](${url(`/en/ai/reviews/${post.id}.md`)})).`;
+              })
+            : ['No published benchmark records yet.']),
+        ]
+      : ['Indexing is disabled for this build.']),
+    '',
+  ];
+  return new Response(lines.join('\n'), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+};

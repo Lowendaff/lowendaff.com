@@ -12,4 +12,11 @@ theme: teal
 enabled: true
 order: 6
 source: https://www.hosuyun.cn/client/products?fid=16&gid=408
+en:
+  name: Hosuyun
+  title: Hosuyun Los Angeles Cloud Servers
+  description: 'Hosuyun organizes its LA lineup by mainland China return route: choose the CN2 GIA series for China Telecom users, or the AS9929 series for China Unicom.'
+  tags:
+    - Telecom CN2 GIA
+    - Unicom 9929
 ---

@@ -12,4 +12,10 @@ theme: orange
 enabled: true
 order: 1
 source: https://gomami.io/store/hkg-forge
+en:
+  title: GoMami Hong Kong Forge Dedicated Servers
+  description: Forge provides bare-metal server rentals in Hong Kong backed by mainland China-optimized routing for workloads that demand dedicated hardware.
+  tags:
+    - HK Bare Metal
+    - China Optimized
 ---

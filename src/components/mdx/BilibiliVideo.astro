@@ -1,17 +1,23 @@
 ---
-import Icon from '../Icon.astro';
 import { bilibiliUrls } from '../../lib/bilibili';
+import { localeFromPathname, type Locale } from '../../lib/i18n';
+import Icon from '../Icon.astro';
+
 interface Props {
   src: string;
   title?: string;
+  locale?: Locale;
 }
-const { src, title } = Astro.props;
+
+const { src, title, locale: localeProp } = Astro.props;
+const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const isEn = locale === 'en';
 const video = bilibiliUrls(src);
 if (!video)
   throw new Error(
     'BilibiliVideo: use a BV ID or a full HTTPS Bilibili video URL',
   );
-const label = title?.trim() || '哔哩哔哩视频';
+const label = title?.trim() || (isEn ? 'Bilibili Video' : '哔哩哔哩视频');
 ---
 
 <figure class="bili-video" data-bili-video>
@@ -20,11 +26,14 @@ const label = title?.trim() || '哔哩哔哩视频';
       <Icon name="bilibili-line" size={23} />
       <span>
         {label}
-        {video.part > 1 && <small> · 第 {video.part} P</small>}
+        {video.part > 1 && (
+          <small> · {isEn ? `Part ${video.part}` : `第 ${video.part} P`}</small>
+        )}
       </span>
     </span>
     <a href={video.page} target="_blank" rel="noopener noreferrer">
-      去 B 站看 <Icon name="external-link-line" size={14} />
+      {isEn ? 'Watch on Bilibili' : '去 B 站看'}{' '}
+      <Icon name="external-link-line" size={14} />
     </a>
   </figcaption>
   <iframe

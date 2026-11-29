@@ -838,3 +838,69 @@ test('CLI review:import writes Prettier-clean MDX + BGP SVG and guards against a
     await rm(tempDir, { recursive: true, force: true });
   }
 });
+
+test('renderBenchReport generates bilingual en frontmatter and buyMarkdown/verdictMarkdown when editorial.en is provided', async () => {
+  const report = await readJson('tests/fixtures/bench/vps-v0.1.2.json');
+  const rendered = renderBenchReport(
+    report,
+    {
+      vendor: 'FixtureCloud',
+      country: 'NL',
+      location: '荷兰 · 阿姆斯特丹',
+      geo: { city: '阿姆斯特丹', latitude: 52.3676, longitude: 4.9041 },
+      publishedAt: '2026-11-29',
+      testedAt: '2026-11-25 18:06 CST',
+      affiliate: true,
+      purchaseUrl: 'https://example.com/order',
+      plans: [
+        {
+          name: 'ams.mini',
+          cpu: '1x vCPU',
+          memory: '1 GB',
+          disk: '10 GB SSD',
+          traffic: '1000GB@2.5Gbps',
+          price: '$6.50 / 月',
+          url: 'https://example.com/order',
+        },
+      ],
+      verdictParagraphs: ['荷兰 CN2 GIA 三网回程稳定。'],
+      en: {
+        title: 'FixtureCloud Amsterdam VPS Benchmark Review',
+        location: 'Amsterdam, Netherlands',
+        city: 'Amsterdam',
+        tags: ['KVM', 'CN2 GIA'],
+        price: '$6.50/mo',
+        plans: [
+          {
+            name: 'ams.mini',
+            cpu: '1x vCPU',
+            memory: '1 GB',
+            disk: '10 GB SSD',
+            traffic: '1000GB@2.5Gbps',
+            price: '$6.50/mo',
+            url: 'https://example.com/order',
+          },
+        ],
+        verdict: 'Clean CN2 GIA return paths from Amsterdam.',
+        verdictParagraphs: [
+          'Stable CN2 GIA / 9929 / CMIN2 return paths across Mainland China.',
+        ],
+      },
+    },
+    { assetSlug: 'fixture-nl' },
+  );
+
+  assert.equal(
+    rendered.frontmatter.en.permalink,
+    '/en/reviews/fixturecloud-amsterdam-vps-benchmark-review-20261125/',
+  );
+  assert.match(rendered.frontmatter.en.buyMarkdown, /1000GB @ 2\.5Gbps/);
+  assert.match(rendered.frontmatter.en.buyMarkdown, /\[Order Now\]/);
+  assert.match(rendered.frontmatter.en.buyMarkdown, /Affiliate disclosure:/);
+  const { parsePost } = await import('./review-url-files.mjs');
+  const parsedPost = parsePost(rendered.mdx, 'fixture-nl.mdx');
+  assert.equal(
+    parsedPost.data.en.permalink,
+    '/en/reviews/fixturecloud-amsterdam-vps-benchmark-review-20261125/',
+  );
+});
