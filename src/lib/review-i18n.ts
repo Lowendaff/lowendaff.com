@@ -467,6 +467,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   'NTT/骨干网': 'NTT Backbone',
   'GTT/骨干网': 'GTT Backbone',
   电讯盈科: 'PCCW Global',
+  电讯盈科环球业务有限公司: 'PCCW Global',
   塔塔通信: 'Tata Communications',
   亚马逊公司: 'Amazon',
   亚马逊: 'Amazon',
