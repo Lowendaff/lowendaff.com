@@ -286,3 +286,31 @@ test('isExoticPost strictly matches the 44 canonical exotic territories unless e
   assert.equal(isExoticPost({ data: { country: 'AR', exotic: false } }), false);
   assert.equal(isExoticPost({ data: { country: 'IQ', exotic: true } }), true);
 });
+
+test('bare @-bandwidth specs never become mailto autolinks while explicit mailto links remain valid', () => {
+  const review = convert(
+    '## 买\n\n' +
+      '| 套餐 | 流量 | 购买 |\n' +
+      '| --- | --- | --- |\n' +
+      '| ams.p1.micro | 2000GB@2.5Gbps | [立即购买](https://example.com/buy) |\n' +
+      '| 2C-8GiB | 8TiB@2.5Gbps | [联系商务](mailto:ads@example.com) |\n\n' +
+      '实测规格为 1000GB@2.5Gbps 与 CPU@3.50GHz；商务联系：[ads@example.com](mailto:ads@example.com) 或 <ops@example.com>。',
+  );
+  const tableBlock = review.sections[0].blocks[0];
+  assert.equal(tableBlock.type, 'table');
+  assert.deepEqual(tableBlock.rows, [
+    ['ams.p1.micro', '2000GB@2.5Gbps', '立即购买'],
+    ['2C-8GiB', '8TiB@2.5Gbps', '联系商务'],
+  ]);
+  assert.deepEqual(tableBlock.links, {
+    '0:2': { href: 'https://example.com/buy' },
+    '1:2': { href: 'mailto:ads@example.com' },
+  });
+
+  const paraBlock = review.sections[0].blocks[1];
+  assert.equal(paraBlock.type, 'paragraph');
+  assert.doesNotMatch(paraBlock.html, /mailto:1000GB@2\.5Gbps/);
+  assert.doesNotMatch(paraBlock.html, /mailto:CPU@3\.50GHz/);
+  assert.match(paraBlock.html, /href="mailto:ads@example\.com"/);
+  assert.match(paraBlock.html, /href="mailto:ops@example\.com"/);
+});

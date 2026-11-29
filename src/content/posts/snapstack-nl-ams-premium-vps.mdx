@@ -4,6 +4,7 @@ format: 'review-markdown'
 benchVersion: '0.1.5'
 reviewType: 'vps'
 draft: false
+pinned: true
 permalink: '/reviews/snapstack-荷兰阿姆斯特丹-amsterdam-premium-vps-测试记录-20261129/'
 title: 'SnapStack 荷兰阿姆斯特丹 Amsterdam Premium VPS 测试记录'
 description: '实测 SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 Amsterdam Premium 系列 ams.p1.mini KVM VPS（$6.50/月）：搭载 AMD EPYC-Genoa 处理器，AS41378 上游直连 CTGNet（CN2 GIA）与 CUG（AS9929/10099），重点核验三网 CN2 GIA / 9929 / 移动陆缆回程路由与全国 31 省零丢包表现。'
@@ -28,19 +29,19 @@ verdict: 'SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 ams.p1 �
 
 ## 买
 
-| 套餐          | CPU       | 内存 | 硬盘     | 流量           | 价格      | 购买                                                                  |
-| ------------- | --------- | ---- | -------- | -------------- | --------- | --------------------------------------------------------------------- |
-| ams.p1.mini   | 1x vCore  | 1GB  | 10GB SSD | 1000GB@2.5Gbps | $6.50/月  | [立即购买](https://portal.saltyfish.io/store/ams-premium/p1-mini)     |
-| ams.p1.micro  | 1x vCore  | 2GB  | 15GB SSD | 2000GB@2.5Gbps | $13.00/月 | [立即购买](https://portal.saltyfish.io/store/ams-premium/p1-micro)    |
-| ams.p1.medium | 2x vCores | 4GB  | 30GB SSD | 4000GB@2.5Gbps | $26.00/月 | [立即购买](https://portal.saltyfish.io/store/ams-premium/amsp1medium) |
+| 套餐          | CPU       | 内存 | 硬盘     | 流量             | 价格      | 购买                                                                  |
+| ------------- | --------- | ---- | -------- | ---------------- | --------- | --------------------------------------------------------------------- |
+| ams.p1.mini   | 1x vCore  | 1GB  | 10GB SSD | 1000GB @ 2.5Gbps | $6.50/月  | [立即购买](https://portal.saltyfish.io/store/ams-premium/p1-mini)     |
+| ams.p1.micro  | 1x vCore  | 2GB  | 15GB SSD | 2000GB @ 2.5Gbps | $13.00/月 | [立即购买](https://portal.saltyfish.io/store/ams-premium/p1-micro)    |
+| ams.p1.medium | 2x vCores | 4GB  | 30GB SSD | 4000GB @ 2.5Gbps | $26.00/月 | [立即购买](https://portal.saltyfish.io/store/ams-premium/amsp1medium) |
 
-上表为商城 `ams-premium`（Premium Network · China Mainland Optimized）全系月付档位，首次开通另收 $1.00 一次性设定费（初装费），支持支付宝付款。本次实测对应入门档 `ams.p1.mini`（1x vCore / 1GB / 10GB SSD / 1000GB@2.5Gbps）；发稿时三档均显示 `0 可用`（暂时缺货），可留意 [商城页面](https://portal.saltyfish.io/store/ams-premium) 补货。自助网络测试入口见 [官方 Looking Glass](https://lg.saltyfish.io/)。
+上表为商城 `ams-premium`（Premium Network · China Mainland Optimized）全系月付档位，首次开通另收 $1.00 一次性设定费（初装费），支持支付宝付款。本次实测对应入门档 `ams.p1.mini`（1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps）；发稿时三档均显示 `0 可用`（暂时缺货），可留意 [商城页面](https://portal.saltyfish.io/store/ams-premium) 补货。自助网络测试入口见 [官方 Looking Glass](https://lg.saltyfish.io/)。
 
 ## 评
 
 SnapStack（原 SaltyFish / 咸鱼云，官网 portal.saltyfish.io，提供公开 Looking Glass）荷兰阿姆斯特丹 Amsterdam Premium（ams.p1）系列的核心卖点在于欧洲直达中国大陆的精品优化回程。从 BGP 路径观测与回程路由对照明晰可见其分流架构：本机归属 AS41378（Kirino LLC），上游除承接欧美及国际流量的 AS25369（Hydra Communications）外，直接对接 AS23764（CTGNet 中国电信全球公司 CN2 GIA）与 AS10099（中国联通国际 CUG）。探测欧美与新加坡国际节点时第 2 跳即进入 AS25369 -> AS1299（Arelion）；而面向中国大陆三网（ICMP 与 1024 字节 TCP 大包回程一致）在第 1 跳离开 AS41378 后即切入回国优化隧道，第 2–9 跳隐藏了 MPLS 中间骨干节点（\*），第 10–12 跳直接在国内省级骨干露头——电信方向，北京电信（AS4847，含 163 与 CN2 目标）回程仅 162.3–167.4 ms、上海电信（AS4812）仅 161.0–169.4 ms、广州电信 163（AS4134）仅 173.7–178.9 ms，显著优于普通欧洲 163 常见的 240–290 ms（唯一例外是广州电信 CN2 单点探针在第 10 跳露头伦敦 AS1299 22.4 ms 后转入 AS4134 -> AS4809，延迟约 190.5–195.1 ms）；联通方向，9929 目标直落 AS9929 精品网（上海 151.8–155.4 ms、广州节点 163.6 ms），普通 4837 同样走低延迟隧道回国（北京廊坊 145.6–147.0 ms、江苏/上海 162.5–168.7 ms）；移动方向走欧亚陆缆短路径直入 AS9808，北京移动低至 123.2–134.5 ms、上海移动 147.2–154.8 ms、广州移动 155.4–171.7 ms。全国 31 省共 100 组大陆常规与优化线路 TCP 握手探测全部实现 0.0% 零丢包。
 
-硬件与宿主机负载方面，本次实测入门款 ams.p1.mini（1x vCore / 1GB / 10GB SSD / 1000GB@2.5Gbps，$6.50/月，另收 $1.00 一次性设定费）搭载第四代 AMD EPYC-Genoa 处理器（主频 3693.0 MHz，32 MiB L3 缓存，支持 AVX-512 与 AES-NI）。单核性能表现强劲：Sysbench 单线程 5,644.41 events/s，7-Zip 单核总评达 10,199 MIPS，PassMark 单线程 3,728.02，UnixBench 单核 1,760.56，y-cruncher 2500 万位圆周率仅需 2.654 秒，Prime95 AVX-512 短时压测零报错通过（仅 Geekbench 6 因总内存 1 GB 且默认未配 Swap 触发 OutOfMemory 跳过，日常使用建议自行添加 1–2 GB Swap）。测试全程 23 分钟共 278 个采样点中，宿主机 CPU 抢占（%st）均值仅 0.03%、P95 0.20%、峰值仅 0.25%，邻居争抢几乎为零；高带宽测速时软中断（%si）均值 0.65%、峰值 18.85%。10 GB SCSI 虚拟固态盘 4K 随机读写为 10,168 / 10,190 IOPS（约 39.7 / 39.8 MiB/s），64K–1M 顺序吞吐平直限制在约 100 MiB/s，属于规整的单实例存储限速策略。
+硬件与宿主机负载方面，本次实测入门款 ams.p1.mini（1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps，$6.50/月，另收 $1.00 一次性设定费）搭载第四代 AMD EPYC-Genoa 处理器（主频 3693.0 MHz，32 MiB L3 缓存，支持 AVX-512 与 AES-NI）。单核性能表现强劲：Sysbench 单线程 5,644.41 events/s，7-Zip 单核总评达 10,199 MIPS，PassMark 单线程 3,728.02，UnixBench 单核 1,760.56，y-cruncher 2500 万位圆周率仅需 2.654 秒，Prime95 AVX-512 短时压测零报错通过（仅 Geekbench 6 因总内存 1 GB 且默认未配 Swap 触发 OutOfMemory 跳过，日常使用建议自行添加 1–2 GB Swap）。测试全程 23 分钟共 278 个采样点中，宿主机 CPU 抢占（%st）均值仅 0.03%、P95 0.20%、峰值仅 0.25%，邻居争抢几乎为零；高带宽测速时软中断（%si）均值 0.65%、峰值 18.85%。10 GB SCSI 虚拟固态盘 4K 随机读写为 10,168 / 10,190 IOPS（约 39.7 / 39.8 MiB/s），64K–1M 顺序吞吐平直限制在约 100 MiB/s，属于规整的单实例存储限速策略。
 
 端口吞吐与 IP 解锁方面，本地网络充分跑满标称 2.5Gbps 端口：阿姆斯特丹 Cloudflare 实测下行 2,682.65 Mbps / 上行 2,084.63 Mbps（缓冲膨胀评级 A+，UDP STUN 0% 丢包），Apple CDN 四线程下行 2,843.40 Mbps、单线程上行突发达 3,699.95 Mbps，跨洲 iperf3 至纽约、洛杉矶与东京均达 1.9–3.2 Gbps；泰尔国内三网实测下行稳定在 141.16–203.80 Mbps、上行普遍 223.35–269.42 Mbps（仅北京联通单点上行 37.15 Mbps）。本机为纯 IPv4 单栈（无 IPv6），185.212._._ 为美国注册广播至荷兰阿姆斯特丹的 AS41378 地址（4/4 GeoIP 库一致定位 NL），Scamalytics 0/100 低风险、GreyNoise 无扫描噪声、八大邮局 25 端口全部 SMTP 220 可达（ProxyCheck 标记 66/100 VPN，19 家 DNSBL 仅命中 SPFBL 1 家），原生解锁荷兰区 YouTube Premium、Prime Video、Apple TV+、Spotify、Max、Crunchyroll、Twitch、NLZIET、Viaplay 及美区 MUBI / Starz / Sling TV（Netflix 仅自制剧，Disney+ 与 Bilibili 港澳台不支持）。商城支持支付宝付款，适合追求欧洲高质量 CN2 GIA / 9929 / 移动陆缆回国的建站反代与低延迟连接需求；发稿时三档套餐均处于缺货状态（0 可用），建议按需留意商城补货，跑较大内存服务可优先考虑 2GB 起的 micro / medium 档位。
 

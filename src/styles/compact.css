@@ -16,8 +16,19 @@
 }
 .chapter-heading p {
   font-size: 13.5px;
+  line-height: 1.65;
   margin-top: 6px;
   color: var(--muted);
+}
+.route-attribution a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: var(--transition-ui);
+}
+.route-attribution a:hover,
+.route-attribution a:focus-visible {
+  color: var(--accent-active);
 }
 
 /* Notion Database View Tabs for Review Chapters */

@@ -234,8 +234,15 @@ for (const file of reviewPages) {
     indexable,
     `${file}: AI directory policy`,
   );
+  const html = await read(file);
+  if (html.includes('id="routing"')) {
+    assert(
+      html.includes('https://www.nxtrace.org/') &&
+        html.includes('https://github.com/nxtrace/NTrace-core'),
+      `${file}: routing section must include NextTrace attribution`,
+    );
+  }
   if (indexable) {
-    const html = await read(file);
     const schema = JSON.parse(
       html.match(
         /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,

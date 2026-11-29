@@ -97,7 +97,16 @@ function summarizeRouteSection(
     summaryRows.push([target, String(hopCount), asnPath, finalRtt]);
   }
 
+  const attribution =
+    section.title === '路由追踪'
+      ? [
+          '路由测试与节点归属解析基于开源项目 [NextTrace](https://www.nxtrace.org/)（[nxtrace/NTrace-core](https://github.com/nxtrace/NTrace-core)），特此致谢。',
+          '',
+        ]
+      : [];
+
   return [
+    ...attribution,
     `共 ${tables.length} 条实测路由（以下为各目标自治域路径与末跳延迟速览，逐跳脱敏路由表见 [规范 HTML 页面](${canonicalUrl}#routing)）：`,
     '',
     renderMarkdownTable(

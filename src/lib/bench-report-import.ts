@@ -1100,7 +1100,12 @@ export function renderBenchReport(
         : `${traceV4.length} 个 IPv4 目标回程。`;
     return `${cpuLead}${gbLead}下文记录 CPU 基准、内存、磁盘、三网测速及 ${routeTail}`;
   })();
-  const description = editorial.description ?? defaultDesc;
+  const formatBandwidthSpec = (text: string) =>
+    text.replace(
+      /([^\s`("@[\]<]+)@(\d+(?:\.\d+)?\s*[KMGTkmgt]?(?:bps|B\/s|M\b|G\b))/g,
+      '$1 @ $2',
+    );
+  const description = formatBandwidthSpec(editorial.description ?? defaultDesc);
 
   const price =
     editorial.price ??
@@ -1160,14 +1165,14 @@ export function renderBenchReport(
         p.cpu,
         p.memory,
         p.disk,
-        p.traffic,
+        formatBandwidthSpec(p.traffic),
         ...(hasPort ? [p.port ?? null] : []),
         ...(hasFeatures ? [p.features ?? null] : []),
         ...(hasPrice ? [p.price ?? null] : []),
         ...(hasUrl ? [p.url ? linkCell('立即购买', p.url) : null] : []),
       ]),
     );
-    if (editorial.planNotes) para(editorial.planNotes);
+    if (editorial.planNotes) para(formatBandwidthSpec(editorial.planNotes));
     if (policyLine) para(policyLine);
     if (editorial.affiliate) {
       para('这是推广链接，通过该链接购买，本站可能获得佣金。');
@@ -1185,7 +1190,7 @@ export function renderBenchReport(
     if (offer.raid) offerRows.push(['阵列 / RAID', offer.raid]);
     offerRows.push(
       ['公网端口', offer.port],
-      ['流量', offer.traffic],
+      ['流量', formatBandwidthSpec(offer.traffic)],
       ['IP 地址', offer.ip],
     );
     if (offer.ipmi) offerRows.push(['带外管理（IPMI / KVM）', offer.ipmi]);
@@ -1194,7 +1199,7 @@ export function renderBenchReport(
     if (offer.setup) offerRows.push(['一次性初装费', offer.setup]);
     table(['套餐项目', '商家标称配置与费用'], offerRows);
     para(`[前往 ${editorial.vendor} 购买此套餐](${editorial.purchaseUrl})`);
-    if (offer.notes) para(offer.notes);
+    if (offer.notes) para(formatBandwidthSpec(offer.notes));
     if (policyLine) para(policyLine);
     if (editorial.affiliate) {
       para('这是推广链接，通过该链接购买，本站可能获得佣金。');
@@ -1204,7 +1209,7 @@ export function renderBenchReport(
   // Optional ## 评
   if (editorial.verdictParagraphs && editorial.verdictParagraphs.length > 0) {
     heading(2, '评');
-    for (const p of editorial.verdictParagraphs) para(p);
+    for (const p of editorial.verdictParagraphs) para(formatBandwidthSpec(p));
   }
 
   // ## 系统信息
@@ -2876,7 +2881,9 @@ export function renderBenchReport(
     ...(price ? { price } : {}),
     ...(editorial.coupon ? { coupon: editorial.coupon } : {}),
     ...(editorial.terms ? { terms: editorial.terms } : {}),
-    ...(editorial.verdict ? { verdict: editorial.verdict } : {}),
+    ...(editorial.verdict
+      ? { verdict: formatBandwidthSpec(editorial.verdict) }
+      : {}),
   };
 
   const mdx = `${serializeFrontmatter(frontmatter)}\n\n${blocks.join('\n\n')}\n`;

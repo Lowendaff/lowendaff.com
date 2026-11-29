@@ -85,6 +85,27 @@ const hasLegacyAnchors = Object.keys(review.legacyAnchors).length > 0;
                 <h2>{reviewNavigation[i + 1].label}</h2>
               )}
             </div>
+            {reviewNavigation[i + 1].id === 'routing' && (
+              <p class="route-attribution">
+                路由测试与节点归属解析基于开源项目{' '}
+                <a
+                  href="https://www.nxtrace.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  NextTrace
+                </a>
+                （
+                <a
+                  href="https://github.com/nxtrace/NTrace-core"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  nxtrace/NTrace-core
+                </a>
+                ），特此致谢。
+              </p>
+            )}
           </header>
           {reviewNavigation[i + 1].id === 'unlock' && (
             <div id={model.section('服务解锁测试').id}>

@@ -143,6 +143,60 @@ type Section = {
 const parser = unified().use(remarkParse).use(remarkGfm);
 const htmlProcessor = unified().use(remarkRehype).use(rehypeStringify);
 
+/**
+ * Unwrap bare GFM email autolink literals (e.g. `2000GB@2.5Gbps`, `8TiB@2.5Gbps`, `CPU@3.5GHz`)
+ * while preserving explicit `[label](mailto:...)` links and `<user@domain>` CommonMark autolinks.
+ */
+export function unwrapImplicitMailtoAutolinks(
+  parent: { children?: Array<any> },
+  source: string,
+) {
+  if (!Array.isArray(parent.children)) return;
+  const nextChildren: Array<any> = [];
+  for (const child of parent.children) {
+    const startOffset = child?.position?.start?.offset;
+    const endOffset = child?.position?.end?.offset;
+    const rawSlice =
+      typeof startOffset === 'number' && typeof endOffset === 'number'
+        ? source.slice(startOffset, endOffset)
+        : '';
+    if (
+      child?.type === 'link' &&
+      typeof child.url === 'string' &&
+      child.url.startsWith('mailto:') &&
+      rawSlice &&
+      !rawSlice.startsWith('[') &&
+      !rawSlice.startsWith('<')
+    ) {
+      const prev = nextChildren.at(-1);
+      if (prev?.type === 'text') {
+        prev.value += rawSlice;
+        if (prev.position && child.position?.end) {
+          prev.position.end = child.position.end;
+        }
+      } else {
+        nextChildren.push({
+          type: 'text',
+          value: rawSlice,
+          position: child.position,
+        });
+      }
+      continue;
+    }
+    unwrapImplicitMailtoAutolinks(child, source);
+    const prev = nextChildren.at(-1);
+    if (child?.type === 'text' && prev?.type === 'text') {
+      prev.value += child.value;
+      if (prev.position && child.position?.end) {
+        prev.position.end = child.position.end;
+      }
+    } else {
+      nextChildren.push(child);
+    }
+  }
+  parent.children = nextChildren;
+}
+
 /** Pure conversion: authored Markdown becomes the existing, validated review model. */
 export function parseReadableReview(
   source: string,
@@ -158,6 +212,7 @@ export function parseReadableReview(
   const offset = frontmatter[0].split('\n').length - 1;
   const body = source.slice(frontmatter[0].length);
   const tree = parser.parse(body);
+  unwrapImplicitMailtoAutolinks(tree, body);
   const key = options.recordId ?? id;
   const sections: Section[] = [];
   let current: Section | undefined;

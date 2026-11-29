@@ -43,7 +43,7 @@ tags:
    - `exotic`（可选布尔）：默认无需手工填写，`src/lib/exotic.ts` 严格按《奇葩小国》正篇覆盖的 44 个国家/地区代码自动归入 `/exotic/`；仅在跨区机房或特殊专题需强制纳入/排除时显式声明。
 4. **VPS 多档位购买表格（`## 买`）**：
    - **紧凑 6 列横向表（`plans`，VPS 首选）**：
-     - 将流量配额与端口速率合并写入 `traffic`（如 `'1000GB@2Gbps'`、`'5000GB@5Gbps'`），省略 `port`，保持清爽的 6 列表头：`套餐 | CPU | 内存 | 硬盘 | 流量 | 购买`，确保 `1440px` 桌面端单行不换行、零横向溢出。
+     - 将流量配额与端口速率合并写入 `traffic`（如 `'1000GB @ 2Gbps'`、`'2000GB @ 2.5Gbps'`，**`@` 两侧保留空格**，避免外部 GFM/系统将 `@2.5Gbps` 等带小数点速率误识别为邮箱），省略 `port`，保持清爽的 6 列表头：`套餐 | CPU | 内存 | 硬盘 | 流量 | 购买`，确保 `1440px` 桌面端单行不换行、零横向溢出。
      - 若全系共享同一线路特性（如全系 `China Mainland Optimized Pro`），省略 `features` 列，改在 `## 评` 中集中强调，避免表格过宽；高档位专属特性（如 `Pro / Ultra 支持 Windows-ready ⊞`）同样写入 `## 评`。
      - 未提供价格或用户要求不透露价格时，在 Frontmatter、`plans`、`description` 与 `## 评` 中全部省略价格字样；每行 `url` 自动渲染为带 `rel="noopener noreferrer sponsored"`（当 `affiliate: true` 或匹配 `purchaseUrl` 时）的 `[立即购买](url)` 链接，顶层 `purchaseUrl` 指向实测档位或入门档位链接。
      - 仅在单 SKU 特价机无阶梯档位时才使用双列纵向 `offer`。
@@ -88,7 +88,7 @@ tags:
       "cpu": "2x vCPUs",
       "memory": "4GB",
       "disk": "100GB NVME SSD",
-      "traffic": "1000GB@2Gbps",
+      "traffic": "1000GB @ 2Gbps",
       "url": "https://example.com/aff.php?aff=1&pid=14"
     },
     {
@@ -96,7 +96,7 @@ tags:
       "cpu": "4x vCPUs",
       "memory": "8GB",
       "disk": "140GB NVME SSD",
-      "traffic": "2000GB@2Gbps",
+      "traffic": "2000GB @ 2Gbps",
       "url": "https://example.com/aff.php?aff=1&pid=15"
     },
     {
@@ -104,7 +104,7 @@ tags:
       "cpu": "6x vCPUs",
       "memory": "16GB",
       "disk": "180GB NVME SSD",
-      "traffic": "5000GB@5Gbps",
+      "traffic": "5000GB @ 5Gbps",
       "url": "https://example.com/aff.php?aff=1&pid=16"
     }
   ],
