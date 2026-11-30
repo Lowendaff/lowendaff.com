@@ -10,6 +10,7 @@ import Icon from '../components/Icon.astro';
 import TelegramLogo from '../components/TelegramLogo.astro';
 import LanguageSwitcher from '../components/LanguageSwitcher.astro';
 import ThemeSwitcher from '../components/ThemeSwitcher.astro';
+import SearchModal from '../components/SearchModal.astro';
 import Analytics from '../components/Analytics.astro';
 import {
   defaultAlternatePath,
@@ -360,6 +361,21 @@ const navItems = [
         </div>
 
         <div class="nav-actions">
+          <button
+            type="button"
+            class="nav-search-trigger"
+            data-search-open
+            aria-label={t.searchButtonAria}
+            aria-haspopup="dialog"
+            aria-controls="site-search-dialog"
+            title={t.searchButtonAria}
+          >
+            <Icon name="search" size={17} />
+            <span class="nav-search-label">{t.searchButtonLabel}</span>
+            <kbd class="nav-search-kbd" data-search-kbd translate="no">
+              ⌘K
+            </kbd>
+          </button>
           <a
             class="icon-button nav-rss"
             href={rssPath}
@@ -523,8 +539,10 @@ const navItems = [
         </div>
       </div>
     </footer>
+    <SearchModal locale={locale} />
     <script>
       import '../scripts/site-ui';
+      import '../scripts/search';
     </script>
   </body>
 </html>

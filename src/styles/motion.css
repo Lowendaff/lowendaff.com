@@ -7,7 +7,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .theme-picker[open] .theme-options,
-  .mobile-nav[open] nav {
+  .lang-picker[open] .lang-options,
+  .mobile-nav[open] nav,
+  .search-dialog[open] .search-panel {
     animation: menu-fade var(--motion-panel) var(--motion-arrive);
   }
 }

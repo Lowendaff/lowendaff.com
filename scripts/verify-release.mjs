@@ -136,6 +136,16 @@ for (const file of pages) {
     isEnPage ? /href="\/en\/rss\.xml"/ : /href="\/rss\.xml"/,
     file,
   );
+  assert(
+    html.includes('data-search-open') &&
+      html.includes('id="site-search-dialog"') &&
+      html.includes(
+        isEnPage
+          ? 'data-search-endpoint="/api/search-en.json"'
+          : 'data-search-endpoint="/api/search-zh.json"',
+      ),
+    `${file}: title search modal wiring`,
+  );
   const policy =
     indexable &&
     !(
@@ -241,6 +251,17 @@ const llms = await read('llms.txt');
 const llmsFull = await read('llms-full.txt');
 const enLlms = await read('en/llms.txt');
 const enLlmsFull = await read('en/llms-full.txt');
+const zhTitleSearch = JSON.parse(await read('api/search-zh.json'));
+const enTitleSearch = JSON.parse(await read('api/search-en.json'));
+assert(
+  Array.isArray(zhTitleSearch) && Array.isArray(enTitleSearch),
+  'Title search endpoints must emit JSON arrays',
+);
+assert.equal(
+  enTitleSearch.length,
+  zhTitleSearch.length,
+  'Bilingual title search endpoints must have matching item counts',
+);
 for (const [label, ogPath] of [
   ['Default OG card', 'og/default.png'],
   ['English Default OG card', 'og/en/default.png'],
@@ -313,6 +334,41 @@ assert.equal(
   enReviewPages.length,
   'English RSS must match English articles',
 );
+assert.equal(
+  zhTitleSearch.filter((item) => !item.external).length,
+  reviewPages.length,
+  'Chinese title search index must match published review pages',
+);
+assert.equal(
+  enTitleSearch.filter((item) => !item.external).length,
+  enReviewPages.length,
+  'English title search index must match published English review pages',
+);
+for (const [localeKey, list] of [
+  ['zh', zhTitleSearch],
+  ['en', enTitleSearch],
+]) {
+  for (const item of list) {
+    assert(
+      typeof item.title === 'string' && item.title.length > 0,
+      `api/search-${localeKey}.json: non-empty title required`,
+    );
+    assert(
+      typeof item.country === 'string' && /^([A-Z]{2})?$/.test(item.country),
+      `api/search-${localeKey}.json: normalized ISO country required`,
+    );
+    if (!item.external) {
+      const targetFile = `${decodeURIComponent(new URL(item.href, 'https://lowendaff.com').pathname.slice(1))}index.html`;
+      assert(
+        pageSet.has(targetFile),
+        `api/search-${localeKey}.json: missing target page ${targetFile}`,
+      );
+    }
+    if (item.flag !== null) {
+      await readFile(new URL(item.flag.slice(1), root));
+    }
+  }
+}
 for (const file of [...reviewPages, ...enReviewPages]) {
   const isEnReview = file.startsWith('en/reviews/');
   const path = `/${file.replace(/index\.html$/, '')}`;

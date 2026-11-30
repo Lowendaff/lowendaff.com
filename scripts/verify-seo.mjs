@@ -21,6 +21,14 @@ import {
   resolveRandomPinnedOrder,
   shufflePinnedItems,
 } from '../src/lib/post-sort.ts';
+import {
+  cleanSearchTitle,
+  decodeFlagEmoji,
+  parseSearchQuery,
+  searchTitleItems,
+  segmentTitleHighlights,
+  tokenizeQuery,
+} from '../src/lib/title-search.ts';
 
 test('Article graph links real authorship, dates, publisher, canonical page and breadcrumbs', () => {
   const canonical = new URL('https://lowendaff.com/reviews/example/');
@@ -527,4 +535,117 @@ test('Bilingual English structured data, topic hubs, share intents and path help
       'SnapStack Amsterdam VPS Benchmark Review ($6.50 / mo) — ',
     ),
   );
+});
+
+test('Title search cleans flags, ranks multi-token title matches deterministically and highlights safely', () => {
+  assert.equal(
+    cleanSearchTitle('🇭🇰 GoMami 香港（CN2）VPS 测试记录'),
+    'GoMami 香港CN2VPS 测试记录',
+  );
+  assert.deepEqual(tokenizeQuery('  GoMami   香港  gomami '), [
+    'GoMami',
+    '香港',
+  ]);
+
+  const items = [
+    {
+      title: 'StarryDNS 日本大阪 VPS 测试记录',
+      href: '/reviews/starrydns-20261128/',
+      external: false,
+      country: 'JP',
+      flag: '/flags/jp.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-28',
+    },
+    {
+      title: 'NNC 日本东京 TYO.Std VPS 测试记录',
+      href: '/reviews/nnc-tyo-20261127/',
+      external: false,
+      country: 'JP',
+      flag: '/flags/jp.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-27',
+    },
+    {
+      title: '日本东京 GoMami JPN.Pulse VPS 测试记录',
+      href: '/reviews/gomami-jpn-20261126/',
+      external: false,
+      country: 'JP',
+      flag: '/flags/jp.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-26',
+    },
+    {
+      title: 'MAXKO Hosting 波斯尼亚和黑塞哥维那萨拉热窝 VPS 测试记录',
+      href: '/reviews/maxko-ba-20261130/',
+      external: false,
+      country: 'BA',
+      flag: '/flags/ba.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-30',
+    },
+    {
+      title: 'Kuroit London UK VPS Benchmark Review',
+      href: '/en/reviews/kuroit-uk-20261125/',
+      external: false,
+      country: 'UK',
+      flag: '/flags/gb-ukm.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-25',
+    },
+  ];
+
+  // Empty query returns recent items capped by emptyLimit.
+  assert.deepEqual(
+    searchTitleItems(items, '   ', { emptyLimit: 2 }).map((i) => i.href),
+    ['/reviews/starrydns-20261128/', '/reviews/nnc-tyo-20261127/'],
+  );
+
+  // Prefix phrase match ranks ahead of mid-title phrase match; non-matching items excluded.
+  assert.deepEqual(
+    searchTitleItems(items, '日本东京').map((i) => i.href),
+    ['/reviews/gomami-jpn-20261126/', '/reviews/nnc-tyo-20261127/'],
+  );
+
+  // Multi-token out-of-order title matching works case-insensitively.
+  assert.deepEqual(
+    searchTitleItems(items, 'vps starrydns 大阪').map((i) => i.href),
+    ['/reviews/starrydns-20261128/'],
+  );
+
+  // Flag emoji search decodes Regional Indicator pairs (standalone, glued to title text, UK/GB alias, and unmatched).
+  assert.equal(decodeFlagEmoji('🇧🇦'), 'BA');
+  assert.deepEqual(parseSearchQuery('🇯🇵GoMami'), {
+    tokens: ['GoMami'],
+    countries: ['JP'],
+    active: true,
+  });
+  assert.deepEqual(
+    searchTitleItems(items, '🇧🇦').map((i) => i.href),
+    ['/reviews/maxko-ba-20261130/'],
+  );
+  assert.deepEqual(
+    searchTitleItems(items, '🇯🇵GoMami').map((i) => i.href),
+    ['/reviews/gomami-jpn-20261126/'],
+  );
+  assert.deepEqual(
+    searchTitleItems(items, '🇬🇧').map((i) => i.href),
+    ['/en/reviews/kuroit-uk-20261125/'],
+  );
+  assert.deepEqual(searchTitleItems(items, '🇫🇷'), []);
+
+  // Highlighting merges adjacent/overlapping hits and safely escapes regex metacharacters.
+  assert.deepEqual(
+    segmentTitleHighlights('GoMami [HKG.Turin] (VPS)', 'go mami [hkg]'),
+    [
+      { text: 'GoMami', match: true },
+      { text: ' [HKG.Turin] (VPS)', match: false },
+    ],
+  );
+  assert.deepEqual(segmentTitleHighlights('C++ (10Gbps) VPS', 'c++ (10gbps)'), [
+    { text: 'C++', match: true },
+    { text: ' ', match: false },
+    { text: '(10Gbps)', match: true },
+    { text: ' VPS', match: false },
+  ]);
 });

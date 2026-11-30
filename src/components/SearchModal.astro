@@ -1,0 +1,134 @@
+---
+import Icon from './Icon.astro';
+import { ui, type Locale } from '../lib/i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = ui(locale);
+---
+
+<dialog
+  id="site-search-dialog"
+  class="search-dialog"
+  aria-label={t.searchDialogAria}
+  data-search-dialog
+  data-search-endpoint={`/api/search-${locale}.json`}
+  data-label-recent={t.searchRecentHeading}
+  data-label-matches={t.searchMatchesHeading}
+  data-label-empty={t.searchEmpty}
+  data-label-no-records={t.searchNoRecords}
+  data-label-error={t.searchLoadError}
+>
+  <div class="search-panel" data-search-panel>
+    <div class="search-bar">
+      <span class="search-bar-icon" aria-hidden="true">
+        <Icon name="search" size={18} />
+      </span>
+      <input
+        type="search"
+        class="search-input"
+        placeholder={t.searchPlaceholder}
+        aria-label={t.searchDialogAria}
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        data-search-input
+      />
+      <button
+        type="button"
+        class="search-clear-btn"
+        aria-label={t.searchClearAria}
+        title={t.searchClearAria}
+        data-search-clear
+        hidden
+      >
+        <Icon name="close" size={15} />
+      </button>
+      <button
+        type="button"
+        class="search-esc-btn"
+        aria-label={t.searchCloseAria}
+        title={t.searchCloseAria}
+        data-search-close
+      >
+        <kbd translate="no">ESC</kbd>
+      </button>
+    </div>
+
+    <div class="search-body" data-search-body>
+      <p
+        class="search-section-label eyebrow"
+        id="search-section-heading"
+        aria-live="polite"
+        data-search-heading
+      >
+        {t.searchRecentHeading}
+      </p>
+      <div
+        class="search-results"
+        role="region"
+        aria-labelledby="search-section-heading"
+        data-search-results
+      ></div>
+      <div class="search-empty" data-search-empty hidden>
+        <p data-search-empty-text>{t.searchEmpty}</p>
+        <button
+          type="button"
+          class="button secondary search-retry-btn"
+          data-search-retry
+          hidden
+        >
+          <Icon name="refresh" size={15} />
+          <span>{t.searchRetry}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-footer" aria-hidden="true">
+      <span class="search-hint">
+        <kbd translate="no">↑</kbd>
+        <kbd translate="no">↓</kbd>
+        <span>{t.searchHintNavigate}</span>
+      </span>
+      <span class="search-hint">
+        <kbd translate="no">↵</kbd>
+        <span>{t.searchHintOpen}</span>
+      </span>
+      <span class="search-hint">
+        <kbd translate="no">ESC</kbd>
+        <span>{t.searchHintClose}</span>
+      </span>
+    </div>
+  </div>
+
+  <template data-search-item-template>
+    <a class="search-item" data-search-item>
+      <span class="search-item-flag" data-item-flag aria-hidden="true">
+        <span class="flag-fallback" data-item-flag-fallback>
+          <Icon name="globe" size={15} />
+        </span>
+      </span>
+      <span class="search-item-title" data-item-title></span>
+      <span class="search-item-meta">
+        <span class="review-type-label" data-item-type translate="no"></span>
+        <time class="search-item-date mono" data-item-date></time>
+        <span class="search-item-arrow" data-item-arrow aria-hidden="true">
+          <Icon name="arrow" size={15} />
+        </span>
+        <span
+          class="search-item-arrow"
+          data-item-external
+          aria-hidden="true"
+          hidden
+        >
+          <Icon name="external" size={15} />
+        </span>
+      </span>
+    </a>
+  </template>
+</dialog>

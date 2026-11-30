@@ -68,11 +68,13 @@ try {
     'rss.xml',
     'sitemap.xml',
     'llms.txt',
+    'api/search-zh.json',
     'en/index.html',
     'en/tags/index.html',
     'en/map/index.html',
     'en/rss.xml',
     'en/llms.txt',
+    'api/search-en.json',
   ]) {
     const html = await readFile(join(workDir, `dist/${file}`), 'utf8');
     assert(
