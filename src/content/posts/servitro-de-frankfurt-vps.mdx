@@ -6,9 +6,10 @@ reviewType: 'vps'
 draft: false
 permalink: '/reviews/servitro-德国法兰克福-vps-测试记录-20261129/'
 title: 'Servitro 德国法兰克福 VPS 测试记录'
-description: '实测 Servitro 德国法兰克福 $1 Server 年付入门款 KVM VPS（$12/年，折合月均 $1 USD）：实测宿主机搭载 AMD Ryzen 9 9950X（1 vCPU / 1 GB / 10 GB SSD），双栈突发吞吐超 4.8–5.6 Gbps，德国原生 IPv4 与原生 IPv6 解锁 Netflix / YouTube / Disney+ / Max，极具性价比。'
+description: '实测 Servitro 德国法兰克福 $1 Server 年付入门款 KVM VPS（$12/年，折合月均 $1 USD）：实测宿主机搭载 AMD Ryzen 9 9950X（1 vCPU / 1 GB / 10 GB SSD），双栈突发吞吐超 4.8–5.6 Gbps，德国原生 IPv4 + 英国注册广播 IPv6 分别解锁德区与英区 Netflix / YouTube / Disney+ / Max，极具性价比。'
 author: 'jam'
 publishedAt: '2026-11-29'
+updatedAt: '2026-12-01'
 testedAt: '2026-11-29 17:41 CST'
 vendor: 'Servitro'
 country: 'DE'
@@ -23,11 +24,11 @@ affiliate: false
 purchaseUrl: 'https://my.servitro.com/store/virtual-servers'
 price: '$12.00 / 年'
 terms: '月流量配额耗尽后限速至 625 Kbps 直至下月重置（不停机无超额费）；默认可能封禁 25/465/587 发信端口（可工单申请解封）'
-verdict: '年付 $12（月均 $1 USD）即可获得德国法兰克福双栈原生 IP KVM 实例，本台实测更开在 AMD Ryzen 9 9950X 高频宿主机上，单核性能强悍、突发带宽充沛且解锁德/英区主流流媒体，支持 Stripe 与加密货币付款，极具性价比。'
+verdict: '年付 $12（月均 $1 USD）即可获得德国法兰克福原生 IPv4 + 英国注册广播 IPv6 双栈 KVM 实例，本台实测更开在 AMD Ryzen 9 9950X 高频宿主机上，单核性能强悍、突发带宽充沛且兼顾德/英双区主流流媒体解锁，支持 Stripe 与加密货币付款，极具性价比。'
 en:
   permalink: /en/reviews/servitro-frankfurt-germany-vps-benchmark-review-20261129/
   title: Servitro Frankfurt Germany VPS Benchmark Review
-  description: 'Benchmark review of Servitro Frankfurt $1 Server annual KVM VPS ($12/yr, $1/mo effective): provisioned on an AMD Ryzen 9 9950X host (1 vCPU, 1 GB RAM, 10 GB SSD) with 4.8–5.6+ Gbps Dual-Stack bursts and Native IPv4/IPv6 unlocking Netflix, YouTube, Disney+, and Max.'
+  description: 'Benchmark review of Servitro Frankfurt $1 Server annual KVM VPS ($12/yr, $1/mo effective): provisioned on an AMD Ryzen 9 9950X host (1 vCPU, 1 GB RAM, 10 GB SSD) with 4.8–5.6+ Gbps Dual-Stack bursts and German Native IPv4 + UK-registered Broadcast IPv6 unlocking German/UK Netflix, YouTube, Disney+, and Max.'
   location: Frankfurt, Germany
   city: Frankfurt
   tags:
@@ -37,7 +38,7 @@ en:
     - Native IP
   price: $12.00 / yr
   terms: Port throttled to 625 Kbps until next monthly reset once bandwidth quota is exhausted (no suspension or overage fees); outbound mail ports 25/465/587 may be blocked by default (unblockable via ticket)
-  verdict: At just $12/yr ($1/mo effective), Servitro delivers a Frankfurt Dual-Stack Native IP KVM VPS that landed on a high-frequency AMD Ryzen 9 9950X host in our test, pairing fierce single-core speed and multi-gigabit burst throughput with German/UK streaming unlocks and Stripe plus crypto billing.
+  verdict: At just $12/yr ($1/mo effective), Servitro delivers a Frankfurt KVM VPS with a German Native IPv4 and UK-registered Broadcast IPv6 that landed on a high-frequency AMD Ryzen 9 9950X host in our test, pairing fierce single-core speed and multi-gigabit burst throughput with German/UK streaming unlocks and Stripe plus crypto billing.
   buyMarkdown: |-
     | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
     | --- | --- | --- | --- | --- | --- | --- |
@@ -53,7 +54,7 @@ en:
   verdictMarkdown: |-
     Servitro (operated by Wyoming-registered Cyvra LLC) focuses on budget-friendly KVM virtual servers and bare metal in Frankfurt, Germany. Tested here is its entry `$1 Server` annual special at $12.00/yr ($1 USD/mo effective for 1 vCPU / 1 GB RAM / 10 GB SSD / 1 TB monthly bandwidth): although listed under the store EPYC 7763 category, our provisioned VM actually landed on a high-clock AMD Ryzen 9 9950X host (Zen 5 architecture, ~4.29 GHz clock, 64 MiB L3 cache, AVX-512 and AES-NI enabled). Single-core benchmarks blow past typical $1/mo peers—Sysbench single-thread hit 5,629.60 events/s, 7-Zip single-core 7,856 MIPS, UnixBench single-core 3,984.8, PassMark single-thread 3,767.5, and y-cruncher 25M-digit pi finished in 2.14 s (only Geekbench 6 was skipped with OutOfMemory on 1 GB RAM without default swap). Across 416 telemetry samples, host CPU steal (%st) averaged 1.18% with a 6.68% peak, while the 10 GB VirtIO SSD sustained ~27,000 IOPS (~105 MiB/s) in 4K random R/W.
 
-    Dual-Stack IP quality and streaming unlocks are equally strong: the VM receives 1 Frankfurt, Germany business Native IPv4 (announced by AS12586 GHOSTnet, RIR-registered to Servitro) and a `/64` business Native IPv6 subnet (announced by AS213495 SERVITRO-LTD, geolocated to the UK `GB`), transiting core upstream AS197071 (active 1) into Arelion, Cogent, NTT, GTT, Lumen, DTAG, PCCW, Tata, HE, and other Tier-1 backbones. Both Scamalytics and ProxyCheck report 0/100 fraud risk across Dual-Stack with zero GreyNoise scanner noise and only 1/19 DNSBL hit on SPFBL (outbound TCP port 25 reached all 8 major mail providers on our unit, though the ToS notes new orders may block outbound ports 25/465/587 by default pending a support ticket). On streaming, IPv4 natively unlocks German Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, Paramount+, DAZN, Twitch, Crunchyroll, and ZDF, while IPv6 unlocks UK Netflix, YouTube, and Disney+ alongside German Apple TV+ and Max.
+    Dual-Stack IP quality and streaming unlocks are equally strong: the VM receives 1 Frankfurt, Germany business Native IPv4 (announced by AS12586 GHOSTnet, RIR-registered to Servitro) alongside a `/64` UK-registered Broadcast IPv6 subnet announced in Frankfurt (originated by AS213495 `SERVITRO-LTD`, registered in `GB` with GeoIP databases split `2/4 GB` and `2/4 DE`), transiting core upstream AS197071 (active 1) into Arelion, Cogent, NTT, GTT, Lumen, DTAG, PCCW, Tata, HE, and other Tier-1 backbones. Both Scamalytics and ProxyCheck report 0/100 fraud risk across Dual-Stack with zero GreyNoise scanner noise and only 1/19 DNSBL hit on SPFBL (outbound TCP port 25 reached all 8 major mail providers on our unit, though the ToS notes new orders may block outbound ports 25/465/587 by default pending a support ticket). On streaming, IPv4 natively unlocks German Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, Paramount+, DAZN, Twitch, Crunchyroll, and ZDF, while the UK-registered Broadcast IPv6 unlocks UK Netflix, YouTube, and Disney+ alongside German Apple TV+ and Max.
 
     Although `$1 Server` advertises a 1 Gbps port, shared 10 Gbps host headroom proved generous in practice: local Frankfurt Cloudflare hit 4,845.7 Mbps down / 1,873.5 Mbps up on IPv4 and 5,673.2 Mbps down / 2,532.8 Mbps up on IPv6 (Bufferbloat grade A / A+, 0% UDP STUN packet loss), four-thread Apple CDN downloads reached 8,071.8 Mbps (0.77 ms unloaded median latency), and intercontinental iperf3 sustained 2.0–3.9 Gbps to New York, Los Angeles, and Tokyo. China 3-Carrier Return Routes follow standard European direct paths: China Unicom leads with 4837 peering directly via HE (AS6939) and Shanghai 9929 via Cogent (AS174) for 153.5–203.3 ms nationwide median TCP latency and 180.2–208.0 Mbps down / 168.1–190.6 Mbps up on CAICT tests; China Mobile transits HE into Frankfurt CMI / CMIN2 (187.0 ms Guangzhou CMIN2, 119.7–160.3 Mbps CAICT down); China Telecom 163 routes via TI Sparkle (AS6762) through Hong Kong or via HE (243.4–290.2 ms, 180.0 ms to Shanghai CN2, 91.2–96.4 Mbps CAICT down). Bandwidth exhaustion throttles the port to 625 Kbps rather than suspending the VM, and Stripe (cards) plus cryptocurrencies (USDT, BTC, etc.) are accepted—making it an exceptional $1/mo European Dual-Stack endpoint, reverse proxy, or dev box.
 ---
@@ -76,7 +77,7 @@ en:
 
 Servitro（隶属美国怀俄明州注册公司 Cyvra LLC）主打德国法兰克福高性价比 KVM 虚拟机与独立服务器。本次实测的入门特价款 `$1 Server` 年付仅 $12.00（折合月均 $1 USD，1 vCPU / 1 GB 内存 / 10 GB SSD / 1 TB 月流量）：虽然商城将其归在 EPYC 7763 分类下，但本台实测实例实际开在了搭载 AMD Ryzen 9 9950X（Zen 5 架构，主频约 4.29GHz，64 MiB L3 缓存，支持 AVX-512 与 AES-NI）的高频宿主机上。单核基准表现远超同价位机型——Sysbench 单线程达 5,629.60 events/s，7-Zip 单核 7,856 MIPS，UnixBench 单核高达 3,984.8，PassMark 单线程达 3,767.5，y-cruncher 2500 万位圆周率仅需 2.14 秒（仅 Geekbench 6 因系统总内存 1 GB 且未配置默认 Swap 触发 OutOfMemory 跳过）。测试全程 416 次采样中宿主机 CPU 争抢（%st）均值仅 1.18%、峰值 6.68%，邻居干扰轻微；10 GB VirtIO 固态盘 4K 随机读写均稳定在约 2.7 万 IOPS（约 105 MiB/s）。
 
-双栈 IP 质量与流媒体解锁表现同样亮眼：分配 1 个德国法兰克福原生商业 IPv4（路由宣告 AS12586 GHOSTnet / RIR 登记 Servitro）与 `/64` 原生商业 IPv6（宣告 AS213495 SERVITRO-LTD，归属地识别为英国 GB），双栈经核心上游 AS197071（active 1）接入 Arelion、Cogent、NTT、GTT、Lumen、DTAG、PCCW、Tata、HE 等十余家国际骨干。Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100 低风险，GreyNoise 未观测到扫描噪声，19 家 DNSBL 仅命中 SPFBL 1 家（注：本机实测 25 端口八大邮局连通可达，但官方服务条款注明新购实例可能默认封禁 25/465/587 出站发信端口，合规需求可提工单解封）。流媒体方面，IPv4 原生解锁德区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max、Paramount+、DAZN、Twitch、Crunchyroll 与 ZDF；IPv6 原生解锁英区 Netflix / YouTube / Disney+ 及德区 Apple TV+ / Max。
+双栈 IP 质量与流媒体解锁表现同样亮眼：分配 1 个德国法兰克福原生商业 IPv4（路由宣告 AS12586 GHOSTnet / RIR 登记 Servitro）与 `/64` 英国注册广播至德国法兰克福的商业广播 IPv6（宣告 AS213495 `SERVITRO-LTD`，RIPE 注册国为英国 `GB` 在法兰克福广播使用，四家 GeoIP 库 `2/4` 识别 `GB`、`2/4` 识别 `DE`），双栈经核心上游 AS197071（active 1）接入 Arelion、Cogent、NTT、GTT、Lumen、DTAG、PCCW、Tata、HE 等十余家国际骨干。Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100 低风险，GreyNoise 未观测到扫描噪声，19 家 DNSBL 仅命中 SPFBL 1 家（注：本机实测 25 端口八大邮局连通可达，但官方服务条款注明新购实例可能默认封禁 25/465/587 出站发信端口，合规需求可提工单解封）。流媒体方面，原生 IPv4 解锁德区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max、Paramount+、DAZN、Twitch、Crunchyroll 与 ZDF；广播 IPv6 因部分库仍沿用英国登记信息，直连解锁英区 Netflix / YouTube / Disney+ 及德区 Apple TV+ / Max。
 
 网络吞吐与路由方面，尽管 `$1 Server` 页面标称 1Gbps 端口，实测共享宿主机的万兆上联余量极其充沛：法兰克福本地 Cloudflare 跑出 IPv4 下行 4,845.7 Mbps / 上行 1,873.5 Mbps、IPv6 下行 5,673.2 Mbps / 上行 2,532.8 Mbps（缓冲膨胀评级 A / A+，UDP STUN 0% 丢包），Apple CDN 四线程下行更高达 8,071.8 Mbps（空载中位延迟仅 0.77 ms），跨洲 iperf3 至纽约、洛杉矶与东京亦能跑出 2.0–3.9 Gbps。面向中国大陆走标准欧洲国际直连：联通表现最佳，普通 4837 经 HE（AS6939）直连、上海 9929 经 Cogent（AS174）交接，全国多地联通 TCP 中位延迟仅 153.5–203.3 ms，北上广联通泰尔实测下行 180.2–208.0 Mbps / 上行 168.1–190.6 Mbps；移动经 HE 对接法兰克福 CMI / CMIN2（广州 CMIN2 187.0 ms，泰尔下行 119.7–160.3 Mbps）；电信普通 163 经 TI Sparkle（AS6762）绕香港或经 HE 入华（延迟约 243.4–290.2 ms，上海 CN2 为 180.0 ms，泰尔下行约 91.2–96.4 Mbps）。月流量用尽后自动限速 625 Kbps 不停机，付款方式支持 Stripe（信用卡/借记卡）与 Cryptocurrency（USDT / BTC 等加密货币），作为月均 $1 USD 的欧洲双栈落地、建站反代或开发测试小鸡非常具有性价比。
 
@@ -329,7 +330,7 @@ DNSBL 黑名单共查询 19 家：命中 1 家（SPFBL），另有 5 家拒绝�
 | RIR 网段登记标识（org）   | SERVITRO-LTD                  |
 | 区域互联网注册机构（RIR） | RIPE                          |
 | 注册国家 / GeoIP 投票     | GB / GB（2/4）、DE（2/4）     |
-| 原生 / 广播判定           | 原生 IP（GB）                 |
+| 原生 / 广播判定           | 广播 IP（注册地 GB，定位 DE） |
 | 所在城市                  | London (Kings Cross), England |
 | 时区                      | 未知                          |
 | ASN 类型                  | 商业网络（Business）          |

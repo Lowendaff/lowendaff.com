@@ -10,6 +10,7 @@ title: 'SnapStack 荷兰阿姆斯特丹 Amsterdam Premium VPS 测试记录'
 description: '实测 SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 Amsterdam Premium 系列 ams.p1.mini KVM VPS（$6.50/月）：搭载 AMD EPYC-Genoa 处理器，AS41378 上游直连 CTGNet（CN2 GIA）与 CUG（AS9929/10099），重点核验三网 CN2 GIA / 9929 / 移动陆缆回程路由与全国 31 省零丢包表现。'
 author: 'jam'
 publishedAt: '2026-11-29'
+updatedAt: '2026-12-01'
 testedAt: '2026-11-29 19:17 CST'
 vendor: 'SnapStack'
 country: 'NL'
@@ -52,7 +53,7 @@ en:
 
     On hardware and host load, our entry `ams.p1.mini` unit (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps at $6.50/mo + $1.00 one-time Setup Fee) runs on a 4th-Gen AMD EPYC-Genoa processor (3693.0 MHz, 32 MiB L3 cache, AVX-512 and AES-NI enabled). Single-core compute is punchy: Sysbench single-thread scored 5,644.41 events/s, 7-Zip single-core 10,199 MIPS, PassMark single-thread 3,728.02, UnixBench single-core 1,760.56, and y-cruncher 25M-digit pi completed in 2.654 s, with Prime95 AVX-512 stress testing passing with zero errors (only Geekbench 6 skipped with OutOfMemory on 1 GB RAM without default swap—adding 1–2 GB swap is recommended for daily use). Across 23 minutes and 278 telemetry samples, host CPU steal (%st) averaged 0.03% (P95 0.20%, peak 0.25%), while SoftIRQ (%si) averaged 0.65% and peaked at 18.85% during multi-gigabit speedtests. Its 10 GB virtual SCSI SSD posted 10,168 / 10,190 IOPS (~39.7 / 39.8 MiB/s) in 4K random R/W and a flat ~100 MiB/s cap across 64K–1M sequential runs, reflecting clean per-VM I/O rate limiting.
 
-    Local throughput easily saturates the advertised 2.5 Gbps port: Amsterdam Cloudflare hit 2,682.65 Mbps down / 2,084.63 Mbps up (Bufferbloat grade A+, 0% UDP STUN packet loss), Apple CDN reached 2,843.40 Mbps four-thread down and 3,699.95 Mbps single-thread burst up, and intercontinental iperf3 clocked 1.9–3.2 Gbps to New York, Los Angeles, and Tokyo; mainland China CAICT speedtests sustained 141.16–203.80 Mbps down and 223.35–269.42 Mbps up (aside from a single 37.15 Mbps upload reading on Beijing Unicom). The VM is IPv4-only (no IPv6), assigned a `185.212.*.*` US-registered Broadcast IP geolocated to Amsterdam, Netherlands across all 4/4 GeoIP databases under AS41378, with 0/100 Scamalytics risk, zero GreyNoise noise, and SMTP 220 reachability across all 8 mail providers on port 25 (ProxyCheck flags 66/100 VPN and 1/19 DNSBLs hits SPFBL). It natively unlocks Netherlands YouTube Premium, Prime Video, Apple TV+, Spotify, Max, Crunchyroll, Twitch, NLZIET, and Viaplay plus US MUBI, Starz, and Sling TV (Netflix Originals Only; Disney+ and HK/MO/TW Bilibili unsupported). With Alipay checkout support, it is an ideal European CN2 GIA / 9929 / terrestrial Mobile reverse-proxy or low-latency endpoint—watch the store page for restocks and consider the 2GB+ `micro` or `medium` tiers for memory-heavier workloads.
+    Local throughput easily saturates the advertised 2.5 Gbps port: Amsterdam Cloudflare hit 2,682.65 Mbps down / 2,084.63 Mbps up (Bufferbloat grade A+, 0% UDP STUN packet loss), Apple CDN reached 2,843.40 Mbps four-thread down and 3,699.95 Mbps single-thread burst up, and intercontinental iperf3 clocked 1.9–3.2 Gbps to New York, Los Angeles, and Tokyo; mainland China CAICT speedtests sustained 141.16–203.80 Mbps down and 223.35–269.42 Mbps up (aside from a single 37.15 Mbps upload reading on Beijing Unicom). The VM is IPv4-only (no IPv6), assigned a `185.212.*.*` Australia-registered RIPE Broadcast IP geolocated to Amsterdam, Netherlands across all 4/4 GeoIP databases under AS41378, with 0/100 Scamalytics risk, zero GreyNoise noise, and SMTP 220 reachability across all 8 mail providers on port 25 (ProxyCheck flags 66/100 VPN and 1/19 DNSBLs hits SPFBL). It directly unlocks Netherlands YouTube Premium, Prime Video, Apple TV+, Spotify, Max, Crunchyroll, Twitch, NLZIET, and Viaplay plus US MUBI, Starz, and Sling TV (Netflix Originals Only; Disney+ and HK/MO/TW Bilibili unsupported). With Alipay checkout support, it is an ideal European CN2 GIA / 9929 / terrestrial Mobile reverse-proxy or low-latency endpoint—watch the store page for restocks and consider the 2GB+ `micro` or `medium` tiers for memory-heavier workloads.
 ---
 
 ## 买
@@ -71,7 +72,7 @@ SnapStack（原 SaltyFish / 咸鱼云，官网 portal.saltyfish.io，提供公�
 
 硬件与宿主机负载方面，本次实测入门款 ams.p1.mini（1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps，$6.50/月，另收 $1.00 一次性设定费）搭载第四代 AMD EPYC-Genoa 处理器（主频 3693.0 MHz，32 MiB L3 缓存，支持 AVX-512 与 AES-NI）。单核性能表现强劲：Sysbench 单线程 5,644.41 events/s，7-Zip 单核总评达 10,199 MIPS，PassMark 单线程 3,728.02，UnixBench 单核 1,760.56，y-cruncher 2500 万位圆周率仅需 2.654 秒，Prime95 AVX-512 短时压测零报错通过（仅 Geekbench 6 因总内存 1 GB 且默认未配 Swap 触发 OutOfMemory 跳过，日常使用建议自行添加 1–2 GB Swap）。测试全程 23 分钟共 278 个采样点中，宿主机 CPU 抢占（%st）均值仅 0.03%、P95 0.20%、峰值仅 0.25%，邻居争抢几乎为零；高带宽测速时软中断（%si）均值 0.65%、峰值 18.85%。10 GB SCSI 虚拟固态盘 4K 随机读写为 10,168 / 10,190 IOPS（约 39.7 / 39.8 MiB/s），64K–1M 顺序吞吐平直限制在约 100 MiB/s，属于规整的单实例存储限速策略。
 
-端口吞吐与 IP 解锁方面，本地网络充分跑满标称 2.5Gbps 端口：阿姆斯特丹 Cloudflare 实测下行 2,682.65 Mbps / 上行 2,084.63 Mbps（缓冲膨胀评级 A+，UDP STUN 0% 丢包），Apple CDN 四线程下行 2,843.40 Mbps、单线程上行突发达 3,699.95 Mbps，跨洲 iperf3 至纽约、洛杉矶与东京均达 1.9–3.2 Gbps；泰尔国内三网实测下行稳定在 141.16–203.80 Mbps、上行普遍 223.35–269.42 Mbps（仅北京联通单点上行 37.15 Mbps）。本机为纯 IPv4 单栈（无 IPv6），185.212._._ 为美国注册广播至荷兰阿姆斯特丹的 AS41378 地址（4/4 GeoIP 库一致定位 NL），Scamalytics 0/100 低风险、GreyNoise 无扫描噪声、八大邮局 25 端口全部 SMTP 220 可达（ProxyCheck 标记 66/100 VPN，19 家 DNSBL 仅命中 SPFBL 1 家），原生解锁荷兰区 YouTube Premium、Prime Video、Apple TV+、Spotify、Max、Crunchyroll、Twitch、NLZIET、Viaplay 及美区 MUBI / Starz / Sling TV（Netflix 仅自制剧，Disney+ 与 Bilibili 港澳台不支持）。商城支持支付宝付款，适合追求欧洲高质量 CN2 GIA / 9929 / 移动陆缆回国的建站反代与低延迟连接需求；发稿时三档套餐均处于缺货状态（0 可用），建议按需留意商城补货，跑较大内存服务可优先考虑 2GB 起的 micro / medium 档位。
+端口吞吐与 IP 解锁方面，本地网络充分跑满标称 2.5Gbps 端口：阿姆斯特丹 Cloudflare 实测下行 2,682.65 Mbps / 上行 2,084.63 Mbps（缓冲膨胀评级 A+，UDP STUN 0% 丢包），Apple CDN 四线程下行 2,843.40 Mbps、单线程上行突发达 3,699.95 Mbps，跨洲 iperf3 至纽约、洛杉矶与东京均达 1.9–3.2 Gbps；泰尔国内三网实测下行稳定在 141.16–203.80 Mbps、上行普遍 223.35–269.42 Mbps（仅北京联通单点上行 37.15 Mbps）。本机为纯 IPv4 单栈（无 IPv6），185.212._._ 为澳大利亚注册广播至荷兰阿姆斯特丹的 RIPE 广播 IP（由 AS41378 宣告，4/4 GeoIP 库一致定位 NL），Scamalytics 0/100 低风险、GreyNoise 无扫描噪声、八大邮局 25 端口全部 SMTP 220 可达（ProxyCheck 标记 66/100 VPN，19 家 DNSBL 仅命中 SPFBL 1 家），直连解锁荷兰区 YouTube Premium、Prime Video、Apple TV+、Spotify、Max、Crunchyroll、Twitch、NLZIET、Viaplay 及美区 MUBI / Starz / Sling TV（Netflix 仅自制剧，Disney+ 与 Bilibili 港澳台不支持）。商城支持支付宝付款，适合追求欧洲高质量 CN2 GIA / 9929 / 移动陆缆回国的建站反代与低延迟连接需求；发稿时三档套餐均处于缺货状态（0 可用），建议按需留意商城补货，跑较大内存服务可优先考虑 2GB 起的 micro / medium 档位。
 
 ## 系统信息
 
@@ -259,8 +260,8 @@ CPU Mark 为 3731.55，单线程子项为 3728.02。各子项不相加。
 | 路由宣告 ASN              | AS41378                       |
 | RIR 网段登记标识（org）   | KIRINO-185-212-60-0-24        |
 | 区域互联网注册机构（RIR） | RIPE                          |
-| 注册国家 / GeoIP 投票     | US / NL（4/4）                |
-| 原生 / 广播判定           | 广播 IP（注册地 US，定位 NL） |
+| 注册国家 / GeoIP 投票     | AU / NL（4/4）                |
+| 原生 / 广播判定           | 广播 IP（注册地 AU，定位 NL） |
 | 所在城市                  | Amsterdam, North Holland      |
 | 时区                      | Europe/Amsterdam              |
 | ASN 类型                  | 未知                          |
