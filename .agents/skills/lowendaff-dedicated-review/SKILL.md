@@ -7,7 +7,7 @@ description:
   / 母鸡 / 单板物理机 reviews (reviewType=dedicated), never for VPS / VMs (use lowendaff-vps-review
   instead). Triggers when the user provides a dedicated server benchmark JSON report,
   bare-metal server offer/specs, IPMI/RAID/SMART details, or dedicated server verdicts
-  (独立服务器测试记录、独服测评、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生/DNS 解锁、TCP 延迟测试).
+  (独立服务器测试记录、独服测评、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生 IP/广播 IP 权威核验、原生/DNS 解锁、TCP 延迟测试).
 tags:
   - lowendaff
   - dedicated-server
@@ -57,7 +57,34 @@ tags:
    - **硬件交付核验**：对比商家标称与实测 `机型 / 主板`、CPU 物理颗数/核心数、系统可见内存与硬盘型号是否完全相符（若为盲盒开奖或商家免费升级内存/硬盘，在此点明代表范围）；
    - **SMBIOS 内存插槽、降频与 ECC 纠错**：核查插槽数量与通道对称性、是否存在降频运行（如额定 `3200 MT/s` 实际运行在 `2933 / 2400 MT/s`）、是否存在 **`已插未启用（disabled）` 异常槽位**，以及 **EDAC `CE` / `UE` 纠错计数是否为 0**；
    - **物理盘 SMART 健康度（新盘 vs 二手拆机/矿盘鉴定）**：重点解读每块物理盘（含硬件 RAID 卡穿透槽位）的**通电时长（`hours`）**、**累计写入量（`GB / TB / PB`）与剩余寿命损耗百分比**、**重映射/待定坏块及 SATA CRC 接口传输错误（`interface_errors`）**；
-   - **NUMA / 缓存 / 烤机稳定性与多网卡链路**：双路机器点评 `memory.numa` 本地与跨插槽带宽/延迟差距；若 `STREAM` 触发 `below_rule` 点明受大容量 L3 缓存加速；结合 `HPL` 残差、`y-cruncher` 或 `Prime95` 说明满载散热与稳定性；若网卡出现 **`pcie_degraded` 插槽通道受限告警**或双网口 `Bond` 聚合，也在评价中向读者说明。
+   - **NUMA / 缓存 / 烤机稳定性与多网卡链路**：双路机器点评 `memory.numa` 本地与跨插槽带宽/延迟差距；若 `STREAM` 触发 `below_rule` 点明受大容量 L3 缓存加速；结合 `HPL` 残差、`y-cruncher` 或 `Prime95` 说明满载散热与稳定性；若网卡出现 **`pcie_degraded` 插槽通道受限告警**或双网口 `Bond` 聚合，也在评价中向读者说明；
+   - **公网 IP 原生或广播真实属性**：结合下方第 5 项 RIPEstat 顶层分配账本核验结果客观说明 IPv4 / IPv6 归属、欺诈分、25 端口连通性与解锁表现。
+5. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：
+   - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
+     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `LEGACY` / IPXO 租用子段）中客户自填的 `country:` 字段（典型反例：美籍 `/16` 拆出 `/23` 经 IPXO 租给香港独服并在 RIPE 子段填 `HK`，顶层分配国实为 `US`）。
+     2. **服务器实际物理机房国家 `DC`**：物理裸机真实上架的机房国家代码（即 Frontmatter `country`）。
+     3. **多源商业地理库共识 `Geo`**：MaxMind、IPInfo、DB-IP、IP2Location 等 GeoIP 投票结果。
+   - **判定矩阵与三大常见误判陷阱**：
+     - **`Reg === DC`**：判定为 **`原生 IP（{DC}）`**（若商业 GeoIP 多数票漂移至其他国家 `X !== DC`，须在 `## 评` 点明「反向定位漂移」及实际流媒体解锁分区）。
+     - **`Reg !== DC`**：**一律判定为 `广播 IP（注册地 {Reg}，定位 {DC}）`**。
+       - _陷阱 A（子段自填国家伪装）_：IP 经纪商或上游 LIR 划分子网后由终端客户自填机房国 `country:`，普通 WHOIS 工具会误判为原生 IP，RIPEstat `rir-stats-country` 可直接识破。
+       - _陷阱 B（GeoIP 更新滞后，`Reg == Geo != DC`）_：跨国宣告后商业 GeoIP 尚未同步，仍投原注册国 `Reg`，部分脚本因 `Reg == Geo` 会误标为 `原生 IP ({Reg})`——实际必须修正为 **`广播 IP（注册地 {Reg}，定位 {DC}）`**。
+       - _陷阱 C（双栈 `Unknown` 缺漏）_：当原报告对 IPv6 输出 `origin: "Unknown"` 或缺失 RIR/注册国时，禁止在成稿保留 `未知`，必须查明顶层分配国补齐。
+   - **一键权威核验命令（内置零依赖脚本 `scripts/verify_ip_origin.py`）**：
+     ```bash
+     # 导入前：对着原始 report.json + editorial.json 核验双栈真实属性
+     python3 .agents/skills/lowendaff-dedicated-review/scripts/verify_ip_origin.py \
+       --report test-results/bench-import/report.json \
+       --meta test-results/bench-import/editorial.json
+
+     # 也可直接传入未脱敏 IP / CIDR 与机房国家单点核查
+     python3 .agents/skills/lowendaff-dedicated-review/scripts/verify_ip_origin.py \
+       --ip <IPv4或CIDR> --ip <IPv6或CIDR> --dc-country <两位大写国家码>
+     ```
+   - **全篇一致性与英文自动翻译契约**：
+     - 若 `report.json` 中的 `registered_country`、`rir` 或 `origin` 与权威核验结果不一致，生成 `.mdx` 后必须同步修正 `## IP 质量检测` 表格中的 `区域互联网注册机构（RIR）`、`注册国家 / GeoIP 投票` 与 `原生 / 广播判定`。
+     - `原生 / 广播判定` 单元格必须严格使用全角括号与全角逗号标准句式：**`原生 IP（XX）`** 或 **`广播 IP（注册地 XX，定位 YY）`**（`src/lib/review-i18n.ts` 依赖该精确格式自动翻译为英文页的 `Native IP (XX)` 与 `Broadcast IP (registered XX, GeoIP YY)`，格式偏差会导致 `/en/` 页面残留中文）。
+     - 若全部协议栈均为广播 IP，**严禁**在 `tags` / `en.tags` 添加 `原生IP` / `Native IP`，且 `description`、`verdict`、`## 评`、`en.description`、`en.verdict`、`en.verdictMarkdown` 全文表述必须与表格完全一致；若为「IPv4 原生 + IPv6 广播」混合双栈，正文中须分别指明各栈属性，严禁笼统写成「双栈原生 IP」。
 
 ---
 
@@ -162,9 +189,10 @@ npm run review:import -- \
 ## 3. 独服专属渲染契约与隐私脱敏自检
 
 1. **隐私与硬件序列号零泄露**：
-   - `lowendaff-bench` 已在采集端剥离硬盘/内存序列号与 BMC GUID，导入器也会强制脱敏本机公网 IP、邻居/宣告前缀、`ip.quality` 数据源备注、`network.tcping` 失败诊断与 BGP SVG。落盘后仍须检索原始公网 IP 确认 `0` 命中：
+   - `lowendaff-bench` 已在采集端剥离硬盘/内存序列号与 BMC GUID，导入器也会强制脱敏本机公网 IP、邻居/宣告前缀、`ip.quality` 数据源备注、`network.tcping` 失败诊断与 BGP SVG。落盘后仍须同时执行原始公网 IP `0` 命中检查与 RIPEstat 原生/广播一致性门禁检查：
      ```bash
      rg -F "<原始被测IPv4或IPv6前缀>" src/content/posts/<slug>.mdx public/archive-assets/<slug>/
+     python3 .agents/skills/lowendaff-dedicated-review/scripts/verify_ip_origin.py --mdx src/content/posts/<slug>.mdx --check
      ```
 2. **独服专属结构化板块核对**：
    - **无 `vm-cpu-telemetry`**：物理裸机无宿主机 `%st` 争抢，不生成该折线图。

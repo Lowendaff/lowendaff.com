@@ -7,7 +7,7 @@ description:
   ONLY for VPS / 云主机 / 虚拟机 / 容器 reviews (reviewType=vps), never for bare-metal Dedicated
   Servers (use lowendaff-dedicated-review instead). Triggers when the user provides
   a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, or VPS verdicts
-  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
+  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
 tags:
   - lowendaff
   - vps
@@ -53,8 +53,35 @@ tags:
    - `verdictParagraphs`：多段正文数组，渲染在 `## 评` 下（前端包装为 Notion 暖纸/深墨 `作者评价` Callout 卡片）。
    - **VPS 评价必提维度**：
      - 宿主机处理器代际、vCPU 算力与运行期间宿主机争抢（`%st` steal）及高带宽软中断（`%si` softirq）表现；
+     - **IPv4 / IPv6 原生或广播真实属性**（须经下方第 6 项 RIPEstat 顶层账本核验，严禁盲信测试脚本原始输出）、欺诈评分、25 端口连通性与流媒体解锁；
      - 中国大陆优化线路详情、是否支持后台自主切换线路（如 `CN2 GIA / 163PP`）及延迟特点；
      - **流量计费方向**（如 `流量以出方向计算` 或 `双向计费`）、自动备份策略（如每日整机备份至 AWS S3）与性价比优缺点。
+6. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：
+   - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
+     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `ALLOCATED NON-PORTABLE` / IPXO 租用子段）中客户自填的 `country:` 字段。
+     2. **服务器实际物理机房国家 `DC`**：机器真实落地的物理国家代码（即 Frontmatter `country`）。
+     3. **多源商业地理库共识 `Geo`**：MaxMind、IPInfo、DB-IP、IP2Location 等 GeoIP 投票结果。
+   - **判定矩阵与三大常见误判陷阱**：
+     - **`Reg === DC`**：判定为 **`原生 IP（{DC}）`**（若商业 GeoIP 多数票漂移至其他国家 `X !== DC`，需在 `## 评` 点明「反向定位漂移」及实际流媒体解锁分区）。
+     - **`Reg !== DC`**：**一律判定为 `广播 IP（注册地 {Reg}，定位 {DC}）`**。
+       - _陷阱 A（子段自填国家伪装）_：如美籍/澳籍/港籍母段拆出 `/23`、`/24`、`/45` 租给下游并在子对象填写机房国 `country:`，普通 WHOIS 工具会误判为原生 IP，RIPEstat `rir-stats-country` 可直接识破。
+       - _陷阱 B（GeoIP 更新滞后，`Reg == Geo != DC`）_：如英国注册（`GB`）的 IPv6 在德国（`DE`）或伊拉克（`IQ`）机房宣告使用，而商业 GeoIP 尚未完成迁入更新仍投 `GB`，部分脚本因 `Reg == Geo` 会误标为 `原生 IP (GB)`——实际必须修正为 **`广播 IP（注册地 GB，定位 DE）`**（或 `定位 IQ`），保留真实 GeoIP 投票列并在正文中说明定位尚未同步。
+       - _陷阱 C（双栈 `Unknown` 缺漏）_：当原报告对 IPv6 输出 `origin: "Unknown"` 或缺失 RIR/注册国时，禁止在成稿保留 `未知`，必须查明顶层分配国补齐。
+   - **一键权威核验命令（内置零依赖脚本 `scripts/verify_ip_origin.py`）**：
+     ```bash
+     # 导入前：对着原始 report.json + editorial.json 核验双栈真实属性
+     python3 .agents/skills/lowendaff-vps-review/scripts/verify_ip_origin.py \
+       --report test-results/bench-import/report.json \
+       --meta test-results/bench-import/editorial.json
+
+     # 也可直接传入未脱敏 IP / CIDR 与机房国家单点核查
+     python3 .agents/skills/lowendaff-vps-review/scripts/verify_ip_origin.py \
+       --ip <IPv4或CIDR> --ip <IPv6或CIDR> --dc-country <两位大写国家码>
+     ```
+   - **全篇一致性与英文自动翻译契约**：
+     - 若 `report.json` 中的 `registered_country`、`rir` 或 `origin` 与权威核验结果不一致，生成 `.mdx` 后必须同步修正 `## IP 质量检测` 表格中的 `区域互联网注册机构（RIR）`、`注册国家 / GeoIP 投票` 与 `原生 / 广播判定`。
+     - `原生 / 广播判定` 单元格必须严格使用全角括号与全角逗号标准句式：**`原生 IP（XX）`** 或 **`广播 IP（注册地 XX，定位 YY）`**（`src/lib/review-i18n.ts` 依赖该精确格式自动翻译为英文页的 `Native IP (XX)` 与 `Broadcast IP (registered XX, GeoIP YY)`，格式偏差会导致 `/en/` 页面残留中文）。
+     - 若全部协议栈均为广播 IP，**严禁**在 `tags` / `en.tags` 添加 `原生IP` / `Native IP`，且 `description`、`verdict`、`## 评`、`en.description`、`en.verdict`、`en.verdictMarkdown` 全文表述必须与表格完全一致；若为「IPv4 原生 + IPv6 广播」混合双栈，正文中须分别指明各栈属性，严禁笼统写成「双栈原生 IP」。
 
 ---
 
@@ -165,9 +192,10 @@ npm run review:import -- \
 
 ## 3. VPS 专属内容契约与脱敏自检
 
-1. **彻底脱敏核查**：即使原报告 `show_ip: true`，导入器也会自动掩码本机 IP、邻居/宣告前缀、`ip.quality` 数据源备注、`network.tcping` 失败诊断与 BGP SVG。落盘后必须检索原始公网 IP 确认 `0` 命中：
+1. **彻底脱敏核查与原生/广播 IP 门禁复核**：即使原报告 `show_ip: true`，导入器也会自动掩码本机 IP、邻居/宣告前缀、`ip.quality` 数据源备注、`network.tcping` 失败诊断与 BGP SVG。落盘后必须同时执行原始公网 IP `0` 命中检查与 RIPEstat 原生/广播一致性门禁检查：
    ```bash
    rg -F "<原始被测IPv4或IPv6前缀>" src/content/posts/<slug>.mdx public/archive-assets/<slug>/
+   python3 .agents/skills/lowendaff-vps-review/scripts/verify_ip_origin.py --mdx src/content/posts/<slug>.mdx --check
    ```
 2. **VPS 标准章节、`v0.1.4+` IP/解锁、`v0.1.5+` TCP 延迟与 `vm-cpu-telemetry` 门禁**：
    - 标准 10 项必检章节（`v0.1.5+`）：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`路由追踪`、`TCP 大包回程路由`（另按实测自动附带 `BGP 透视`、`Cloudflare Speedtest`、`Apple CDN Speedtest`；`0.1.4` 及更早旧稿自动豁免 `TCP 延迟测试`，无需回改已冻结文章）。
