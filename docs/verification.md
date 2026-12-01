@@ -26,7 +26,7 @@ npm run verify:fonts
 
 - `verify:release` 检查 SEO 元数据、JSON-LD、RSS、Sitemap、默认 OG PNG 卡片，并断言不生成静态跳转页、`_redirects`、旧 `/feed/` 路由或已撤下历史文章页面。
 - `verify:readable` 验证易读 Markdown 表格、段落、流媒体解锁图标/国旗映射、`isExoticPost` 44 个奇葩小国代码判定、哔哩哔哩嵌入与非法输入拦截。
-- `verify:bench` 校验 `schemas/bench/*.schema.json` 官方 JSON Schema、`lowendaff-bench`（`v0.1.5+`，向下兼容 `v0.1.2` / `v0.1.4`）VPS 与独立服务器报告导入、IP/SVG 强制脱敏及未知插件报错保护。
+- `verify:bench` 校验 `schemas/bench/*.schema.json` 官方 JSON Schema、`lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）VPS 与独立服务器报告导入、IP/SVG 强制脱敏及未知插件报错保护。
 - 修改两类文章模板、内容集合加载器或商业内容结构时，额外按顺序运行 `npm run verify:templates`、`npm run verify:markdown` 与 `npm run verify:pipeline`。它们在隔离临时工作区注入合成夹具验证，切勿与其他构建或格式检查并行运行。
 - 修改部署程序时额外执行 `python3 -m unittest discover -s tests/deployment -v`。
 

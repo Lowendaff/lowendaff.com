@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/Lowendaff/lowendaff_bench/schemas/report-vps-v0.1.5.schema.json",
-  "title": "lowendaff-bench VPS JSON Report (v0.1.5)",
+  "$id": "https://github.com/Lowendaff/lowendaff_bench/schemas/report-vps-v0.1.7.schema.json",
+  "title": "lowendaff-bench VPS JSON Report (v0.1.7)",
   "description": "Structured JSON report emitted by `lowendaff-bench --format json` (`-f json`) on a VPS (`system.platform.kind` in `[\"vm\", \"container\"]`).",
   "type": "object",
   "additionalProperties": false,
@@ -17,7 +17,7 @@
   "properties": {
     "version": {
       "type": "string",
-      "description": "lowendaff-bench binary version (e.g. '0.1.5')."
+      "description": "lowendaff-bench binary version (e.g. '0.1.7')."
     },
     "environment": {
       "type": "string",

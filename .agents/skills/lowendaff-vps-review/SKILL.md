@@ -3,11 +3,11 @@ name: lowendaff-vps-review
 description:
   Import, author, refine, preview, validate, and publish standardized VPS
   / virtual machine / container benchmark review posts on LowEndAFF (lowendaff_ui)
-  from lowendaff-bench (v0.1.5+, backward-compatible with v0.1.2 / v0.1.4) JSON reports. Use
+  from lowendaff-bench (v0.1.7+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use
   ONLY for VPS / 云主机 / 虚拟机 / 容器 reviews (reviewType=vps), never for bare-metal Dedicated
   Servers (use lowendaff-dedicated-review instead). Triggers when the user provides
   a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, or VPS verdicts
-  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
+  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、多源地理位置对照、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
 tags:
   - lowendaff
   - vps
@@ -19,7 +19,7 @@ tags:
 
 # LowEndAFF VPS 测评导入与发布指南
 
-将 `lowendaff-bench`（`v0.1.5+`，向下兼容 `v0.1.2` / `v0.1.4`）在虚拟机或容器环境生成的 `--format json` 报告（符合 `schemas/bench/lowendaff-bench-vps.schema.json` 15 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）与套餐/评价信息合成为 `reviewType: 'vps'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
+将 `lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）在虚拟机或容器环境生成的 `--format json` 报告（符合 `schemas/bench/lowendaff-bench-vps.schema.json` 15 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）与套餐/评价信息合成为 `reviewType: 'vps'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
 
 > **类型边界**：本 Skill 仅处理 **VPS / 云主机 / 容器**（`system.platform.kind` 为 `vm` 或 `container`，`sockets`、`cores`、`raid`、`rotational` 恒为 `null`）。若报告 `system.platform.kind === "dedicated"` 或用户明确为物理裸机/独立服务器，必须切换使用 `lowendaff-dedicated-review`。
 
@@ -60,7 +60,9 @@ tags:
    - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
      1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `ALLOCATED NON-PORTABLE` / IPXO 租用子段）中客户自填的 `country:` 字段。
      2. **服务器实际物理机房国家 `DC`**：机器真实落地的物理国家代码（即 Frontmatter `country`）。
-     3. **多源商业地理库共识 `Geo`**：MaxMind、IPInfo、DB-IP、IP2Location 等 GeoIP 投票结果。
+     3. **多源商业地理库共识 `Geo`**：`v0.1.7+` 由 `ip.quality.geolocation` 独立列出 5 家定位源（`IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is`；旧版 `v0.1.4`–`v0.1.6` 为汇总投票字段）。
+   - **`v0.1.7+` 采集端架构与导入器派生机制**：
+     - `lowendaff-bench v0.1.7+` 移除了采集端主观 `origin` 字段，直接查询 RIPEstat `rir-stats-country` 输出顶层 `rir` + `registered_country`（回退 `whois` 时自动过滤客户子段 `ASSIGNED PA` / `SUB-ALLOCATED PA`）及 5 源 `geolocation[]`；`lowendaff_ui` 导入器自动聚合 5 源国家票数，结合真实物理机房国家 `editorial.country`（`DC`）派生 `原生 / 广播判定`。导入前后仍**必须**执行下方 `verify_ip_origin.py` 独立复核（防止采集时 RIPEstat 网络超时导致 `registered_country` 缺失，或双栈混合属性在正文中误写）。
    - **判定矩阵与三大常见误判陷阱**：
      - **`Reg === DC`**：判定为 **`原生 IP（{DC}）`**（若商业 GeoIP 多数票漂移至其他国家 `X !== DC`，需在 `## 评` 点明「反向定位漂移」及实际流媒体解锁分区）。
      - **`Reg !== DC`**：**一律判定为 `广播 IP（注册地 {Reg}，定位 {DC}）`**。
@@ -186,7 +188,7 @@ npm run review:import -- \
 # 若用户明确要求直接正式发布，追加 --publish（设置 draft: false）
 ```
 
-> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.5`，全平台 16 插件 / VPS 15 插件）。若新版 `lowendaff-bench` 引入未知插件 ID 或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `npm run verify:bench` 后再导入。
+> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.7`，全平台 16 插件 / VPS 15 插件，向下兼容 `v0.1.2`–`v0.1.6`）。若新版 `lowendaff-bench` 引入未知插件 ID、新结构体字段或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `npm run verify:bench` 后再导入。
 
 ---
 
@@ -197,10 +199,10 @@ npm run review:import -- \
    rg -F "<原始被测IPv4或IPv6前缀>" src/content/posts/<slug>.mdx public/archive-assets/<slug>/
    python3 .agents/skills/lowendaff-vps-review/scripts/verify_ip_origin.py --mdx src/content/posts/<slug>.mdx --check
    ```
-2. **VPS 标准章节、`v0.1.4+` IP/解锁、`v0.1.5+` TCP 延迟与 `vm-cpu-telemetry` 门禁**：
+2. **VPS 标准章节、`v0.1.7+` 多源地理表、`v0.1.5+` TCP 延迟与 `vm-cpu-telemetry` 门禁**：
    - 标准 10 项必检章节（`v0.1.5+`）：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`路由追踪`、`TCP 大包回程路由`（另按实测自动附带 `BGP 透视`、`Cloudflare Speedtest`、`Apple CDN Speedtest`；`0.1.4` 及更早旧稿自动豁免 `TCP 延迟测试`，无需回改已冻结文章）。
    - **`v0.1.5+` `TCP 延迟测试`（`network.tcping`，网络检测 → `TCP 延迟` 独立页签）**：按 `IPv4` / `IPv6` 与 `中国大陆常规节点` / `中国大陆优化线路` / `国际与公共节点` 分组，6 列表 `节点 | 网络 / 端口 | 最小 / 均值（ms） | 中位 / P95（ms） | 最大 / 抖动（ms） | 丢包 / 状态` 完整呈现 `measured`（含 `备用` 标记）、`loss`（`100% 丢包`）与 `failed`（失败原因自动掩码 IP）。
-   - **`v0.1.4+` `IP 质量检测`**：拆分「路由宣告 ASN」与「RIR 网段登记标识（org）」，并完整输出 `所在城市`（`city, region` 同名自动去重）、`时区`（`timezone`）、`ASN 类型`（`asn_usage`，多源分歧时自动追加 `usage_sources` 标注）与 `机构类型`（`company_usage`，`dual_isp: true` 时标注 `（双 ISP）`）。
+   - **`v0.1.7+` `IP 质量检测` 与 `地理位置数据源` 子表（兼容 `v0.1.4`–`v0.1.6`）**：拆分「路由宣告 ASN」与「RIR 网段登记标识（org）」，完整输出 `所在城市`（`city, region` 同名自动去重）、`时区`（`timezone`）、`ASN 类型`（`asn_usage`，多源分歧时追加 `usage_sources` 标注）与 `机构类型`（`company_usage`，`dual_isp: true` 时标注 `（双 ISP）`）；`v0.1.7+` 额外渲染 4 列 **`### 地理位置数据源`**（双栈自动拆为 `### IPv4 地理位置数据源` / `### IPv6 地理位置数据源`：`数据源 | 国家 / 地区 | 城市 / 区域 | 时区`），并列展示 `IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is` 五源原始结果。
    - **`v0.1.4+` `服务解锁测试`（5 列表）**：固定渲染 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`，将 `ipv4_unlock` / `ipv6_unlock` 映射为 `原生`（`native`）、`DNS`（`dns`）或 `—`；前端组件自动匹配流媒体平台品牌图标（`@iconify-json/logos` / `simple-icons` / `arcticons`）、语义状态图标（`✓` / `✕` / `?`）与解锁区域矢量国旗。
    - **虚拟机 `%st/%si` 采样**：KVM/Xen/VMware 等虚拟机必须包含 `vm-cpu-telemetry` 代码块（前端渲染为 ECharts 时间轴 DataZoom 折线图）与汇总表；若被测环境为 **LXC / OpenVZ / Docker 容器**（`lowendaff-bench` 不采集 `%st`）或单栈机器客观缺测某章，导入器会自动写入 Frontmatter `omittedSections`（如 `['vm-cpu-telemetry']`），切勿手工删除该声明。
    - `路由追踪` 与 `TCP 大包回程路由` 表头固定 6 列：`跳数 | 应答地址（脱敏） | ASN | 运营商 | 位置 | 最小 RTT（ms）`；不可用或探测失败目标自动以安全行内代码输出诊断并归入对应运营商/服务分组。

@@ -3,11 +3,11 @@ name: lowendaff-dedicated-review
 description:
   Import, author, refine, preview, validate, and publish standardized bare-metal
   Dedicated Server benchmark review posts on LowEndAFF (lowendaff_ui) from lowendaff-bench
-  (v0.1.5+, backward-compatible with v0.1.2 / v0.1.4) JSON reports. Use ONLY for 独立服务器 / 物理裸机
+  (v0.1.7+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use ONLY for 独立服务器 / 物理裸机
   / 母鸡 / 单板物理机 reviews (reviewType=dedicated), never for VPS / VMs (use lowendaff-vps-review
   instead). Triggers when the user provides a dedicated server benchmark JSON report,
   bare-metal server offer/specs, IPMI/RAID/SMART details, or dedicated server verdicts
-  (独立服务器测试记录、独服测评、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生 IP/广播 IP 权威核验、原生/DNS 解锁、TCP 延迟测试).
+  (独立服务器测试记录、独服测评、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生 IP/广播 IP 权威核验、多源地理位置对照、原生/DNS 解锁、TCP 延迟测试).
 tags:
   - lowendaff
   - dedicated-server
@@ -19,7 +19,7 @@ tags:
 
 # LowEndAFF 独立服务器测评导入与发布指南
 
-将 `lowendaff-bench`（`v0.1.5+`，向下兼容 `v0.1.2` / `v0.1.4`）在物理裸机（`system.platform.kind === "dedicated"`，符合 `schemas/bench/lowendaff-bench-dedicated.schema.json` 16 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）上生成的 `--format json` 报告与硬件方案/验机评价合成为 `reviewType: 'dedicated'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
+将 `lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）在物理裸机（`system.platform.kind === "dedicated"`，符合 `schemas/bench/lowendaff-bench-dedicated.schema.json` 16 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）上生成的 `--format json` 报告与硬件方案/验机评价合成为 `reviewType: 'dedicated'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
 
 > **类型边界**：本 Skill 仅处理 **独立服务器 / 物理裸机 / 单板物理机**（`reviewType: 'dedicated'`，含 `system.hardware`、`system.storage.raid`、`disk.health`、`memory.numa`，无 `vm_cpu_telemetry`）。若被测机为 KVM/Xen/LXC 等虚拟化实例，必须切换使用 `lowendaff-vps-review`。
 
@@ -63,7 +63,9 @@ tags:
    - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
      1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `LEGACY` / IPXO 租用子段）中客户自填的 `country:` 字段（典型反例：美籍 `/16` 拆出 `/23` 经 IPXO 租给香港独服并在 RIPE 子段填 `HK`，顶层分配国实为 `US`）。
      2. **服务器实际物理机房国家 `DC`**：物理裸机真实上架的机房国家代码（即 Frontmatter `country`）。
-     3. **多源商业地理库共识 `Geo`**：MaxMind、IPInfo、DB-IP、IP2Location 等 GeoIP 投票结果。
+     3. **多源商业地理库共识 `Geo`**：`v0.1.7+` 由 `ip.quality.geolocation` 独立列出 5 家定位源（`IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is`；旧版 `v0.1.4`–`v0.1.6` 为汇总投票字段）。
+   - **`v0.1.7+` 采集端架构与导入器派生机制**：
+     - `lowendaff-bench v0.1.7+` 移除了采集端主观 `origin` 字段，直接查询 RIPEstat `rir-stats-country` 输出顶层 `rir` + `registered_country`（回退 `whois` 时自动过滤客户子段 `ASSIGNED PA` / `SUB-ALLOCATED PA`）及 5 源 `geolocation[]`；`lowendaff_ui` 导入器自动聚合 5 源国家票数，结合真实物理机房国家 `editorial.country`（`DC`）派生 `原生 / 广播判定`。导入前后仍**必须**执行下方 `verify_ip_origin.py` 独立复核（防止采集时 RIPEstat 网络超时导致 `registered_country` 缺失，或双栈混合属性在正文中误写）。
    - **判定矩阵与三大常见误判陷阱**：
      - **`Reg === DC`**：判定为 **`原生 IP（{DC}）`**（若商业 GeoIP 多数票漂移至其他国家 `X !== DC`，须在 `## 评` 点明「反向定位漂移」及实际流媒体解锁分区）。
      - **`Reg !== DC`**：**一律判定为 `广播 IP（注册地 {Reg}，定位 {DC}）`**。
@@ -182,7 +184,7 @@ npm run review:import -- \
 # 若用户明确要求直接正式发布，追加 --publish（设置 draft: false）
 ```
 
-> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.5`，独立服务器 16 插件）。若新版 `lowendaff-bench` 新增硬件检测插件或 CPU 烤机子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts` 与 `tests/fixtures/bench/dedicated-v0.1.2.json` 并跑通 `npm run verify:bench`。
+> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.7`，独立服务器 16 插件，向下兼容 `v0.1.2`–`v0.1.6`）。若新版 `lowendaff-bench` 新增硬件检测插件、新结构体字段或 CPU 烤机子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts` 与测试夹具并跑通 `npm run verify:bench`。
 
 ---
 
@@ -201,7 +203,7 @@ npm run review:import -- \
      - `### 磁盘与文件系统` 自动标注 `接口 / 介质`（`NVMe · SSD` / `SCSI · HDD`）、ZFS 共享池 `available_bytes`、`测试目录` 标记及硬件 RAID 卡的 `阵列卷` / `直通盘` 模式；
      - **`### SMART 与健康状态`** 为独服默认必含子节（自动自适应 `GB / TB / PB` 写入量并展示坏块与 SATA CRC `接口错误`）；仅当嵌入式闪存或特殊控制器导致 `disk.health` 客观跳过时，Frontmatter `omittedSections` 会自动声明 `'disk-health'`。
    - **`## 网络信息`**：核对多物理网口的 `链路与速率`（含 `未连接（Down）`）、`聚合与默认路由`（Bond / 网桥 / 默认 IPv4·IPv6 / SR-IOV VF）及 `pcie_degraded` 降速提示。
-   - **`v0.1.4+` `## IP 质量检测` 与 `## 服务解锁测试`**：`IP 质量检测` 拆分路由宣告 ASN 与 RIR `org`，并展示 `所在城市`、`时区`、`ASN 类型`（含多源分歧标注）与 `机构类型`（含 `双 ISP` 标记）；`服务解锁测试` 固定渲染 5 列表 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`（`原生` / `DNS` / `—`），前端自动渲染流媒体平台品牌图标、语义状态图标（`✓` / `✕` / `?`）与区域国旗。
+   - **`v0.1.7+` `## IP 质量检测`、`### 地理位置数据源` 与 `## 服务解锁测试`（兼容 `v0.1.4`–`v0.1.6`）**：`IP 质量检测` 拆分路由宣告 ASN 与 RIR `org`，展示 `所在城市`、`时区`、`ASN 类型`（含多源分歧标注）与 `机构类型`（含 `双 ISP` 标记），且 `v0.1.7+` 额外渲染 4 列 **`### 地理位置数据源`**（双栈自动拆为 `### IPv4 地理位置数据源` / `### IPv6 地理位置数据源`：`数据源 | 国家 / 地区 | 城市 / 区域 | 时区`），并列展示 `IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is` 五源原始结果；`服务解锁测试` 固定渲染 5 列表 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`（`原生` / `DNS` / `—`），前端自动渲染流媒体平台品牌图标、语义状态图标（`✓` / `✕` / `?`）与区域国旗。
    - **`v0.1.5+` `## TCP 延迟测试`（`network.tcping`）与 10 大标准章节**：`v0.1.5+` 默认新增 `TCP 延迟测试`（网络检测 → `TCP 延迟` 页签，6 列展示双栈非特权 TCP 握手最小/均值、中位/P95、最大/抖动与丢包状态；`0.1.4` 及更早旧稿自动豁免）；`0.1.2+` 默认包含 `路由追踪` 与 `TCP 大包回程路由`，路由表头严格锁定为 6 列 `跳数 | 应答地址（脱敏） | ASN | 运营商 | 位置 | 最小 RTT（ms）`，不可用或探测失败目标自动转义为安全行内代码并归入对应运营商/服务标签页。
 
 ---
