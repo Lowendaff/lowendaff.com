@@ -468,18 +468,39 @@ def load_targets_from_report(
         if ipq.get('asn') is not None:
             asns.append(f"AS{ipq['asn']}")
         bgp_fam = bgp_out.get(fam_key)
-        if isinstance(bgp_fam, dict) and bgp_fam.get('asn') is not None:
-            bgp_asn = f"AS{bgp_fam['asn']}"
-            if bgp_asn not in asns:
-                asns.append(bgp_asn)
+        if isinstance(bgp_fam, dict):
+            raw_bgp_asn = bgp_fam.get('origin_asn') or bgp_fam.get('asn')
+            if raw_bgp_asn is not None:
+                bgp_asn = f'AS{raw_bgp_asn}'
+                if bgp_asn not in asns:
+                    asns.append(bgp_asn)
 
-        votes = ipq.get('geo_votes') or []
-        geo_total = ipq.get('geo_total')
-        votes_str = '、'.join(
-            f"{v['country']}（{v['count']}/{geo_total}）" for v in votes if 'country' in v
-        ) or ipq.get('geo_country')
-        geo_majority = votes[0]['country'] if votes else ipq.get('geo_country')
+        geo_obs = [
+            g
+            for g in (ipq.get('geolocation') or [])
+            if isinstance(g, dict) and not g.get('issue') and g.get('country')
+        ]
+        if geo_obs:
+            counts: dict[str, int] = {}
+            for g in geo_obs:
+                cc = str(g['country']).strip().upper()
+                counts[cc] = counts.get(cc, 0) + 1
+            sorted_counts = sorted(counts.items(), key=lambda x: -x[1])
+            votes_str = '、'.join(
+                f'{cc}（{cnt}/{len(geo_obs)}）' for cc, cnt in sorted_counts
+            )
+            geo_majority = sorted_counts[0][0]
+        else:
+            votes = ipq.get('geo_votes') or []
+            geo_total = ipq.get('geo_total')
+            votes_str = '、'.join(
+                f"{v['country']}（{v['count']}/{geo_total}）"
+                for v in votes
+                if 'country' in v
+            ) or ipq.get('geo_country')
+            geo_majority = votes[0]['country'] if votes else ipq.get('geo_country')
 
+        has_legacy_origin = 'origin' in ipq
         targets.append(
             {
                 'label': fam_label,
@@ -490,7 +511,9 @@ def load_targets_from_report(
                 'geo_majority': geo_majority,
                 'current_rir': ipq.get('rir'),
                 'current_reg': ipq.get('registered_country'),
-                'current_verdict': format_report_origin(ipq.get('origin')),
+                'current_verdict': format_report_origin(ipq.get('origin'))
+                if has_legacy_origin
+                else None,
             }
         )
     return dc, zh_tags, en_tags, targets

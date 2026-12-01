@@ -5728,176 +5728,327 @@
       }
     },
     "IpQualityFamily": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "address",
-        "asn",
-        "org",
-        "hostname",
-        "rir",
-        "registered_country",
-        "geo_country",
-        "geo_votes",
-        "geo_total",
-        "origin",
-        "usage",
-        "scores",
-        "factors",
-        "dnsbl",
-        "mail",
-        "notes",
-        "city",
-        "region",
-        "timezone",
-        "asn_usage",
-        "company_usage",
-        "dual_isp",
-        "usage_sources"
-      ],
-      "properties": {
-        "address": {
-          "type": "string",
-          "description": "Public IP when show_ip is true, else masked."
-        },
-        "asn": {
-          "type": ["integer", "null"],
-          "minimum": 0
-        },
-        "org": {
-          "type": ["string", "null"]
-        },
-        "hostname": {
-          "type": ["string", "null"],
-          "description": "Shown only when show_ip is true, else null."
-        },
-        "rir": {
-          "type": ["string", "null"]
-        },
-        "registered_country": {
-          "type": ["string", "null"]
-        },
-        "geo_country": {
-          "type": ["string", "null"]
-        },
-        "geo_votes": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/IpQualityGeoVote"
-          }
-        },
-        "geo_total": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "origin": {
-          "$ref": "#/$defs/IpQualityOrigin"
-        },
-        "usage": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/IpQualityUsageType"
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address",
+            "asn",
+            "org",
+            "hostname",
+            "rir",
+            "registered_country",
+            "geo_country",
+            "geo_votes",
+            "geo_total",
+            "origin",
+            "usage",
+            "scores",
+            "factors",
+            "dnsbl",
+            "mail",
+            "notes",
+            "city",
+            "region",
+            "timezone",
+            "asn_usage",
+            "company_usage",
+            "dual_isp",
+            "usage_sources"
+          ],
+          "properties": {
+            "address": {
+              "type": "string",
+              "description": "Public IP when show_ip is true, else masked."
             },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "scores": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "prefixItems": [
-              {
-                "type": "string"
-              },
-              {
-                "$ref": "#/$defs/IpQualityScoreVerdict"
+            "asn": {
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "org": {
+              "type": ["string", "null"]
+            },
+            "hostname": {
+              "type": ["string", "null"],
+              "description": "Shown only when show_ip is true, else null."
+            },
+            "rir": {
+              "type": ["string", "null"]
+            },
+            "registered_country": {
+              "type": ["string", "null"]
+            },
+            "geo_country": {
+              "type": ["string", "null"]
+            },
+            "geo_votes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityGeoVote"
               }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
-          }
-        },
-        "factors": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/IpQualityFactorSummary"
-          }
-        },
-        "dnsbl": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/IpQualityDnsblSummary"
             },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "mail": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/IpQualityMailCheck"
-          }
-        },
-        "notes": {
-          "type": "array",
-          "items": {
-            "type": "array",
-            "prefixItems": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "string"
+            "geo_total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "origin": {
+              "$ref": "#/$defs/IpQualityOrigin"
+            },
+            "usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scores": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/IpQualityScoreVerdict"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
               }
-            ],
-            "items": false,
-            "minItems": 2,
-            "maxItems": 2
+            },
+            "factors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityFactorSummary"
+              }
+            },
+            "dnsbl": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityDnsblSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mail": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityMailCheck"
+              }
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "city": {
+              "type": ["string", "null"]
+            },
+            "region": {
+              "type": ["string", "null"]
+            },
+            "timezone": {
+              "type": ["string", "null"]
+            },
+            "asn_usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "company_usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dual_isp": {
+              "type": ["boolean", "null"]
+            },
+            "usage_sources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityUsageSource"
+              }
+            }
           }
         },
-        "city": {
-          "type": ["string", "null"]
-        },
-        "region": {
-          "type": ["string", "null"]
-        },
-        "timezone": {
-          "type": ["string", "null"]
-        },
-        "asn_usage": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/IpQualityUsageType"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address",
+            "asn",
+            "org",
+            "hostname",
+            "rir",
+            "registered_country",
+            "usage",
+            "scores",
+            "factors",
+            "dnsbl",
+            "mail",
+            "notes",
+            "asn_usage",
+            "company_usage",
+            "dual_isp",
+            "usage_sources",
+            "geolocation"
+          ],
+          "properties": {
+            "address": {
+              "type": "string",
+              "description": "Public IP when show_ip is true, else masked."
             },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "company_usage": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/IpQualityUsageType"
+            "asn": {
+              "type": ["integer", "null"],
+              "minimum": 0
             },
-            {
-              "type": "null"
+            "org": {
+              "type": ["string", "null"]
+            },
+            "hostname": {
+              "type": ["string", "null"],
+              "description": "Shown only when show_ip is true, else null."
+            },
+            "rir": {
+              "type": ["string", "null"]
+            },
+            "registered_country": {
+              "type": ["string", "null"]
+            },
+            "usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "scores": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "$ref": "#/$defs/IpQualityScoreVerdict"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "factors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityFactorSummary"
+              }
+            },
+            "dnsbl": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityDnsblSummary"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mail": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityMailCheck"
+              }
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "asn_usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "company_usage": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/IpQualityUsageType"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dual_isp": {
+              "type": ["boolean", "null"]
+            },
+            "usage_sources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityUsageSource"
+              }
+            },
+            "geolocation": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IpQualityGeoSource"
+              }
             }
-          ]
-        },
-        "dual_isp": {
-          "type": ["boolean", "null"]
-        },
-        "usage_sources": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/IpQualityUsageSource"
           }
         }
-      }
+      ]
     },
     "IpQualityOutput": {
       "type": "object",
@@ -6620,6 +6771,48 @@
     "IpMediaUnlockMode": {
       "type": "string",
       "enum": ["native", "dns"]
+    },
+    "IpQualityGeoIssue": {
+      "type": "string",
+      "enum": [
+        "BlockedWaf",
+        "RateLimited",
+        "NoAddress",
+        "TimedOut",
+        "Unexpected"
+      ]
+    },
+    "IpQualityGeoSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "country", "city", "region", "timezone", "issue"],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "country": {
+          "type": ["string", "null"]
+        },
+        "city": {
+          "type": ["string", "null"]
+        },
+        "region": {
+          "type": ["string", "null"]
+        },
+        "timezone": {
+          "type": ["string", "null"]
+        },
+        "issue": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IpQualityGeoIssue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
     }
   }
 }

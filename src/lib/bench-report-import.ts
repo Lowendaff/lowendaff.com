@@ -1674,8 +1674,13 @@ export function renderBenchReport(
             : '本轮因内存不足（OutOfMemory）未能完成跑分。',
         );
       } else {
+        const timedOutSecs = gbFail.failure?.Run?.Tool?.TimedOut?.secs;
         const reason =
-          typeof gbFail.failure === 'string' ? gbFail.failure : '执行异常';
+          typeof gbFail.failure === 'string'
+            ? gbFail.failure
+            : typeof timedOutSecs === 'number'
+              ? `执行超时 ${timedOutSecs}s`
+              : '执行异常';
         para(`本轮未能完成跑分（${reason}）。`);
       }
     }
@@ -2188,14 +2193,53 @@ export function renderBenchReport(
       const ipq = ipqOut![familyKey] as AnyRecord;
       const prefix = multiFamily ? `${familyLabel} ` : '';
       heading(3, `${familyLabel} 基础属性与归属`);
-      const votesStr = (ipq.geo_votes ?? [])
-        .map((v: AnyRecord) => `${v.country}（${v.count}/${ipq.geo_total}）`)
+      const geoObs: AnyRecord[] = Array.isArray(ipq.geolocation)
+        ? ipq.geolocation
+        : [];
+      const validGeoObs = geoObs.filter(
+        (g) => !g.issue && typeof g.country === 'string' && g.country.trim(),
+      );
+      const geoCounts = new Map<string, number>();
+      for (const g of validGeoObs) {
+        const cc = String(g.country).trim().toUpperCase();
+        geoCounts.set(cc, (geoCounts.get(cc) ?? 0) + 1);
+      }
+      const derivedGeoVotes = [...geoCounts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([cc, count]) => `${cc}（${count}/${validGeoObs.length}）`)
         .join('、');
+      const votesStr =
+        (ipq.geo_votes ?? [])
+          .map((v: AnyRecord) => `${v.country}（${v.count}/${ipq.geo_total}）`)
+          .join('、') || derivedGeoVotes;
+      const primaryCityObs = validGeoObs.find((g) => g.city || g.region);
+      const primaryTzObs = validGeoObs.find((g) => g.timezone);
+      const resolvedLocation =
+        formatIpLocation(ipq.city, ipq.region) ??
+        (primaryCityObs
+          ? formatIpLocation(primaryCityObs.city, primaryCityObs.region)
+          : null);
+      const resolvedTimezone = ipq.timezone ?? primaryTzObs?.timezone ?? null;
+      const resolvedOrigin = (() => {
+        if ('origin' in ipq) return formatIpOrigin(ipq.origin);
+        const reg =
+          typeof ipq.registered_country === 'string'
+            ? ipq.registered_country.trim().toUpperCase()
+            : '';
+        const dc = (editorial.country || '').trim().toUpperCase();
+        if (reg && dc) {
+          return reg === dc
+            ? `原生 IP（${dc}）`
+            : `广播 IP（注册地 ${reg}，定位 ${dc}）`;
+        }
+        return '未知';
+      })();
       const hasV014IpFields =
         'asn_usage' in ipq ||
         'company_usage' in ipq ||
         'city' in ipq ||
-        'timezone' in ipq;
+        'timezone' in ipq ||
+        'geolocation' in ipq;
       const ipSummaryRows: unknown[][] = [
         ['检测地址（脱敏）', maskIpAddress(ipq.address)],
         [
@@ -2208,12 +2252,12 @@ export function renderBenchReport(
           '注册国家 / GeoIP 投票',
           `${ipq.registered_country || '—'} / ${votesStr || ipq.geo_country || '—'}`,
         ],
-        ['原生 / 广播判定', formatIpOrigin(ipq.origin)],
+        ['原生 / 广播判定', resolvedOrigin],
       ];
       if (hasV014IpFields) {
         ipSummaryRows.push(
-          ['所在城市', formatIpLocation(ipq.city, ipq.region) ?? '未知'],
-          ['时区', ipq.timezone ?? '未知'],
+          ['所在城市', resolvedLocation ?? '未知'],
+          ['时区', resolvedTimezone ?? '未知'],
           [
             'ASN 类型',
             formatAsnUsage(ipq.asn_usage, ipq.usage_sources) ?? '未知',
@@ -2230,6 +2274,28 @@ export function renderBenchReport(
         ]);
       }
       table(['项目', '检测结果'], ipSummaryRows);
+      if (geoObs.length > 0) {
+        heading(3, `${prefix}地理位置数据源`);
+        table(
+          ['数据源', '国家 / 地区', '城市 / 区域', '时区'],
+          geoObs.map((g) => {
+            if (g.issue) {
+              return [
+                g.source,
+                MEDIA_VERDICT_CN[g.issue] ?? String(g.issue),
+                null,
+                null,
+              ];
+            }
+            return [
+              g.source,
+              g.country ?? null,
+              formatIpLocation(g.city, g.region),
+              g.timezone ?? null,
+            ];
+          }),
+        );
+      }
       if ((ipq.scores ?? []).length > 0) {
         heading(3, `${prefix}风险评分与安全情报`);
         table(

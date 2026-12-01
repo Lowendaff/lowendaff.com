@@ -904,3 +904,101 @@ test('renderBenchReport generates bilingual en frontmatter and buyMarkdown/verdi
     '/en/reviews/fixturecloud-amsterdam-vps-benchmark-review-20261125/',
   );
 });
+
+test('v0.1.7 ip.quality geolocation observations validate against schemas and derive votes, origin, and provider table', async () => {
+  const [reportSchema, vpsSchema, base] = await Promise.all([
+    readJson('schemas/bench/lowendaff-bench-report.schema.json'),
+    readJson('schemas/bench/lowendaff-bench-vps.schema.json'),
+    readJson('tests/fixtures/bench/vps-v0.1.2.json'),
+  ]);
+  const v017 = structuredClone(base);
+  v017.version = '0.1.7';
+  const ipqRun = v017.runs.find((r) => r.id === 'ip.quality');
+  ipqRun.output.ipv4 = {
+    address: '23.190.*.*',
+    asn: 22357,
+    org: 'Secure Shores Data Center',
+    hostname: null,
+    rir: 'ARIN',
+    registered_country: 'BS',
+    geolocation: [
+      {
+        source: 'IPinfo',
+        country: 'BS',
+        city: 'Nassau',
+        region: 'New Providence',
+        timezone: 'America/Nassau',
+        issue: null,
+      },
+      {
+        source: 'Cloudflare',
+        country: 'BS',
+        city: null,
+        region: null,
+        timezone: null,
+        issue: null,
+      },
+      {
+        source: 'DB-IP',
+        country: null,
+        city: null,
+        region: null,
+        timezone: null,
+        issue: 'TimedOut',
+      },
+    ],
+    usage: null,
+    asn_usage: null,
+    company_usage: null,
+    dual_isp: null,
+    usage_sources: [],
+    scores: [
+      ['Scamalytics', { Numeric: { score: 0, max: 100, level: 'Low' } }],
+    ],
+    factors: [{ factor: 'Proxy', checked: 2, flagged_by: [] }],
+    dnsbl: { checked: 19, refused: 5, listed: [] },
+    mail: [],
+    notes: [],
+  };
+  assert.deepEqual(validateJsonSchema(v017, reportSchema), []);
+  assert.deepEqual(validateJsonSchema(v017, vpsSchema), []);
+
+  const nativeRendered = renderBenchReport(
+    v017,
+    {
+      vendor: 'Secure Shore Cloud',
+      country: 'BS',
+      location: '巴哈马拿骚',
+      geo: { city: '拿骚', latitude: 25.048, longitude: -77.3554 },
+      publishedAt: '2026-12-01',
+      testedAt: '2026-12-01 22:50 CST',
+    },
+    { assetSlug: 'fixture-bs' },
+  );
+  assert(
+    nativeRendered.mdx.includes('| 注册国家 / GeoIP 投票 | BS / BS（2/2） |'),
+  );
+  assert(nativeRendered.mdx.includes('| 原生 / 广播判定 | 原生 IP（BS） |'));
+  assert(nativeRendered.mdx.includes('| 所在城市 | Nassau, New Providence |'));
+  assert(nativeRendered.mdx.includes('| 时区 | America/Nassau |'));
+  assert(nativeRendered.mdx.includes('### 地理位置数据源'));
+  assert(nativeRendered.mdx.includes('| DB-IP | 超时 | — | — |'));
+
+  const broadcastRendered = renderBenchReport(
+    v017,
+    {
+      vendor: 'Secure Shore Cloud',
+      country: 'US',
+      location: '美国迈阿密',
+      geo: { city: '迈阿密', latitude: 25.7617, longitude: -80.1918 },
+      publishedAt: '2026-12-01',
+      testedAt: '2026-12-01 22:50 CST',
+    },
+    { assetSlug: 'fixture-bs-us' },
+  );
+  assert(
+    broadcastRendered.mdx.includes(
+      '| 原生 / 广播判定 | 广播 IP（注册地 BS，定位 US） |',
+    ),
+  );
+});

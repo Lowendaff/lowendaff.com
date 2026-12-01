@@ -43,6 +43,9 @@ const EXACT_HEADINGS_EN: Record<string, string> = {
   // IP Reputation
   'IPv4 基础属性与归属': 'IPv4 Attributes & Registration',
   'IPv6 基础属性与归属': 'IPv6 Attributes & Registration',
+  地理位置数据源: 'Geolocation Providers',
+  'IPv4 地理位置数据源': 'IPv4 Geolocation Providers',
+  'IPv6 地理位置数据源': 'IPv6 Geolocation Providers',
   风险评分与安全情报: 'Risk Scores & Threat Intelligence',
   'IPv4 风险评分与安全情报': 'IPv4 Risk Scores & Threat Intelligence',
   'IPv6 风险评分与安全情报': 'IPv6 Risk Scores & Threat Intelligence',
@@ -189,6 +192,9 @@ const EXACT_HEADERS_EN: Record<string, string> = {
   // IP Reputation
   检测结果: 'Result',
   数据源: 'Source',
+  '国家 / 地区': 'Country / Region',
+  '城市 / 区域': 'City / Subdivision',
+  时区: 'Timezone',
   评估结果: 'Assessment',
   风险维度: 'Signal',
   核验源数: 'Sources Checked',
@@ -448,6 +454,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   '中国电信/CN2': 'China Telecom CN2',
   电信CN2: 'China Telecom CN2',
   '中国电信/骨干网': 'China Telecom Backbone',
+  '电信/骨干网': 'China Telecom Backbone',
   中国电信国际: 'China Telecom Global',
   '中国电信（香港）': 'China Telecom (HK)',
   'chinatelecom.cn 电信': 'China Telecom',
@@ -459,6 +466,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   中国移动: 'China Mobile',
   '中国移动/基站WiFi': 'China Mobile',
   '中国移动/骨干网': 'China Mobile Backbone',
+  '移动/骨干网': 'China Mobile Backbone',
   中国移动国际有限公司: 'China Mobile International',
   '中国移动（香港）': 'China Mobile (HK)',
   谷歌公司: 'Google',
@@ -479,6 +487,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   天海信息科技: 'SkySea InfoTech',
   日本凯迪迪爱通信技术有限公司: 'KDDI',
   西班牙电信集团: 'Telefónica',
+  澳大利亚电讯国际有限公司: 'Telstra International',
   // Synthetic fixture fallbacks
   立即购买: 'Order Now',
   待填写: 'TBD',
@@ -931,7 +940,9 @@ export function translateBenchmarkParagraphHtml(
   }
   const gbFail = trimmed.match(/^本轮未能完成跑分（(.+)）。$/);
   if (gbFail) {
-    return `Did not complete (${gbFail[1].replace('执行异常', 'execution fault')}).`;
+    return `Did not complete (${gbFail[1]
+      .replace('执行异常', 'execution fault')
+      .replace(/执行超时\s*(\d+)s/, 'timed out after $1s')}).`;
   }
   const pmMatch = trimmed.match(
     /^CPU Mark 为 ([\d.]+)，单线程子项为 ([\d.]+)。各子项不相加。$/,
