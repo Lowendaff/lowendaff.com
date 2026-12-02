@@ -187,8 +187,8 @@ const DIRECTIONS: readonly {
   return { ux, uy, angleCost };
 });
 
-const DESKTOP_GAPS = [10, 22, 38, 58, 82, 110, 140] as const;
-const MOBILE_GAPS = [8, 17, 28, 42, 58, 76, 96] as const;
+const DESKTOP_GAPS = [10, 22, 38, 58, 82, 110, 140, 172] as const;
+const MOBILE_GAPS = [8, 17, 28, 42, 58, 76, 96, 118] as const;
 
 /**
  * Cartographic multi-ring callout & leader-line layout solver:
@@ -213,7 +213,7 @@ export function layoutGlobeLabels(
   const otherDotClear = compact ? 8 : 10;
   const selfDotClear = compact ? 7 : 9;
   const gaps = compact ? MOBILE_GAPS : DESKTOP_GAPS;
-  const maxLeaderGap = compact ? 108 : 162;
+  const maxLeaderGap = compact ? 138 : 184;
 
   const hws = new Float64Array(n);
   const hhs = new Float64Array(n);
@@ -501,7 +501,7 @@ export function layoutGlobeLabels(
     cy[i] = Math.max(minY, Math.min(maxY, cy[i]));
   };
 
-  for (let iter = 0; iter < 44; iter++) {
+  for (let iter = 0; iter < 64; iter++) {
     let moved = false;
 
     // 1. Pill-vs-Dot clearance first (never cover own dot or any neighbor's dot)
@@ -688,6 +688,44 @@ export function layoutGlobeLabels(
             bestRescueScore = sc;
             bestRX = rx;
             bestRY = ry;
+          }
+        }
+      }
+      // Fallback 2D pocket scan when dense clusters block all 16 radial rays
+      if (bestRescueScore > 250) {
+        const stepX = compact ? 16 : 22;
+        const stepY = compact ? 12 : 16;
+        for (
+          let gy = stageMargin + hh;
+          gy <= stageHeight - stageMargin - hh + 0.5;
+          gy += stepY
+        ) {
+          for (
+            let gx = stageMargin + hw;
+            gx <= stageWidth - stageMargin - hw + 0.5;
+            gx += stepX
+          ) {
+            const candRect: Rect = {
+              left: gx - hw,
+              top: gy - hh,
+              right: gx + hw,
+              bottom: gy + hh,
+            };
+            const candOv = calcHardOverlap(candRect);
+            if (candOv > 0.5) continue;
+            let candDotOv = 0;
+            for (let k = 0; k < n; k++) {
+              candDotOv += overlapArea(candRect, dotRects[k]);
+            }
+            const sc =
+              candOv * 500 +
+              candDotOv * 200 +
+              Math.hypot(gx - item.x, gy - item.y) * 0.5;
+            if (sc < bestRescueScore) {
+              bestRescueScore = sc;
+              bestRX = gx;
+              bestRY = gy;
+            }
           }
         }
       }

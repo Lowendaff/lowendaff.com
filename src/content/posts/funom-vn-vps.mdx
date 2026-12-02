@@ -9,6 +9,7 @@ title: 'Funom 越南胡志明市 VPS 测试记录'
 description: '实测机型为越南胡志明市 2026 黑五特价高配档 Sale 3（4 vCPU Xeon Gold 6133、8 GB DDR4 ECC 内存、50 GB 企业级 SSD、1 Gbps 不限流量）。APNIC 越南原生商业 IP 解锁越区 Netflix、YouTube Premium 与 Max；下文记录 CPU 八项基准、内存、fio、IP 质量、三网测速、TCP 延迟测试及 73 个 IPv4 回程与 18 个 TCP 大包回程。'
 author: 'jam'
 publishedAt: '2026-11-27'
+updatedAt: '2026-12-02'
 testedAt: '2026-11-27 06:36 CST'
 vendor: 'Funom'
 country: 'VN'
@@ -57,6 +58,10 @@ en:
     On public bandwidth and China 3-Carrier Return Routes, Sale 3 saturated its 1 Gbps port: Cloudflare Singapore reached 934 Mbps download, iperf3 Tokyo achieved ~883–899 Mbps bidirectional (92 ms), and Los Angeles hit ~780–819 Mbps. Toward mainland China, China Mobile stood out via FPT Telecom into PCCW / CMI direct peering, delivering 48.7 ms TCP latency to Guangzhou Mobile (518 Mbps download / 780 Mbps upload) and ~56–58 ms to Nanning, Haikou, and Changsha Mobile; China Telecom 163 large-packet return routes detoured via NTT (with 10%–60% evening peak packet loss in select provinces), whereas CN2 targets routed directly onto AS4809 (~77 ms to Shanghai CN2); China Unicom returned via CUG at ~230–270 ms latency with 0% packet loss.
 
     Supported payment methods include Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and cryptocurrencies (Crypto / USDT). Under Vietnamese law, Funom strictly prohibits bulk spam, packet scanning, shared-resource crypto mining, and copyright infringement; because free trials are available on select standard plans, delivered paid VPS instances are generally non-refundable without cause.
+
+    **2026-12-02 Update (Community Telemetry Warning):** Community members reported discovering `sshd-telemetry.service` (injected via `qemu-ga` `guest-exec` on KVM nodes and connecting to `traffic.cloud247.vn`) and `vpsmon-agent.service` (reporting metrics and remote command state to `billing.funom.com/.../ingest.php`) on select Funom instances (evidence below). Users should audit active systemd services and guest agents or reinstall a clean OS image before production use.
+
+    ![Community-Reported Funom Guest Telemetry and Monitoring Services](/archive-assets/funom-vn-vps/funom-telemetry-evidence.jpg)
 ---
 
 ## 买
@@ -80,6 +85,10 @@ Funom 为总部位于越南河内的本土主机服务商，本次 2026 黑色�
 网络与三网回程方面，Sale 3 的 1 Gbps 端口实测跑满：Cloudflare 新加坡节点下行达 934 Mbps，iperf3 东京双向约 883–899 Mbps（92 ms）、美西洛杉矶约 780–819 Mbps。对华方向移动表现最为亮眼，回程经 FPT Telecom 接 PCCW / CMI 直连入境，广州移动 TCP 延迟低至 48.7 ms（实测下行 518 Mbps / 上行 780 Mbps），南宁、海口、长沙移动约 56–58 ms；电信大包回程普通 163 绕 NTT（部分省份晚高峰存在 10%–60% 丢包），CN2 目标可直走 AS4809（上海 CN2 约 77 ms）；联通回程经 CUG 绕转，延迟约 230–270 ms 但丢包率为 0%。
 
 付款方式支持：借记卡或信用卡（Debit or Credit Card）、越南本地银行转账（Chuyển Khoản Ngân Hàng - Việt Nam）、贝宝（PayPal）以及加密货币（Crypto / USDT）。合规条款方面，商家受越南法律管辖，严禁群发垃圾邮件、发包扫描、共享资源挖矿与侵权滥用；由于部分常规机型支持先试用后购买，已交付的付费 VPS 原则上不支持无理由退款。
+
+**2026-12-02 补充提示（群友遥测服务反馈）**：据群友排查反馈，Funom 部分机器存在 `sshd-telemetry.service`（经宿主机 `qemu-ga` 注入并外联 `traffic.cloud247.vn`）与 `vpsmon-agent.service`（外联 `billing.funom.com/.../ingest.php` 上报指标并含命令处理结构）等遥测/管控服务（排查证据见下图）。建议入手后先排查系统服务与 Guest Agent，或直接重装纯净系统。
+
+![群友反馈的 Funom 机器后台遥测与监控服务排查记录](/archive-assets/funom-vn-vps/funom-telemetry-evidence.jpg)
 
 ## 系统信息
 

@@ -488,6 +488,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   日本凯迪迪爱通信技术有限公司: 'KDDI',
   西班牙电信集团: 'Telefónica',
   澳大利亚电讯国际有限公司: 'Telstra International',
+  越南互联网络信息中心: 'VNNIC',
   // Synthetic fixture fallbacks
   立即购买: 'Order Now',
   待填写: 'TBD',
