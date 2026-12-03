@@ -31,6 +31,8 @@ export interface TopicHub {
 const VENDOR_SLUG_OVERRIDES: Record<string, string> = {
   物语云: 'wuyuidc',
   弘速云: 'hosuyun',
+  筋斗云: 'nimbus',
+  筋斗雲: 'nimbus',
 };
 
 export function vendorHubSlug(vendor: string): string {

@@ -1837,10 +1837,12 @@ export function renderBenchReport(
 
   // ## 磁盘性能测试
   let hasDiskHealth = false;
+  const fioRun = (report.runs as AnyRecord[]).find((r) => r.id === 'disk.fio');
   if (
     (storInfo.disks ?? []).length > 0 ||
     completedRuns['disk.health'] ||
-    completedRuns['disk.fio']
+    completedRuns['disk.fio'] ||
+    fioRun?.status === 'skipped'
   ) {
     heading(2, '磁盘性能测试');
     const raidCards: AnyRecord[] = Array.isArray(storInfo.raid)
@@ -2017,6 +2019,24 @@ export function renderBenchReport(
           return [t.block_size, failLabel, null, failLabel, null];
         }),
       );
+    } else if (fioRun?.status === 'skipped') {
+      heading(3, 'fio');
+      const lowSpaceMatch =
+        typeof fioRun.reason === 'string'
+          ? fioRun.reason.match(
+              /^the test directory has less than ([\d.]+ GiB) free \(only ([\d.]+ GiB)\)$/i,
+            )
+          : null;
+      if (lowSpaceMatch) {
+        para(
+          `本轮因测试目录剩余可用空间不足 ${lowSpaceMatch[1]}（实测仅余 ${lowSpaceMatch[2]}）自动跳过跑分。`,
+        );
+      } else {
+        const reasonTxt = redactInlineIpTokens(
+          String(fioRun.reason ?? fioRun.status_text ?? '条件不满足'),
+        );
+        para(`本轮自动跳过跑分（${reasonTxt}）。`);
+      }
     }
   }
 

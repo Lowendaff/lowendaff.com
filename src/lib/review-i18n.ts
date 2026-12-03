@@ -458,6 +458,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   中国电信国际: 'China Telecom Global',
   '中国电信（香港）': 'China Telecom (HK)',
   'chinatelecom.cn 电信': 'China Telecom',
+  'chinatelecomglobal.com 电信': 'China Telecom Global',
   中国联通: 'China Unicom',
   '中国联通/骨干网': 'China Unicom Backbone',
   '联通/骨干网': 'China Unicom Backbone',
@@ -985,6 +986,16 @@ export function translateBenchmarkParagraphHtml(
       ? ` Estimated ZFS slack requires at least ${fioMatch[2]} of free pool space.`
       : '';
     return `Test file size: ${fioMatch[1]}. Bandwidth reported in native fio units (KiB/s).${zfs}`;
+  }
+  const fioLowSpace = trimmed.match(
+    /^本轮因测试目录剩余可用空间不足 ([\d.]+ GiB)（实测仅余 ([\d.]+ GiB)）自动跳过跑分。$/,
+  );
+  if (fioLowSpace) {
+    return `Skipped automatically because the test directory had less than ${fioLowSpace[1]} of free space (only ${fioLowSpace[2]} available).`;
+  }
+  const fioSkipped = trimmed.match(/^本轮自动跳过跑分（([\s\S]+)）。$/);
+  if (fioSkipped) {
+    return `Skipped automatically (${fioSkipped[1].replace('条件不满足', 'precondition not met')}).`;
   }
 
   // Network Info paragraphs

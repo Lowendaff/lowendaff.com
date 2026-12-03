@@ -22,6 +22,8 @@ export const HREFLANG_CODE: Record<Locale, string> = {
 const VENDOR_EN_NAMES: Record<string, string> = {
   物语云: 'WuyuIDC',
   弘速云: 'Hosuyun',
+  筋斗云: 'Nimbus',
+  筋斗雲: 'Nimbus',
 };
 
 export function vendorDisplayName(
