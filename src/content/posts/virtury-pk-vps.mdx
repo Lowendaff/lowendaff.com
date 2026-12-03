@@ -53,15 +53,23 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://virtury.com/tos) · [Privacy Policy](https://virtury.com/privacy)
   verdictMarkdown: |-
-    Virtury Cloud is one of the very few providers operating local cloud infrastructure in Pakistan’s capital, Islamabad, complete with a public Looking Glass (`lg.virtury.com`) for Ping, MTR, Traceroute, and iPerf3 checks. One important caveat up front: our test VM is a legacy low-spec promo unit from an earlier sale (1 vCPU Common KVM / 512 MB RAM / 10 GB disk / IPv4-only) without AES instruction passthrough and with ~458 MiB usable RAM (no swap, causing both Geekbench 6 and y-cruncher to skip due to low memory; host CPU steal (%st) averaged 1.53% with a 16.83% peak, though the underlying NVMe array still delivered 15,379 / 15,407 IOPS in fio 4K random R/W and 560–598 MiB/s in 1M sequential R/W). Hardware benchmarks here should therefore not be extrapolated to current $10/mo DDR4 + NVMe plans; the real story is Pakistan’s local and subsea network topology.
+    Virtury Cloud is one of the few providers operating local infrastructure in Islamabad, Pakistan, with a public Looking Glass (`lg.virtury.com`) for Ping, MTR, Traceroute, and iPerf3 tests. Our test VM is an older low-spec promo slice (1 vCPU Common KVM / 512 MB RAM / 10 GB disk / IPv4-only), so its CPU scores shouldn’t be used to judge current $10/mo DDR4 + NVMe plans—the focus here is Pakistan’s local IP and subsea routing.
 
-    IP hygiene and ASN topology are authentically local: the instance receives an APNIC Pakistan single-stack Native IPv4 (`/24`, RIR identifier `VCL-PK`, timezone `Asia/Karachi`) originated by Virtury Cloud Private AS150315 (RPKI valid). BGP hop 1 connects directly to Telenor Pakistan (AS24499) before feeding into national backbone PTCL (AS17557, core operator of the Karachi submarine cable landing station) and onward to Arelion, NTT, Tata, GTT, Lumen, Cogent, PCCW, Sparkle, Singtel, Telstra, TM Net, and UAE Etisalat. All four GeoIP databases pinpoint Islamabad, Pakistan Native IP status, with a 0/100 Scamalytics fraud score, 0 hits across 21 DNSBLs, and clean GreyNoise/Shodan records (ProxyCheck scores 66/100; outbound TCP port 25 is blocked by default). Streaming checks confirm native unlocks for Pakistan YouTube Premium, Apple TV+, Spotify, Crunchyroll, Twitch, and Max (Netflix Originals Only).
+    This legacy promo VM lacks AES-NI passthrough and has only ~458 MiB usable RAM with no swap, causing Geekbench 6 and y-cruncher to skip due to low memory. Host CPU steal (%st) averaged 1.53% with a 16.83% peak during testing, while the underlying NVMe array still hit 15,379 / 15,407 IOPS in fio 4K random R/W and 560–598 MiB/s in 1M sequential R/W.
 
-    International bandwidth and subsea latencies exhibit a textbook east-west dual-corridor profile, comfortably filling the advertised 500 Mbps port class: across the Mediterranean to Cloudflare Palermo, Italy (PMO), speeds hit 388.1 Mbps down / 368.0 Mbps up (0% UDP STUN loss, 0.43 ms jitter, MOS 4.40), Apple CDN four-thread transfers clocked 337.2 Mbps down / 328.2 Mbps up, and long-haul iperf3 reached 344.4 / 417.4 Mbps to Frankfurt, 268.8 / 435.7 Mbps to Tokyo, 328.2 / 368.0 Mbps to Los Angeles, and 375.7 Mbps down to New York. Shaped by Karachi’s eastbound and westbound subsea cables, eastbound TCP latency is just 60.4 ms to Mumbai, 102.7–116.8 ms to Singapore (where NTT, AWS, GCP, and Zayo peer directly), 126.9–134.0 ms to Hong Kong, and 141.0–146.2 ms to Taipei; westbound via the Arabian Sea and Red Sea into Marseille and Sicily reaches Frankfurt in 137.5–140.5 ms, Amsterdam in 153.2 ms, and London in 154.7 ms—making continental Europe faster to reach than Japan or Korea.
+    The instance receives an APNIC Pakistan single-stack Native IPv4 (`/24`, RIR identifier `VCL-PK`, timezone `Asia/Karachi`) originated by Virtury Cloud Private AS150315 (RPKI valid). BGP hop 1 connects to Telenor Pakistan (AS24499) before entering national backbone PTCL (AS17557, core operator of the Karachi submarine cable landing station) and handing off to Arelion, NTT, Tata, GTT, Lumen, Cogent, PCCW, Sparkle, Singtel, Telstra, TM Net, and UAE Etisalat.
 
-    Toward mainland China, traffic bypasses overland cross-border fiber in favor of subsea paths through Singapore or Europe, yet China 3-Carrier Return Routes remain quite usable: CAICT speedtests posted 93.4 Mbps down / 113.8 Mbps up on Shanghai Telecom (45.4–54.8 Mbps down on Beijing/Guangzhou Telecom), 55.1–72.6 Mbps down / 118.3–129.3 Mbps up on Guangzhou/Shanghai Unicom, and 123.2–131.3 Mbps up across Beijing/Shanghai/Guangzhou Mobile. Eastbound premium networks via Singapore and Hong Kong are fastest: Guangzhou and Shanghai Telecom CN2 hand off from PTCL directly to CTGNet (AS23764) in Singapore at 129.3–144.5 ms and 151.5 ms respectively (Beijing CN2 transits Telstra Singapore at 229.5–240.2 ms); Guangzhou, Shanghai, and Beijing Unicom 9929 peer in Singapore with CUG AS10099 -> AS9929 (Guangzhou 147.8–164.0 ms, Shanghai 181.5–191.2 ms with 0% loss); Shanghai Telecom 163 and Beijing Unicom 4837 also return eastbound via Singapore NTT (~201–248 ms). Meanwhile, Beijing/Guangzhou Telecom 163, Shanghai/Guangzhou Unicom 4837, and 3-city Mobile CMIN2 (207.7–250.4 ms, 0% loss) route westbound via Marseille to Frankfurt or Amsterdam, while Shanghai/Guangzhou Mobile CMNET detours via Spain and Los Angeles (~290–317 ms).
+    All four GeoIP databases confirm Islamabad, Pakistan Native IP status, paired with a 0/100 Scamalytics fraud score, 0 hits across 21 DNSBLs, and clean GreyNoise/Shodan records (ProxyCheck scores 66/100; outbound TCP port 25 is blocked by default). Used directly as an exit, it natively unlocks Pakistan YouTube Premium, Apple TV+, Spotify, Crunchyroll, Twitch, and Max (Netflix is Originals Only).
 
-    Payment methods span PayPal, 3D Secure Credit/Debit Cards, WeChat Pay, and WebMoney (+19% gateway fee). Governed by the laws of Quebec, Canada, Virtury’s Terms of Service (ToS) back KVM and LXC cloud servers with a generous 25-day refund policy to the original payment method for accounts in good standing experiencing verified performance shortfalls, unresolved technical faults, or billing errors (bare-metal dedicated servers excluded); spam, phishing, abusive scraping, and unlawful activities are strictly prohibited.
+    International throughput fills the 500 Mbps port class well: across the Mediterranean to Cloudflare Palermo, Italy (PMO), speeds reached 388.1 Mbps down / 368.0 Mbps up (0% UDP STUN loss, 0.43 ms jitter, MOS 4.40), and Apple CDN four-thread transfers hit 337.2 Mbps down / 328.2 Mbps up. Long-haul iperf3 posted 344.4 / 417.4 Mbps to Frankfurt, 268.8 / 435.7 Mbps to Tokyo, 328.2 / 368.0 Mbps to Los Angeles, and 375.7 Mbps down to New York.
+
+    Because Karachi’s subsea cables branch east and west, eastbound TCP latency is just 60.4 ms to Mumbai, 102.7–116.8 ms to Singapore (where NTT, AWS, GCP, and Zayo peer directly), 126.9–134.0 ms to Hong Kong, and 141.0–146.2 ms to Taipei. Westbound routes through the Arabian Sea and Red Sea into Marseille and Sicily reach Frankfurt in 137.5–140.5 ms, Amsterdam in 153.2 ms, and London in 154.7 ms—closer in latency to continental Europe than to Japan or Korea.
+
+    Mainland China traffic skips cross-border overland fiber and rides subsea cables via Singapore or Europe instead, yet 3-carrier speeds remain practical: CAICT clocked 93.4 Mbps down / 113.8 Mbps up on Shanghai Telecom (45.4–54.8 Mbps down on Beijing/Guangzhou Telecom), 55.1–72.6 Mbps down / 118.3–129.3 Mbps up on Guangzhou/Shanghai Unicom, and 123.2–131.3 Mbps up across Beijing, Shanghai, and Guangzhou Mobile. Eastbound Singapore paths are fastest, with Guangzhou and Shanghai Telecom CN2 handing off from PTCL to CTGNet (AS23764) in Singapore at 129.3–144.5 ms and 151.5 ms (Beijing CN2 transits Telstra Singapore at 229.5–240.2 ms).
+
+    Guangzhou, Shanghai, and Beijing Unicom 9929 peer in Singapore with CUG AS10099 -> AS9929 (Guangzhou 147.8–164.0 ms, Shanghai 181.5–191.2 ms with 0% loss), while Shanghai Telecom 163 and Beijing Unicom 4837 return via Singapore NTT (~201–248 ms). Beijing/Guangzhou Telecom 163, Shanghai/Guangzhou Unicom 4837, and 3-city Mobile CMIN2 (207.7–250.4 ms, 0% loss) head west via Marseille to Frankfurt or Amsterdam, whereas Shanghai/Guangzhou Mobile CMNET detours via Spain and Los Angeles (~290–317 ms).
+
+    Checkout accepts PayPal, 3D Secure Credit/Debit Cards, WeChat Pay, and WebMoney (+19% gateway fee). Governed by Quebec, Canada law, Virtury’s ToS covers KVM and LXC cloud servers with a 25-day refund window back to the original payment method for accounts in good standing facing verified performance shortfalls, unresolved technical faults, or billing errors (bare-metal dedicated servers excluded); spam, phishing, abusive scraping, and unlawful use are prohibited.
 ---
 
 ## 买
@@ -81,15 +89,23 @@ en:
 
 ## 评
 
-Virtury Cloud 是市面上少有深耕巴基斯坦首都伊斯兰堡（Islamabad）机房的云服务商，官网提供公开 Looking Glass（lg.virtury.com）供自助 Ping、MTR、Traceroute 与 iPerf3 测试。需要先行说明：本次实测样本为早年活动入手的低配优惠款（1 vCPU Common KVM / 512 MB 内存 / 10 GB 存储 / IPv4 单栈），虚拟 CPU 未透传 AES 指令集且系统可见内存仅约 458 MiB（未开 Swap，Geekbench 6 与 y-cruncher 均因可用内存不足跳过，全量测试期间宿主机 %st 均值 1.53%、峰值 16.83%，不过底层 NVMe 阵列 fio 4K 随机读写仍有 15,379 / 15,407 IOPS、1M 顺序读写约 560–598 MiB/s）。因此本机硬件跑分对当前 $10/月起售的常规 DDR4 + NVMe 套餐不具参考价值，核心看点在于巴基斯坦本土网络与国际路由。
+Virtury Cloud 是市面上少见扎根巴基斯坦首都伊斯兰堡（Islamabad）本土机房的服务商，官网提供公开 Looking Glass（lg.virtury.com）可自测 Ping、MTR、Traceroute 与 iPerf3。本机为早年活动入手的低配老促销款（1 vCPU Common KVM / 512 MB 内存 / 10 GB 存储 / IPv4 单栈），硬件跑分对现售 $10/月起的常规 DDR4 + NVMe 套餐无参考价值，重点看本土 IP 与海缆路由。
 
-IP 纯净度与自治域拓扑表现干净地道：本机分配 APNIC 巴基斯坦原生单栈 IPv4（/24，RIR 登记标识 VCL-PK，时区 Asia/Karachi），由自有自治域 AS150315（Virtury Cloud Private，RPKI 有效）始发宣告；BGP 路径第一跳直联挪威电信巴基斯坦分公司 Telenor Pakistan（AS24499），随即汇入巴基斯坦国家电信骨干 PTCL（AS17557，卡拉奇国际海缆登陆站核心运营商），再向外衔接 Arelion、NTT、Tata、GTT、Lumen、Cogent、PCCW、Sparkle、Singtel、Telstra、TM Net 与阿联酋 Etisalat 等国际上游。四家地理库全票识别为巴基斯坦伊斯兰堡原生 IP，Scamalytics 欺诈评分为 0/100（低风险）、21 家 DNSBL 黑名单 0 命中、GreyNoise 与 Shodan 均无负面标记（ProxyCheck 评 66/100；出站 25 端口默认封锁）。流媒体实测原生解锁巴基斯坦区 YouTube Premium、Apple TV+、Spotify、Crunchyroll、Twitch 与 Max（Netflix 为自制剧 Originals Only）。
+这台老促销机虚拟 CPU 未透传 AES 指令集，系统可见内存仅约 458 MiB 且未开 Swap，Geekbench 6 与 y-cruncher 均因内存不足跳过。全量测试期间宿主机 %st 均值 1.53%、峰值 16.83%，底层 NVMe 阵列 fio 4K 随机读写仍有 15,379 / 15,407 IOPS、1M 顺序读写约 560–598 MiB/s。
 
-国际带宽与海缆延迟呈现鲜明的“东西双走廊”特征：实测吞吐充分跑满官方标称的 500 Mbps 端口级别——跨地中海至意大利巴勒莫 Cloudflare（PMO）下行 388.1 Mbps / 上行 368.0 Mbps（UDP STUN 零丢包、抖动仅 0.43 ms、MOS 4.40），Apple CDN 四线程下行 337.2 Mbps / 上行 328.2 Mbps；iperf3 远距离至德国法兰克福跑出 344.4 / 417.4 Mbps、日本东京 268.8 / 435.7 Mbps、美西洛杉矶 328.2 / 368.0 Mbps、美东纽约下行 375.7 Mbps。受卡拉奇海缆东西向分布影响，东向至印度孟买 TCP 延迟仅 60.4 ms、新加坡 102.7–116.8 ms（NTT、AWS、GCP、Zayo 均在新加坡直交）、香港 126.9–134.0 ms、台北 141.0–146.2 ms；西向经阿拉伯海与红海在法国马赛、意大利西西里登陆欧洲，至法兰克福仅 137.5–140.5 ms、阿姆斯特丹 153.2 ms、伦敦 154.7 ms，到欧洲大陆甚至快于日韩。
+本机配 APNIC 巴基斯坦原生单栈 IPv4（/24，RIR 登记 VCL-PK，Asia/Karachi），由自有 AS150315（RPKI 有效）始发；首跳接 Telenor Pakistan（AS24499），再入国家骨干 PTCL（AS17557，卡拉奇海缆站核心运营商），外接 Arelion、NTT、Tata、GTT、Lumen、Cogent、PCCW、Sparkle、Singtel、Telstra、TM Net 与阿联酋 Etisalat。
 
-对华方向虽不走中巴跨境陆缆、全部由海缆绕转新加坡或欧洲，但三网实测带宽与精品网延迟颇具实用性：泰尔实验室测速中，上海电信跑出下行 93.4 Mbps / 上行 113.8 Mbps（北京、广州电信下行 45.4–54.8 Mbps），广州、上海联通下行 55.1–72.6 Mbps / 上行 118.3–129.3 Mbps，京沪穗移动上行均达 123.2–131.3 Mbps。回程路由分化明显——东向走新加坡与香港的精品网最快：广州、上海电信 CN2 经 PTCL 在新加坡直交 CTGNet（AS23764）回国，广州回程低至 129.3–144.5 ms、上海 151.5 ms（北京 CN2 经新加坡 Telstra 转接约 229.5–240.2 ms）；广州、上海、北京联通 9929 经新加坡对接联通国际 AS10099 转 AS9929（广州回程 147.8–164.0 ms，上海 TCP 延迟 181.5–191.2 ms 零丢包）；上海电信 163 与北京联通 4837 亦经新加坡 NTT 东向回国（约 201–248 ms）。其余北京及广州电信 163、沪穗联通 4837 与三地移动 CMIN2（207.7–250.4 ms 零丢包）则走西向马赛至法兰克福或阿姆斯特丹对接回国，沪穗移动普通 CMNET 绕道西班牙与美西洛杉矶回国（约 290–317 ms）。
+四家地理库全票识别为巴基斯坦伊斯兰堡原生 IP，Scamalytics 欺诈分 0/100（低风险）、21 家 DNSBL 黑名单 0 命中、GreyNoise 与 Shodan 均无负面标记（ProxyCheck 评 66/100；出站 25 端口默认封锁）。直接直出可原生解锁巴基斯坦区 YouTube Premium、Apple TV+、Spotify、Crunchyroll、Twitch 与 Max（Netflix 为自制剧 Originals Only）。
 
-付款方式覆盖海内外主流渠道：支持 PayPal、Credit/Debit Card - 3D Secure（支持 3DS 验证的信用卡/借记卡）、WeChat Pay（微信支付），以及 WebMoney（需额外加收 +19% 支付手续费）。根据官网服务条款（ToS，适用加拿大魁北克省法律），KVM 与 LXC 云服务器提供长达 25 天的退款保障——在账号无违规记录且存在合理性能不达预期、技术故障无法解决或计费错误的情况下，25 天内提交工单审核通过即可原路退回原支付方式（裸金属独服不适用）；平台严禁垃圾邮件、网络钓鱼、恶意爬虫与非法用途。
+500 Mbps 端口国际吞吐充裕：跨地中海至意大利巴勒莫 Cloudflare（PMO）下行 388.1 / 上行 368.0 Mbps（UDP STUN 零丢包、抖动 0.43 ms、MOS 4.40），Apple CDN 四线程 337.2 / 328.2 Mbps；iperf3 至德国法兰克福 344.4 / 417.4 Mbps、日本东京 268.8 / 435.7 Mbps、美西洛杉矶 328.2 / 368.0 Mbps、美东纽约下行 375.7 Mbps。
+
+受卡拉奇海缆东西向分布影响，国际延迟分走东西两线：往东至印度孟买 TCP 延迟仅 60.4 ms、新加坡 102.7–116.8 ms（NTT、AWS、GCP、Zayo 均在新加坡直交）、香港 126.9–134.0 ms、台北 141.0–146.2 ms；往西经阿拉伯海与红海在法国马赛、意大利西西里登陆欧洲，至法兰克福仅 137.5–140.5 ms、阿姆斯特丹 153.2 ms、伦敦 154.7 ms，去欧洲大陆比去日韩更快。
+
+回国不走中巴陆缆而绕海缆，泰尔三网实测：上海电信 93.4 / 113.8 Mbps（京穗电信下行 45.4–54.8 Mbps），穗沪联通下行 55.1–72.6 / 上行 118.3–129.3 Mbps，京沪穗移动上行 123.2–131.3 Mbps。东向精品网最快，广沪电信 CN2 经 PTCL 在新加坡直交 CTGNet（AS23764），回程仅 129.3–144.5 ms 与 151.5 ms（北京 CN2 经新加坡 Telstra 约 229.5–240.2 ms）。
+
+广沪京联通 9929 在新加坡对接 AS10099 转 AS9929（广州 147.8–164.0 ms，上海 TCP 181.5–191.2 ms 零丢包），沪电信 163 与京联通 4837 经新加坡 NTT 回国（约 201–248 ms）。京穗电信 163、沪穗联通 4837 与三地移动 CMIN2（207.7–250.4 ms 零丢包）经马赛赴法兰克福或阿姆斯特丹回国，沪穗移动 CMNET 则绕西班牙与洛杉矶（约 290–317 ms）。
+
+付款支持 PayPal、Credit/Debit Card - 3D Secure（支持 3DS 验证的信用卡/借记卡）、WeChat Pay（微信支付），以及加收 +19% 支付手续费的 WebMoney。按官网服务条款（ToS，适用加拿大魁北克省法律），KVM 与 LXC 云服务器享 25 天退款保障：账号无违规记录，且遇性能不达预期、技术故障无法解决或计费错误时，25 天内提工单审核通过即可原路退回（裸金属独服不适用）；严禁垃圾邮件、网络钓鱼、恶意爬虫与非法用途。
 
 ## 系统信息
 
@@ -280,12 +296,12 @@ CPU Mark 为 834.67，单线程子项为 1285.37。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

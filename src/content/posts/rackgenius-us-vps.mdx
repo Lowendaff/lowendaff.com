@@ -24,7 +24,7 @@ affiliate: false
 purchaseUrl: 'https://my.rackgenius.com/store/value-kvm-vps-michigan'
 price: '$4.00 / 月起（年付 $33.60 / 年，折合 $2.80 / 月）'
 terms: '流量以双向计算；可工单申请解封 SMTP 25 端口，支持加 $25 一次性开通 AS32002 BGP Session；共享 CPU 连续 15 分钟上限 50%，滥用通知须 48 小时内响应'
-verdict: '美国密歇根本土主机商 RackGenius 大急流城 2GB Value KVM VPS（2C2G / EPYC 7542 / 25GB SSD / 2TB 双向流量，月付 $4.00、年付 $33.60），分配 ARIN 原生双栈商业 IP（欺诈 0 分）解锁美区 Netflix、Disney+、Max、ESPN+；实测 10Gbps 节点突发上传达 8.7 Gbps、宿主机 %st 均值仅 0.01%，支持工单解封 SMTP 端口与 $25 一次性开通 BGP Session，支持 Stripe、ACH、PayPal 付款。'
+verdict: '美国密歇根本土主机商 RackGenius 的大急流城 2GB Value KVM VPS（2C2G / EPYC 7542 / 25GB SSD / 2TB 双向流量，月付 $4.00、年付 $33.60），分到 ARIN 原生双栈商业 IP（欺诈 0 分），原生解锁美区 Netflix、Disney+、Max、ESPN+；10Gbps 节点实测突发上传达 8.7 Gbps，母鸡 %st 均值只有 0.01%，支持工单解封 SMTP 端口和 $25 一次性开 BGP Session，可用 Stripe、ACH、PayPal 付款。'
 en:
   permalink: /en/reviews/rackgenius-grand-rapids-michigan-vps-benchmark-review-20261127/
   title: RackGenius Grand Rapids Michigan VPS Benchmark Review
@@ -39,7 +39,7 @@ en:
     - BGP
   price: From $4.00 / mo ($33.60 / yr, ~$2.80 / mo)
   terms: Bidirectional bandwidth metering; SMTP port 25 unblockable via ticket and optional $25 one-time AS32002 BGP session; 50% shared CPU cap over 15 minutes; abuse notices require response within 48 hours
-  verdict: Michigan provider RackGenius packs strong performance into its Grand Rapids 2GB Value KVM VPS (2C2G / EPYC 7542 / 25GB SSD / 2TB bidirectional bandwidth at $4.00/mo or $33.60/yr), pairing zero-fraud ARIN Dual-Stack Native IPs (unlocking US Netflix, Disney+, Max, and ESPN+) with 8.7 Gbps upload bursts on a 10 Gbps node, 0.01% mean CPU steal (%st), ticket-based SMTP port unblocking, $25 one-time BGP sessions, and Stripe, ACH, and PayPal support.
+  verdict: Michigan provider RackGenius's Grand Rapids 2GB Value KVM VPS (2C2G / EPYC 7542 / 25GB SSD / 2TB bidirectional bandwidth at $4.00/mo or $33.60/yr) pairs zero-fraud ARIN Dual-Stack Native IPs (unlocking US Netflix, Disney+, Max, and ESPN+) with strong EPYC host performance, 8.7 Gbps upload bursts on a 10 Gbps node, 0.01% mean CPU steal (%st), ticket-based SMTP port unblocking, $25 one-time BGP sessions, and Stripe, ACH, and PayPal billing.
   buyMarkdown: |-
     | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
     | --- | --- | --- | --- | --- | --- | --- |
@@ -56,15 +56,21 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://my.rackgenius.com/knowledgebase/16/Terms-Of-Service.html) · [Acceptable Use Policy (AUP)](https://my.rackgenius.com/knowledgebase/56/Acceptable-Use-Policy.html)
   verdictMarkdown: |-
-    RackGenius operates under Michigan-based Snakecraft Hosting LLC (AS32002), with this node deployed in Grand Rapids, Michigan. Its Value KVM VPS lineup scales down nicely across longer billing terms—10% off quarterly, 20% off semi-annually, and 30% off annually—putting the entry 2GB tier at $4.00/mo, $10.80/qtr, $19.20/6-mo, or $33.60/yr ($2.80/mo effective), with monthly transfer counted bidirectionally (inbound + outbound combined). Flexibility for legitimate mail and routing workloads is a highlight: users can open a ticket stating their use case to unblock SMTP port 25, or select a $25.00 one-time add-on at checkout for an AS32002 BGP session (full table, default route, or dual-feed).
+    RackGenius operates under Michigan-based Snakecraft Hosting LLC (AS32002), with this node deployed in Grand Rapids, Michigan. Its Value KVM VPS lineup discounts longer billing cycles—10% off quarterly, 20% off semi-annually, and 30% off annually—putting the entry 2GB tier at $4.00/mo, $10.80/qtr, $19.20/6-mo, or $33.60/yr ($2.80/mo effective) with bidirectional (inbound + outbound) metering. Users can open a ticket stating their use case to unblock SMTP port 25 free, or add a $25.00 one-time AS32002 BGP session at checkout (full table, default route, or dual-feed).
 
-    IP hygiene is spotless: both IPv4 (`/22`) and IPv6 (`/48`) are ARIN-assigned Michigan Native IPs originated by AS32002 (RPKI valid, directly upstreaming to Hurricane Electric AS6939, local Michigan carrier 123.Net AS12129, and Cogent AS174) and classified as Business networks. Scamalytics and ProxyCheck both report 0/100 fraud risk across Dual-Stack with zero proxy/VPN/Tor/abuse flags and 0 DNSBL hits. Dual-Stack natively unlocks US Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, Max, ESPN+, and Pluto TV, while IPv4 additionally unlocks DAZN, Twitch, MUBI, Starz, and Sling TV.
+    Our VM landed on a fast host node with 2 vCPU AMD EPYC 7542 cores (2.90 GHz, AES-NI and AMD-V passthrough) and 2 GB ECC RAM. Benchmarks posted Sysbench 1,538.56 single-core / 3,075.52 dual-core, 7-Zip 3,848 / 8,864 MIPS, UnixBench 1,131.0 / 2,423.4, PassMark 4,132.6 total (2,051.2 single-thread), and 15.23 s on y-cruncher 100M-digit pi.
 
-    Our instance landed on a strong host node equipped with 2 vCPU AMD EPYC 7542 cores (2.90 GHz, AES-NI and AMD-V passthrough) and 2 GB ECC RAM, posting Sysbench 1,538.56 single-core / 3,075.52 dual-core, 7-Zip 3,848 / 8,864 MIPS, UnixBench 1,131.0 / 2,423.4, PassMark 4,132.6 total (2,051.2 single-thread), and 15.23 s on y-cruncher 100M-digit pi (with ~1.66 GiB usable RAM and no swap, Geekbench 6 was skipped due to insufficient memory). Across 44 minutes 52 seconds of testing, host CPU steal (%st) averaged just 0.01% (P95 0.10%, max 0.13%)—virtually zero neighbor contention—while SoftIRQ (%si) peaked at 18.59% during high-speed transfers. Disk fio hit 58,093 / 58,246 IOPS (~227 MiB/s) in 4K random R/W and 1.50–1.68 GiB/s in 64K–1M sequential R/W, clearly backed by a RAID 1 U.2 NVMe node.
+    With ~1.66 GiB usable RAM on a 2 GB plan and no default swap, Geekbench 6 was skipped due to insufficient memory; across 44 minutes 52 seconds of continuous testing, host CPU steal (%st) averaged just 0.01% (P95 0.10%, max 0.13%), while SoftIRQ (%si) peaked at 18.59% during high-speed transfers. Disk fio reached 58,093 / 58,246 IOPS (~227 MiB/s) in 4K random R/W and 1.50–1.68 GiB/s in 64K–1M sequential R/W, matching a RAID 1 U.2 NVMe array.
 
-    Connected to a shared 10 Gbps host uplink, Apple CDN four-thread transfers reached 4,549.8 Mbps down / 5,808.2 Mbps up (11.8 ms unloaded latency), while IPv4 iperf3 clocked 3,090 Mbps down / 8,734 Mbps up to Ashburn (19.5 ms), 2,418 / 8,031 Mbps to New York (30.4 ms), and 7.1–7.7+ Gbps upload across the ocean to Tokyo and Frankfurt; all 229 Dual-Stack TCP latency probes succeeded at 100% reachability (under 4 ms to Chicago, 20.9 ms Ashburn, 21.8 ms New York). China 3-Carrier Return Routes follow standard North American international paths: Shanghai Unicom 9929 hands off directly from Cogent (AS174) in Chicago to AS9929 at 172.0 ms (0% loss), East China Telecom 163 lands around 186.7–194.4 ms (128–184 Mbps bidirectional on Beijing/Shanghai/Guangzhou Telecom), and China Mobile CMNET / CMIN2 transits HE (AS6939) via Los Angeles (~209.3 ms to Shanghai CMIN2, 0% loss).
+    Both IPv4 (`/22`) and IPv6 (`/48`) are ARIN-assigned Michigan Business Native IPs originated by AS32002 (RPKI valid, directly upstreaming to Hurricane Electric AS6939, Michigan backbone 123.Net AS12129, and Cogent AS174). Scamalytics and ProxyCheck both score 0/100 fraud risk across Dual-Stack with zero proxy/VPN/Tor/abuse flags and 0 DNSBL hits.
 
-    Supported payment methods include Stripe (credit/debit cards), ACH US bank transfer, and PayPal. Under the Terms of Service (ToS) and Acceptable Use Policy (AUP), shared-CPU instances may not exceed 50% CPU load for 15 consecutive minutes; spam, adult content, commercial proxy/VPN sales, and unauthorized mining are strictly prohibited (after SMTP unblocking, a first accidental blocklist entry receives free delisting help, subsequent cleanups incur a $20 fee, and high-risk mail use cases may require a $15 deposit). Abuse notices require a ticket reply within 48 hours, risk checks may trigger Stripe Identity KYC verification, and users are responsible for off-site backups.
+    Dual-Stack natively unlocks US Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, Max, ESPN+, and Pluto TV, while IPv4 additionally unlocks DAZN, Twitch, MUBI, Starz, and Sling TV, usable directly as an exit without WARP or DNS unlocking.
+
+    On the shared 10 Gbps host uplink, Apple CDN four-thread transfers reached 4,549.8 Mbps down / 5,808.2 Mbps up (11.8 ms unloaded latency), while IPv4 iperf3 hit 3,090 Mbps down / 8,734 Mbps up to Ashburn (19.5 ms), 2,418 / 8,031 Mbps to New York (30.4 ms), and 7.1–7.7+ Gbps upload to Tokyo and Frankfurt; all 229 Dual-Stack TCP latency probes succeeded (under 4 ms Chicago, 20.9 ms Ashburn, 21.8 ms New York).
+
+    Return routes to mainland China follow standard North American direct paths without premium China-optimized transit: Shanghai Unicom 9929 hands off directly from Cogent (AS174) in Chicago to AS9929 at 172.0 ms (0% loss), East China Telecom 163 averages 186.7–194.4 ms (128–184 Mbps bidirectional on Beijing/Shanghai/Guangzhou Telecom), and China Mobile CMNET / CMIN2 transits HE (AS6939) via Los Angeles (~209.3 ms Shanghai CMIN2, 0% loss).
+
+    Supported payment methods include Stripe (credit/debit cards), ACH US bank transfer, and PayPal. Under the ToS and AUP, shared-CPU instances may not exceed 50% CPU load for 15 consecutive minutes, and spam, adult content, commercial proxy/VPN sales, and unauthorized mining are prohibited (a first accidental blocklist entry after SMTP unblocking gets free delisting help, subsequent cleanups incur a $20 fee, and high-risk mail use cases may require a $15 deposit). Abuse notices require a ticket reply within 48 hours, risk checks may trigger Stripe Identity KYC, and off-site backups remain the user's responsibility.
 ---
 
 ## 买
@@ -86,15 +92,21 @@ en:
 
 ## 评
 
-RackGenius 隶属美国密歇根州本土主机商 Snakecraft Hosting LLC（自有网络 AS32002），密歇根节点位于大急流城（Grand Rapids）。其 Value KVM VPS 系列按付款周期阶梯优惠：季付 9 折、半年付 8 折、年付 7 折，入门 2GB 档月付 $4.00、季付 $10.80、半年付 $19.20、年付仅 $33.60（折合 $2.80/月）；需注意全系月流量按双向（入站 + 出站合计）计费。可玩性与合规扩展度较高：支持提交工单说明用途后开启 SMTP 发信端口（25 端口），并可在下单页勾选 $25.00 一次性费用（One-Time）附加 AS32002 BGP Session（支持接收全表、默认路由或两者兼收）。
+RackGenius 隶属密歇根主机商 Snakecraft Hosting LLC（自有 AS32002），节点位于大急流城（Grand Rapids）。Value KVM 季付 9 折、半年 8 折、年付 7 折，2GB 款月付 $4.00、季付 $10.80、半年 $19.20、年付 $33.60（折 $2.80/月，入站+出站双向计流量）；可提工单按用途免费开 SMTP（25 端口），或加 $25.00 一次性开 BGP Session（全表/默认路由/双表）。
 
-IP 质量非常干净：IPv4（/22）与 IPv6（/48）均为 ARIN 宣告在 AS32002 名下的美国密歇根原生双栈 IP（RPKI 有效，直接上游为 Hurricane Electric AS6939、密歇根本地骨干 123.Net AS12129 与 Cogent AS174），ASN 属性识别为商业网络（Business）；Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100（低风险），零代理/VPN/Tor/滥用标记，DNSBL 黑名单 0 命中。流媒体方面，双栈原生解锁美区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll、Max、ESPN+ 与 Pluto TV，IPv4 另原生解锁 DAZN、Twitch、MUBI、Starz 与 Sling TV。
+实例分到 2 vCPU AMD EPYC 7542（2.90GHz，透传 AES-NI 与 AMD-V）和 2 GB ECC 内存。实测 Sysbench 单双核 1538.56 / 3075.52、7-Zip 3848 / 8864 MIPS、UnixBench 1131.0 / 2423.4、PassMark 总分 4132.6（单线程 2051.2）、y-cruncher 1 亿位圆周率 15.23 秒。
 
-硬件与存储实测抽中优质高配母鸡：本机分配 2 vCPU AMD EPYC 7542（2.90GHz，透传 AES-NI 与 AMD-V）及 2 GB ECC 内存，Sysbench 单核 1538.56 / 双核 3075.52、7-Zip 总评单核 3848 / 双核 8864 MIPS、UnixBench 单核 1131.0 / 双核 2423.4、PassMark 总分 4132.6（单线程 2051.2）、y-cruncher 1 亿位圆周率 15.23 秒（因 2 GB 机型无 swap、可用内存约 1.66 GiB，Geekbench 6 因内存不足跳过）。长达 44 分 52 秒跑分期间宿主机 %st（steal）均值低至 0.01%、P95 仅 0.10%、最高仅 0.13%，几乎零超售争抢；高速测速时软中断 %si 峰值 18.59%。磁盘 fio 4K 随机读写达 58,093 / 58,246 IOPS（约 227 MiB/s），64K–1M 顺序读写达 1.50–1.68 GiB/s，落盘性能明显属于 RAID 1 U.2 NVMe 节点。
+2 GB 机型默认无 swap、可用内存约 1.66 GiB，Geekbench 6 因内存不足跳过；压测 44 分 52 秒期间宿主机 %st 均值低至 0.01%、P95 0.10%、最高 0.13%，高速测速软中断 %si 峰值 18.59%。磁盘 fio 4K 随机读写 58,093 / 58,246 IOPS（约 227 MiB/s），64K–1M 顺序读写 1.50–1.68 GiB/s，符合 RAID 1 U.2 NVMe 水准。
 
-公网带宽与回程方面，实测节点接入 10Gbps 共享上联：Apple CDN 四线程跑出下行 4549.8 Mbps / 上行 5808.2 Mbps（空载延迟 11.8 ms），iperf3 美东阿什本（19.5 ms）IPv4 下行 3090 Mbps / 上行高达 8734 Mbps，纽约（30.4 ms）下行 2418 Mbps / 上行 8031 Mbps，跨洋至东京与法兰克福上行亦超过 7.1–7.7 Gbps；全量 229 项双栈 TCP 延迟探测 100% 可达（芝加哥跳点低于 4 ms、阿什本 20.9 ms、纽约 21.8 ms）。对华方向走北美普通国际直连，其中上海联通 9929 经芝加哥 Cogent（AS174）直交 AS9929 延迟低至 172.0 ms（0% 丢包），沪苏皖电信 163 约 186.7–194.4 ms（京沪穗电信实测双向约 128–184 Mbps），移动 CMNET / CMIN2 经 HE（AS6939）由洛杉矶对接移动骨干回国（上海 CMIN2 约 209.3 ms，0% 丢包）。
+分配的 IPv4（/22）与 IPv6（/48）均为 ARIN 登记在 AS32002 名下的美国密歇根原生双栈商业（Business）IP（RPKI 有效），直接上游接 Hurricane Electric AS6939、密歇根本地骨干 123.Net AS12129 与 Cogent AS174。Scamalytics 与 ProxyCheck 双栈欺诈分均为 0/100（低风险），零代理/VPN/Tor/滥用标记，DNSBL 黑名单 0 命中。
 
-付款方式支持：Stripe（信用卡/借记卡）、ACH（美国银行转账）以及 PayPal。服务条款（ToS）与合理使用政策（AUP）方面，共享 CPU 机型不可连续 15 分钟占用超过 50% CPU；严禁垃圾邮件、成人内容、商业代理/VPN 出售及未授权挖矿（SMTP 解封后若首次误入黑名单可免费协助申诉除名，后续每次收取 $20 清理费，高风险发信场景可能要求 $15 押金）；收到滥用通知须在 48 小时内工单响应，风控触发时可能要求通过 Stripe Identity 完成 KYC 验证，重要数据需用户自行异地备份。
+双栈原生解锁美区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll、Max、ESPN+ 与 Pluto TV，IPv4 另原生解锁 DAZN、Twitch、MUBI、Starz 与 Sling TV，无需额外套 WARP 或 DNS 即可直接直出。
+
+节点接入 10Gbps 共享上联，Apple CDN 四线程下行 4549.8 / 上行 5808.2 Mbps（空载延迟 11.8 ms），iperf3 到阿什本（19.5 ms）IPv4 下行 3090 / 上行达 8734 Mbps，到纽约（30.4 ms）2418 / 8031 Mbps，跨洋去东京和法兰克福上行超 7.1–7.7 Gbps；全量 229 项双栈 TCP 延迟探测 100% 可达（芝加哥低于 4 ms、阿什本 20.9 ms、纽约 21.8 ms）。
+
+中国大陆方向走北美普通国际直连：上海联通 9929 在芝加哥由 Cogent（AS174）直交 AS9929，延迟 172.0 ms（0% 丢包）；沪苏皖电信 163 约 186.7–194.4 ms，京沪穗电信实测双向约 128–184 Mbps；移动 CMNET / CMIN2 经 HE（AS6939）从洛杉矶对接移动骨干回国（上海 CMIN2 约 209.3 ms，0% 丢包）。
+
+付款支持 Stripe（信用卡/借记卡）、ACH（美国银行转账）与 PayPal。按 ToS 与 AUP，共享 CPU 机型不可连续 15 分钟占用超 50% CPU，严禁垃圾邮件、成人内容、商业代理/VPN 出售及未授权挖矿（SMTP 解封后首次误入黑名单免费协助除名，后续每次收 $20 清理费，高风险发信或需 $15 押金）；滥用通知须 48 小时内工单响应，风控或触发 Stripe Identity KYC，重要数据需自行异地备份。
 
 ## 系统信息
 
@@ -307,12 +319,12 @@ CPU Mark 为 4132.60，单线程子项为 2051.23。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 4（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 4（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

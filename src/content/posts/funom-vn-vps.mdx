@@ -39,7 +39,7 @@ en:
     - Black Friday Deal
   price: $1.49 / mo
   terms: Governed by Vietnamese law; spam, packet scanning, shared-resource crypto mining, and copyright abuse are prohibited; paid services are generally non-refundable once delivered since free trials are available
-  verdict: Vietnamese provider Funom's Ho Chi Minh City 2026 Black Friday VPS (from $1.49/mo or $14.5/yr) delivers an APNIC Vietnam commercial Native IP unlocking Vietnamese Netflix, YouTube Premium, and Max, while the tested Sale 3 plan (4C8G / 1Gbps at $6.49/mo) maintained 0% CPU steal (%st) on VMware, reached 49 ms direct latency to South China Mobile, and accepts cards, local Vietnamese bank transfers, PayPal, and crypto (USDT).
+  verdict: Vietnamese host Funom's Ho Chi Minh City 2026 Black Friday VPS (from $1.49/mo or $14.5/yr) assigns an APNIC Vietnam commercial Native IP unlocking Vietnamese Netflix, YouTube Premium, and Max; our tested Sale 3 VM (4C8G / 1Gbps at $6.49/mo) held 0% CPU steal (%st) on VMware and 49 ms direct latency to South China Mobile, with cards, local Vietnamese bank transfers, PayPal, and crypto (USDT) accepted.
   buyMarkdown: |-
     | Plan   | CPU                | RAM     | Storage  | Bandwidth           | Price               | Order                                                                                    |
     | ------ | ------------------ | ------- | -------- | ------------------- | ------------------- | ---------------------------------------------------------------------------------------- |
@@ -51,13 +51,17 @@ en:
 
     Merchant Policies: [Terms of Service (ToS)](https://funom.com/legal.php?p=terms) · [Privacy & Compliance Policy (AUP / Privacy)](https://funom.com/legal.php?p=privacy) · [Acceptable Use Policy (AUP)](https://funom.com/legal.php?p=aup)
   verdictMarkdown: |-
-    Headquartered in Hanoi, domestic Vietnamese hosting provider Funom deploys its 2026 Black Friday lineup in Ho Chi Minh City, starting at just $1.49/mo ($14.5/yr) for the entry 1C1G tier with unmetered bandwidth across every plan. Our instance received an APNIC Vietnam commercial Native IP (originated by AS135918 with single-homed upstream transit via Vietnamese backbone carrier FPT Telecom AS18403, scoring 0/100 fraud risk on both Scamalytics and ProxyCheck), natively unlocking Vietnamese Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, Crunchyroll, Twitch, MUBI, and Max, while outbound port 25 returned 220 deliverable banners across all eight major mail providers including Gmail, Outlook, QQ Mail, and 163 Mail (IPv4 only, with no IPv6 routing).
+    Based in Hanoi, domestic Vietnamese provider Funom hosts its 2026 Black Friday lineup in Ho Chi Minh City, starting at $1.49/mo ($14.5/yr) for the entry 1C1G tier with unmetered bandwidth across all plans. We tested the higher-spec Sale 3 plan (4 vCPU / 8 GB DDR4 ECC RAM / 50 GB enterprise SSD / 1 Gbps port at $6.49/mo or $62.9/yr).
 
-    Testing the high-spec Sale 3 plan (4 vCPU Intel Xeon Gold 6133 @ 2.50 GHz / 8 GB DDR4 ECC RAM / 50 GB enterprise SSD / 1 Gbps port at $6.49/mo or $62.9/yr), the VMware hypervisor exposes AVX-512 and AES-NI instruction sets and maintained 0% host contention across the entire 45-minute full-load run (both mean and peak CPU steal (%st) at 0%), scoring 725 single-core and 2,477 multi-core in Geekbench 7. Disk fio 4K random read/write averaged ~8,270 IOPS (~32.3 MiB/s) and 64K/512K sequential throughput reached ~421–446 MiB/s, consistent with an enterprise SATA/SAS SSD array.
+    Sale 3 runs on VMware with Intel Xeon Gold 6133 @ 2.50 GHz cores and AVX-512 plus AES-NI passed through. Host contention stayed at 0% across the entire 45-minute full-load run (both mean and peak CPU steal (%st) at 0%), scoring 725 single-core and 2,477 multi-core in Geekbench 7. Disk fio 4K random read/write averaged ~8,270 IOPS (~32.3 MiB/s) and 64K/512K sequential speeds hit ~421–446 MiB/s, typical of an enterprise SATA/SAS SSD array.
 
-    On public bandwidth and China 3-Carrier Return Routes, Sale 3 saturated its 1 Gbps port: Cloudflare Singapore reached 934 Mbps download, iperf3 Tokyo achieved ~883–899 Mbps bidirectional (92 ms), and Los Angeles hit ~780–819 Mbps. Toward mainland China, China Mobile stood out via FPT Telecom into PCCW / CMI direct peering, delivering 48.7 ms TCP latency to Guangzhou Mobile (518 Mbps download / 780 Mbps upload) and ~56–58 ms to Nanning, Haikou, and Changsha Mobile; China Telecom 163 large-packet return routes detoured via NTT (with 10%–60% evening peak packet loss in select provinces), whereas CN2 targets routed directly onto AS4809 (~77 ms to Shanghai CN2); China Unicom returned via CUG at ~230–270 ms latency with 0% packet loss.
+    Our VM received an APNIC Vietnam commercial Native IP (originated by AS135918 with single-homed upstream transit via Vietnamese backbone carrier FPT Telecom AS18403; IPv4 only, with no IPv6 routing), scoring 0/100 fraud risk on both Scamalytics and ProxyCheck. Outbound port 25 returned 220 across all eight major mail providers including Gmail, Outlook, QQ Mail, and 163 Mail, and the IP directly unlocks Vietnamese Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, Crunchyroll, Twitch, MUBI, and Max.
 
-    Supported payment methods include Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and cryptocurrencies (Crypto / USDT). Under Vietnamese law, Funom strictly prohibits bulk spam, packet scanning, shared-resource crypto mining, and copyright infringement; because free trials are available on select standard plans, delivered paid VPS instances are generally non-refundable without cause.
+    Internationally, Sale 3 saturated its 1 Gbps port, pulling 934 Mbps down from Cloudflare Singapore, ~883–899 Mbps bidirectional to iperf3 Tokyo (92 ms), and ~780–819 Mbps to Los Angeles.
+
+    Back to mainland China, China Mobile performs best, routing via FPT Telecom into PCCW / CMI direct peering for 48.7 ms TCP latency to Guangzhou Mobile (518 Mbps down / 780 Mbps up) and ~56–58 ms to Nanning, Haikou, and Changsha Mobile. China Telecom standard 163 large-packet return routes detour via NTT (10%–60% China evening peak packet loss in select provinces), while CN2 targets go straight onto AS4809 (~77 ms to Shanghai CN2); China Unicom detours via CUG at ~230–270 ms with 0% packet loss.
+
+    Checkout accepts Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and cryptocurrencies (Crypto / USDT). Governed by Vietnamese law, Funom prohibits bulk spam, packet scanning, shared-resource crypto mining, and copyright abuse; because select standard plans offer free trials before purchase, delivered paid VPS instances are generally non-refundable without cause.
 
     **2026-12-02 Update (Community Telemetry Warning):** Community members reported discovering `sshd-telemetry.service` (injected via `qemu-ga` `guest-exec` on KVM nodes and connecting to `traffic.cloud247.vn`) and `vpsmon-agent.service` (reporting metrics and remote command state to `billing.funom.com/.../ingest.php`) on select Funom instances (evidence below). Users should audit active systemd services and guest agents or reinstall a clean OS image before production use.
 
@@ -78,15 +82,19 @@ en:
 
 ## 评
 
-Funom 为总部位于越南河内的本土主机服务商，本次 2026 黑色星期五特价系列机房位于胡志明市，入门档 1C1G 月付仅 $1.49（年付 $14.5），全系给不限流量。实测分配 APNIC 越南原生商业 IP（BGP 起源 AS135918，上游单一接入越南骨干运营商 FPT Telecom AS18403，Scamalytics 与 ProxyCheck 风险评分均为 0/100），原生解锁越南区 Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、Crunchyroll、Twitch、MUBI 与 Max，且 25 端口对 Gmail、Outlook、QQ、163 等八大邮箱均返回 220 可投递（仅无 IPv6 路由）。
+Funom 是总部位于越南河内的本土主机商，2026 黑色星期五特价系列机房设在胡志明市，入门档 1C1G 月付仅 $1.49（年付 $14.5），全系给不限流量。本次实测高配档 Sale 3（4 vCPU / 8 GB DDR4 ECC 内存 / 50 GB 企业级 SSD / 1 Gbps 端口，$6.49/月或 $62.9/年）。
 
-本次实测高配档 Sale 3（4 vCPU Intel Xeon Gold 6133 @ 2.50GHz / 8 GB DDR4 ECC 内存 / 50 GB 企业级 SSD / 1 Gbps 端口，$6.49/月或 $62.9/年）：采用 VMware 虚拟化并开启 AVX-512 与 AES 指令集，45 分钟满载测试全程宿主机 CPU 争抢为 0%（%st 均值与峰值均为 0%），Geekbench 7 单核 725、多核 2477；磁盘 fio 4K 随机读写约 8,270 IOPS（约 32.3 MiB/s），64K/512K 顺序读写约 421–446 MiB/s，符合企业级 SATA/SAS SSD 阵列水准。
+Sale 3 基于 VMware 虚拟化，搭载 Intel Xeon Gold 6133 @ 2.50GHz 并透传 AVX-512 与 AES 指令集；45 分钟满载压测全程宿主机零争抢（%st 均值与峰值均为 0%），Geekbench 7 单核 725、多核 2477。磁盘 fio 4K 随机读写约 8,270 IOPS（约 32.3 MiB/s），64K/512K 顺序读写约 421–446 MiB/s，属常规企业级 SATA/SAS SSD 阵列水平。
 
-网络与三网回程方面，Sale 3 的 1 Gbps 端口实测跑满：Cloudflare 新加坡节点下行达 934 Mbps，iperf3 东京双向约 883–899 Mbps（92 ms）、美西洛杉矶约 780–819 Mbps。对华方向移动表现最为亮眼，回程经 FPT Telecom 接 PCCW / CMI 直连入境，广州移动 TCP 延迟低至 48.7 ms（实测下行 518 Mbps / 上行 780 Mbps），南宁、海口、长沙移动约 56–58 ms；电信大包回程普通 163 绕 NTT（部分省份晚高峰存在 10%–60% 丢包），CN2 目标可直走 AS4809（上海 CN2 约 77 ms）；联通回程经 CUG 绕转，延迟约 230–270 ms 但丢包率为 0%。
+本机分配 APNIC 越南原生商业 IP（起源 AS135918，单一接入越南骨干 FPT Telecom AS18403，无 IPv6 路由），Scamalytics 与 ProxyCheck 风险分均为 0/100，25 端口对 Gmail、Outlook、QQ、163 等八大邮箱均返回 220 可投递；原生解锁越区 Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、Crunchyroll、Twitch、MUBI 与 Max。
 
-付款方式支持：借记卡或信用卡（Debit or Credit Card）、越南本地银行转账（Chuyển Khoản Ngân Hàng - Việt Nam）、贝宝（PayPal）以及加密货币（Crypto / USDT）。合规条款方面，商家受越南法律管辖，严禁群发垃圾邮件、发包扫描、共享资源挖矿与侵权滥用；由于部分常规机型支持先试用后购买，已交付的付费 VPS 原则上不支持无理由退款。
+Sale 3 的 1 Gbps 端口国际带宽能跑满，Cloudflare 新加坡下行达 934 Mbps，iperf3 东京双向约 883–899 Mbps（92 ms）、美西洛杉矶约 780–819 Mbps。
 
-**2026-12-02 补充提示（群友遥测服务反馈）**：据群友排查反馈，Funom 部分机器存在 `sshd-telemetry.service`（经宿主机 `qemu-ga` 注入并外联 `traffic.cloud247.vn`）与 `vpsmon-agent.service`（外联 `billing.funom.com/.../ingest.php` 上报指标并含命令处理结构）等遥测/管控服务（排查证据见下图）。建议入手后先排查系统服务与 Guest Agent，或直接重装纯净系统。
+回国三网中移动直连体验最好，回程经 FPT Telecom 接 PCCW / CMI 入境，广州移动 TCP 延迟低至 48.7 ms（下行 518 Mbps / 上行 780 Mbps），南宁、海口、长沙移动约 56–58 ms；电信普通 163 大包回程绕 NTT（部分省份晚高峰有 10%–60% 丢包），CN2 目标直走 AS4809（上海 CN2 约 77 ms）；联通经 CUG 绕路，延迟约 230–270 ms 但丢包率 0%。
+
+结账支持借记卡或信用卡（Debit or Credit Card）、越南本地银行转账（Chuyển Khoản Ngân Hàng - Việt Nam）、贝宝（PayPal）及加密货币（Crypto / USDT）。商家受越南法律管辖，严禁群发垃圾邮件、发包扫描、共享资源挖矿与侵权滥用；因部分常规机型支持先试用后购买，已交付的付费 VPS 原则上不支持无理由退款。
+
+**2026-12-02 补充提示（群友遥测服务反馈）**：据群友排查，Funom 部分机器存在 `sshd-telemetry.service`（经宿主机 `qemu-ga` 注入并外联 `traffic.cloud247.vn`）与 `vpsmon-agent.service`（外联 `billing.funom.com/.../ingest.php` 上报指标并含命令处理结构）等遥测管控服务（证据见下图）。建议入手后先排查系统服务与 Guest Agent，或直接重装纯净系统。
 
 ![群友反馈的 Funom 机器后台遥测与监控服务排查记录](/archive-assets/funom-vn-vps/funom-telemetry-evidence.jpg)
 
@@ -294,12 +302,12 @@ CPU Mark 为 4908.30，单线程子项为 1594.38。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 2，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 2，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

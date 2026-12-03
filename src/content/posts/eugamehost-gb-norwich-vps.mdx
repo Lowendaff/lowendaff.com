@@ -22,7 +22,7 @@ tags: ['英国', '流媒体解锁', '邮局25端口', '高防']
 affiliate: false
 purchaseUrl: 'https://www.eugamehost.com/linux-vps-hosting'
 terms: '具体在售档位与流量规则以官网为准；付款方式支持 Bank, Debit & Credit Cards 与 PayPal'
-verdict: 'EUGameHost 英国诺里奇自建机房（AS203758）上游直连 GSL（AS137409）高防骨干，7.8ms 抵伦敦、公网出站跑满约 1Gbps，分配双 0 分低风险英国定位广播 IPv4（八大邮局 25 端口全开，直连解锁 BBC iPlayer、Channel 4 与英区 Netflix/Disney+/YouTube），且宿主机 %st 均值仅 0.06%；短板在于被测实例磁盘 I/O 受严苛限速（4K 仅约 290 IOPS、64K–512K 约 18–20 MiB/s、1M 顺序超时）且主存延迟达 193.8 ns，适合英区解锁与轻量转发而非重度磁盘读写业务。'
+verdict: 'EUGameHost 英国诺里奇自建机房（AS203758）上游直连 GSL（AS137409）高防骨干，7.8ms 到伦敦、出站跑满约 1Gbps，母鸡 %st 均值仅 0.06%，给的是双 0 分低风险英国广播 IPv4（八大邮局 25 端口全开，直出解锁 BBC iPlayer、Channel 4 及英区 Netflix/Disney+/YouTube）；但磁盘存在严格限速（4K 仅约 290 IOPS、64K–512K 约 18–20 MiB/s、1M 顺序超时）且主存延迟达 193.8 ns，适合做英区落地解锁或轻量中转，不适合建站或运行数据库。'
 en:
   permalink: '/en/reviews/eugamehost-norwich-uk-vps-benchmark-review-20261201/'
   title: 'EUGameHost Norwich UK VPS Benchmark Review'
@@ -31,9 +31,41 @@ en:
   city: 'Norwich'
   tags: ['United Kingdom', 'Streaming Unlock', 'Port 25 Open', 'DDoS Protected']
   terms: 'Available plan tiers and traffic policies follow the official store page; Bank, Debit & Credit Cards and PayPal are accepted'
-  verdict: "Hosted in EUGameHost's own Norwich, UK facility (AS203758) behind GSL Networks (AS137409) DDoS-protected transit, this KVM instance delivers a 7.8 ms hop to London, ~1 Gbps outbound throughput, 0.06% mean CPU steal, and a clean dual-0/100 UK Broadcast IPv4 (open SMTP port 25 across all 8 mail providers plus native BBC iPlayer, Channel 4, and UK Netflix/Disney+/YouTube unlocks)—held back mainly by strict storage throttling (~290 4K IOPS, ~18–20 MiB/s 64K–512K cap, and a 35s timeout on 1M sequential fio) and 193.8 ns RAM latency."
-  buyMarkdown: "| Plan | CPU | RAM | Storage | Traffic | Order |\n| --- | --- | --- | --- | --- | --- |\n| Tested VM | 1 vCPU | 1GB | 10GB | ~1Gbps Tested | [Order Now](https://www.eugamehost.com/linux-vps-hosting) |\n\nThe table above reflects the specifications of the Norwich, UK instance benchmarked in this review; check the [EUGameHost Linux VPS page](https://www.eugamehost.com/linux-vps-hosting) for current offerings. Accepted payment methods: **Bank, Debit & Credit Cards** and **PayPal**."
-  verdictMarkdown: "EUGameHost (operated by EUGAMEHOST LTD, AS203758) runs its own regional UK data-center infrastructure in Norwich, Norfolk, targeting game hosting and low-latency British workloads. Our tested KVM virtual machine runs Debian 13 (kernel 6.12 with bbr + fq enabled by default) with 1 vCPU from an Intel Broadwell host processor (2194.71 MHz, exposing both AES-NI and intel_vt_x nested virtualization), 929 MiB (0.91 GiB) of usable RAM with no swap configured, and a 10 GiB VirtIO disk.\n\nHost CPU contention is minimal, though memory latency is elevated and disk I/O is heavily throttled: across single-core CPU suites (Geekbench was skipped on sub-2 GiB swapless RAM), the guest posted 598.45 events/s in sysbench CPU, 671.91 in UnixBench 1-copy, 2,404 MIPS total in 7-Zip, 873.06 PassMark CPU Mark (1,146.05 single-thread), and 21.70 GFLOPS in HPL. Across 315 telemetry samples, CPU steal (%st) averaged just 0.06% (P95 0.40%, max 0.81%), confirming clean CPU scheduling (%si softirq peaked at 59.96% while saturating gigabit CDN transfers on a single core). Two hardware bottlenecks stand out: main-memory latency measured 193.8 ns (STREAM Triad 6,935.2 MB/s), and fio storage benchmarks capped out at 290 / 299 IOPS (1.14 / 1.17 MiB/s) in 4K random R/W and 17.7–20.1 MiB/s across 64K–512K blocks before timing out at 35 seconds on the 2 GiB 1M sequential test—making this slice unsuitable for databases or write-heavy storage tasks.\n\nIP hygiene, mail deliverability, and British streaming unlocks are major highlights: RIPEstat top-level RIR records trace the single-stack IPv4 (83.147.*.*, no IPv6) to a Spanish parent allocation (ES) announced by AS203758, with unanimous 5/5 GB GeoIP consensus across IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is (three pinpointing Norwich directly)—making it a well-localized UK Broadcast IP. Both Scamalytics and ProxyCheck score 0/100 Low Risk (Scamalytics flags the Proxy boolean attribute), GreyNoise reports no scanner noise, 0 of 18 DNSBLs list the IP, and outbound TCP port 25 returns SMTP 220 across all eight tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail). It natively unlocks UK domestic platforms BBC iPlayer and Channel 4 alongside UK (GB) Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, Max, and Viaplay (plus Australian Stan, Binge, and Kayo Sports and Korean Coupang Play via GSL's upstream footprint).\n\nUpstream transit rides Australian gaming/DDoS carrier GSL Networks (AS137409 / AS7578) with crisp European latency and full 1 Gbps bursts: Norwich reaches London in 7.2–7.8 ms, Amsterdam in 12.94 ms median TCP RTT, Frankfurt in 26.06 ms, and Ashburn in 86.17 ms. Cloudflare London (LHR) hit 669.89 Mbps down and 992.36 Mbps up (Bufferbloat Grade A, 0.37 ms UDP STUN jitter), Apple CDN peaked at 1,091.21 Mbps up and 755.90 Mbps down, and 8-stream iperf3 uploads sustained 884.5–1,083.2 Mbps to Frankfurt, Ashburn, Los Angeles, and Tokyo. Even without dedicated China optimization, GSL's European peering benefits premium return paths: China Unicom 9929 enters CUG (AS10099 -> AS9929) directly in London (201.6 ms 0%-loss median to Beijing 9929), China Mobile CMIN2 peers directly with CMI (AS58807) in Frankfurt (248.9–254.1 ms with 0% loss across Beijing, Shanghai, and Guangzhou), and standard China Telecom 163 transits Lumen in Europe (211.8–253.6 ms), sustaining 99.9–111.8 Mbps CAICT upload to Telecom and Mobile. Aside from its throttled disk I/O, it is a capable UK node for British media unlocks, clean port-25 mail, and GSL-protected relay workloads; Bank, Debit & Credit Cards and PayPal are supported."
+  verdict: "Hosted in EUGameHost's own Norwich, UK facility (AS203758) behind GSL Networks (AS137409) DDoS-protected transit, this KVM VM delivers a 7.8 ms hop to London, ~1 Gbps outbound throughput, 0.06% mean host CPU steal, and a clean dual-0/100 UK Broadcast IPv4 (open SMTP port 25 across all 8 mail providers plus native BBC iPlayer, Channel 4, and UK Netflix/Disney+/YouTube unlocks)—best used as a UK streaming exit node or light relay rather than for disk-heavy apps due to strict I/O throttling (~290 4K IOPS, ~18–20 MiB/s 64K–512K cap, and a 35s timeout on 1M sequential fio) and 193.8 ns RAM latency."
+  buyMarkdown: '| Plan | CPU | RAM | Storage | Traffic | Order |
+
+    | --- | --- | --- | --- | --- | --- |
+
+    | Tested VM | 1 vCPU | 1GB | 10GB | ~1Gbps Tested | [Order Now](https://www.eugamehost.com/linux-vps-hosting) |
+
+
+    The table above reflects the specifications of the Norwich, UK instance benchmarked in this review; check the [EUGameHost Linux VPS page](https://www.eugamehost.com/linux-vps-hosting) for current offerings. Accepted payment methods: **Bank, Debit & Credit Cards** and **PayPal**.'
+  verdictMarkdown:
+    "EUGameHost (EUGAMEHOST LTD, AS203758) operates its own regional UK data center in Norwich, Norfolk, focused on game servers and low-latency DDoS-protected workloads. Our tested KVM VM runs Debian 13 (kernel 6.12 with bbr + fq enabled by default) with 1 vCPU on an Intel Broadwell host node (2194.71 MHz, passing through AES-NI and intel_vt_x nested virtualization), 929 MiB (0.91 GiB) usable RAM with no swap configured, and a 10 GiB VirtIO disk.
+
+
+    With Geekbench skipped on sub-2 GiB swapless RAM, single-core runs scored 598.45 events/s in sysbench CPU, 671.91 in UnixBench 1-copy, 2,404 MIPS total in 7-Zip, 873.06 PassMark CPU Mark (1,146.05 single-thread), and 21.70 GFLOPS in HPL; across 315 samples, CPU steal (%st) averaged just 0.06% (P95 0.40%, max 0.81%, while %si softirq reached 59.96% pushing gigabit CDN traffic on a single core), showing clean host scheduling.
+
+
+    Main-memory latency measured 193.8 ns (STREAM Triad 6,935.2 MB/s), while fio hit a strict QoS ceiling at 290 / 299 IOPS (1.14 / 1.17 MiB/s) in 4K random R/W and 17.7–20.1 MiB/s across 64K–512K blocks before timing out at 35 seconds on the 2 GiB 1M sequential write. Because of that I/O throttling, it handles proxy or relay traffic fine, but is unsuitable for web hosting, databases, or write-heavy workloads.
+
+
+    RIR top-level allocation records (via RIPEstat) trace the single-stack IPv4 (83.147.*.*, no IPv6) to a Spanish parent block (ES) announced by AS203758, with 5/5 GB GeoIP consensus across IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is (three pinpointing Norwich)—a well-localized UK Broadcast IP.
+
+
+    Both Scamalytics and ProxyCheck score 0/100 Low Risk (Scamalytics sets the Proxy boolean flag), no mass-scanning activity is recorded on GreyNoise, and 0 of 18 DNSBLs list the address. Outbound TCP port 25 returns SMTP 220 across all eight tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail).
+
+
+    Usable directly as a UK exit without WARP or DNS unlocking, it natively clears BBC iPlayer and Channel 4 alongside UK (GB) Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, Max, and Viaplay, plus Australian Stan, Binge, and Kayo Sports and Korean Coupang Play via GSL routing.
+
+
+    Upstream transit connects directly to Australian DDoS-mitigation carrier GSL Networks (AS137409 / AS7578), reaching London from Norwich in 7.2–7.8 ms, Amsterdam in 12.94 ms median TCP RTT, Frankfurt in 26.06 ms, and Ashburn in 86.17 ms. Cloudflare London (LHR) hit 669.89 Mbps down and 992.36 Mbps up (Bufferbloat Grade A, 0.37 ms UDP STUN jitter), Apple CDN peaked at 1,091.21 Mbps up and 755.90 Mbps down, and 8-stream iperf3 uploads sustained 884.5–1,083.2 Mbps to Frankfurt, Ashburn, Los Angeles, and Tokyo.
+
+
+    Although not a China-optimized VPS, GSL's European peering helps premium return routes: China Unicom 9929 enters CUG (AS10099 -> AS9929) directly in London (201.6 ms median to Beijing 9929, 0% loss), China Mobile CMIN2 peers directly with CMI (AS58807) in Frankfurt (248.9–254.1 ms, 0% loss across Beijing, Shanghai, and Guangzhou), and standard China Telecom 163 transits Lumen in Europe (211.8 ms to Beijing, 245.7–253.6 ms across Shanghai, Guangzhou, and Wuhan), holding 99.9–111.8 Mbps CAICT upload to Telecom and Mobile.
+
+
+    As long as you avoid heavy disk writes, it works well as a GSL-protected UK streaming exit node or outbound mail host; Bank, Debit & Credit Cards and PayPal are accepted."
 ---
 
 ## 买
@@ -46,13 +78,23 @@ en:
 
 ## 评
 
-EUGameHost（运营主体 EUGAMEHOST LTD，自治域 AS203758）依托其在英格兰东部诺福克郡诺里奇（Norwich）的自营数据中心运营，主打面向游戏与低延迟场景的英国本土基础设施。本次实测实例基于 KVM 虚拟化，运行 Debian 13（6.12 内核，默认已开启 bbr + fq），分配 1 颗 Intel Broadwell 架构核心（2194.71 MHz，透传 AES-NI 与 intel_vt_x 嵌套虚拟化）、929 MiB（0.91 GiB）可用内存（未配置 Swap）以及 10 GiB VirtIO 磁盘。
+EUGameHost（EUGAMEHOST LTD，自有 AS203758）在英格兰诺福克郡诺里奇（Norwich）自建数据中心，主打英国本土游戏服与低延迟高防业务。本次测的 KVM 实例运行 Debian 13（6.12 内核，默认开启 bbr + fq），分到 1 核 Intel Broadwell（2194.71 MHz，透传 AES-NI 与 intel_vt_x 嵌套虚拟化）、929 MiB（0.91 GiB）内存（无 Swap）及 10 GiB VirtIO 磁盘。
 
-CPU 隔离度良好，但本机内存延迟偏高、存储 I/O 存在明显限流瓶颈：单核基准中（因不足 2 GiB 内存且无 Swap 未运行 Geekbench），sysbench CPU 为 598.45 events/s，UnixBench 单核 671.91，7-Zip 压缩/解压总评 2,404 MIPS，PassMark CPU Mark 873.06（单线程 1,146.05），HPL 浮点 21.70 GFLOPS；全程 315 个采样点宿主机 CPU 抢占（%st）均值仅 0.06%、P95 0.40%、峰值 0.81%，母鸡算力争抢极低（单核跑满千兆测速时 %si 软中断峰值达 59.96%）。需重点留意两处硬件短板：一是主存随机访问延迟达 193.8 ns，单线程 STREAM Triad 带宽为 6,935.2 MB/s；二是虚拟磁盘 fio 4K 随机读写仅 290 / 299 IOPS（约 1.14 / 1.17 MiB/s），64K 与 512K 吞吐卡在 17.7–20.1 MiB/s，1M 顺序读写更因写满 2 GiB 耗时过长触发 35 秒超时，不适合数据库或频繁落盘负载。
+无 Swap 且内存不足 2 GiB 故未跑 Geekbench，单核 sysbench 为 598.45 events/s，UnixBench 单核 671.91，7-Zip 总评 2,404 MIPS，PassMark CPU Mark 873.06（单线程 1,146.05），HPL 浮点 21.70 GFLOPS；全程 315 次采样宿主机 %st 均值仅 0.06%、P95 0.40%、峰值 0.81%（千兆测速单核 %si 峰值 59.96%），宿主机负载很轻。
 
-IP 纯净度、邮局连通性与英国本土流媒体解锁表现亮眼：本机单栈 IPv4（83.147._._，无 IPv6）经 RIPEstat 顶层账本核验归属西班牙顶层分配段（ES），由 EUGameHost 自有 AS203758 宣告并获 IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五大地理库 5/5 全票识别为英国（其中三源精准定位诺里奇 Norwich），属于定位高度稳定的英国广播 IP。Scamalytics 与 ProxyCheck 双平台欺诈评分均为 0/100（低风险，惟 Scamalytics 布尔项标记 Proxy）、GreyNoise 无扫描噪声、18 家 DNSBL 零命中，且出站 TCP 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 SMTP 220 可达。流媒体方面，原生直连解锁英国本土 BBC iPlayer、Channel 4 以及英区（GB）Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI、Max 与 Viaplay（另受上游 GSL 选路带动解锁澳区 Stan / Binge / Kayo Sports 与韩区 Coupang Play）。
+主存随机访问延迟达 193.8 ns，单线程 STREAM Triad 带宽为 6,935.2 MB/s；虚拟磁盘 fio 4K 随机读写仅 290 / 299 IOPS（约 1.14 / 1.17 MiB/s），64K 与 512K 吞吐被限制在 17.7–20.1 MiB/s，1M 顺序写入 2 GiB 超过 35 秒超时。受磁盘严格限速影响，仅适合轻量代理转发，不适合建站、运行数据库或频繁落盘业务。
 
-网络上联澳大利亚高防骨干 GSL Networks（AS137409 / AS7578），欧洲低延迟与千兆突发吞吐扎实：诺里奇出站约 7.2–7.8 ms 即达伦敦核心交换节点，至阿姆斯特丹 TCP 中位延迟 12.94 ms、法兰克福 26.06 ms、美东阿什本 86.17 ms；伦敦 Cloudflare 实测下行 669.89 Mbps、上行 992.36 Mbps（缓冲膨胀获评 A 级，UDP STUN 抖动仅 0.37 ms），Apple CDN 上行峰值达 1,091.21 Mbps、下行 755.90 Mbps，全球 iperf3 对法兰克福、阿什本、洛杉矶、东京上行均跑出 884.5–1,083.2 Mbps。中国大陆方向虽非标称优化机，但借道 GSL 在伦敦与法兰克福的对等互联颇有看点：联通 9929 在伦敦直入 CUG（AS10099 -> AS9929，北京 9929 中位 201.6 ms 零丢包），移动 CMIN2 在法兰克福直入 CMI（AS58807，北上广中位 248.9–254.1 ms 全线零丢包），普通电信 163 经欧洲 Lumen 直连回国（北京 211.8 ms、沪穗汉 245.7–253.6 ms），泰尔测速电信与移动上行稳定在 99.9–111.8 Mbps。综合来看，只要避开重度磁盘 I/O 场景，这是一台英国本地解锁齐全、GSL 高防上联干净且邮局全开的特色英区节点；付款支持 Bank, Debit & Credit Cards 与 PayPal。
+按 RIPEstat 查询的 RIR 顶层分配记录核验，单栈 IPv4（83.147._._，无 IPv6）母段归属西班牙（ES），经自有 AS203758 宣告后，IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五家地理库 5/5 全票识别为英国（三家精准定位诺里奇 Norwich），属定位稳定的英国广播 IP。
+
+Scamalytics 与 ProxyCheck 欺诈分均为 0/100（低风险，仅 Scamalytics 布尔项带 Proxy 标记），GreyNoise 未见恶意扫描记录，18 家 DNSBL 零命中；出站 TCP 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局均返回 SMTP 220。
+
+作为英区直出落地，英国本土 BBC iPlayer、Channel 4 以及英区（GB）Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI、Max 与 Viaplay 全部直连解锁，并因上游 GSL 选路解锁澳区 Stan / Binge / Kayo Sports 与韩区 Coupang Play。
+
+上游直连澳洲高防商 GSL Networks（AS137409 / AS7578），出站 7.2–7.8 ms 进伦敦，阿姆斯特丹 TCP 12.94 ms、法兰克福 26.06 ms、阿什本 86.17 ms；伦敦 Cloudflare 为 669.89 / 992.36 Mbps（缓冲膨胀 A 级，STUN 抖动 0.37 ms），Apple CDN 755.90 / 1,091.21 Mbps，法兰克福、阿什本、洛杉矶、东京 iperf3 上行 884.5–1,083.2 Mbps。
+
+虽非回国优化机，但受益于 GSL 欧洲互联，联通 9929 在伦敦直入 CUG（AS10099 -> AS9929，北京 9929 中位 201.6 ms 零丢包），移动 CMIN2 在法兰克福直连 CMI（AS58807，北上广 248.9–254.1 ms 零丢包），普通电信 163 经欧洲 Lumen 回国（北京 211.8 ms、沪穗汉 245.7–253.6 ms），泰尔电信与移动上行稳定在 99.9–111.8 Mbps。
+
+只要避开重度磁盘读写，适合用作 GSL 高防英区流媒体解锁落地机或发信节点；支持 Bank, Debit & Credit Cards 与 PayPal 付款。
 
 ## 系统信息
 
@@ -242,12 +284,12 @@ CPU Mark 为 873.06，单线程子项为 1146.05。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 3，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 3，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

@@ -23,7 +23,7 @@ affiliate: true
 purchaseUrl: 'https://www.ccihosting.com/accounts/aff.php?aff=503&a=add&pid=293&billingcycle=monthly&configoption%5B487%5D=1644&configoption%5B488%5D=1652&configoption%5B489%5D=1662&configoption%5B480%5D=1625&configoption%5B491%5D=1673&configoption%5B213%5D=828'
 price: '$12.99 / 月'
 terms: '受巴拿马法律管辖（不直接执行非巴拿马司法签发的 DMCA 下架），禁止群发邮件、钓鱼与网络滥用；允许私人自用 VPN，VPS 套餐不支持退款'
-verdict: '老牌巴拿马离岸服务商 CCIHosting（自 2002 年运营），分配 LACNIC 巴拿马原生 IP 并解锁巴拿马区 Netflix、YouTube Premium 与 Max；实测宿主机 CPU 争抢极低（%st 均值 0.04%）且 4K 随机读写超 6.6 万 IOPS，支持贝宝（PayPal）与加密货币（Bitcoin / Ethereum / USDT）等付款方式，适合离岸建站与美洲落地需求。'
+verdict: '老牌巴拿马离岸服务商 CCIHosting（自 2002 年运营）分配 LACNIC 巴拿马原生 IP，解锁巴拿马区 Netflix、YouTube Premium 与 Max；宿主机 CPU 争抢极低（%st 均值 0.04%），4K 随机读写超 6.6 万 IOPS，支持贝宝（PayPal）与加密货币（Bitcoin / Ethereum / USDT）等付款方式，适合离岸建站与美洲落地。'
 en:
   permalink: /en/reviews/ccihosting-panama-city-vps-benchmark-review-20261127/
   title: CCIHosting Panama City VPS Benchmark Review
@@ -38,7 +38,7 @@ en:
     - EPYC
   price: $12.99 / mo
   terms: Governed by Panamanian law (foreign DMCA takedowns without a Panamanian court order are not enforced directly); bulk emailing, phishing, and network abuse are prohibited; private personal VPNs are permitted; VPS plans are non-refundable
-  verdict: Operating since 2002, Panamanian offshore host CCIHosting pairs a LACNIC Panama Native IP—unlocking Panamanian Netflix, YouTube Premium, and Max—with near-zero host contention (0.04% mean CPU steal (%st)), over 66,000 4K random IOPS, and PayPal plus crypto (Bitcoin / Ethereum / USDT) payments, making it well suited for offshore hosting and Americas exit workloads.
+  verdict: Operating since 2002, Panamanian offshore provider CCIHosting delivers a LACNIC Panama Native IP (unlocking Panamanian Netflix, YouTube Premium, and Max), near-zero host node contention (0.04% mean CPU steal (%st)), over 66,000 4K random IOPS, and PayPal plus crypto (Bitcoin / Ethereum / USDT) checkout—a solid fit for offshore web hosting and Americas exit node workloads.
   buyMarkdown: |-
     | Plan    | CPU           | RAM      | Storage    | Bandwidth   | Price     | Order                                                                                                                                                                                                                                                                |
     | ------- | ------------- | -------- | ---------- | ----------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -54,13 +54,17 @@ en:
 
     Affiliate disclosure: We may earn a commission if you purchase through the links above at no extra cost to you.
   verdictMarkdown: |-
-    Founded in 2002, long-standing Panamanian offshore provider CCIHosting (Cyber Cast International, S.A.) operates out of a Tier-III data center in the Panama Pacifico Special Economic Area. Our instance received a LACNIC Panama Native IP (originated by AS27956 with upstream transit via Psychz and NTT), natively unlocking Panamanian Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, Crunchyroll, Max, and Paramount+, while outbound TCP port 25 returned 220 deliverable banners across all eight major mail providers tested, including Gmail, Outlook, and QQ Mail.
+    CCIHosting (Cyber Cast International, S.A.) has operated out of Panama since 2002, running from a Tier-III data center in the Panama Pacifico Special Economic Area. We tested the entry-level VPS S plan (1 vCPU AMD EPYC / 2 GB ECC RAM / 20 GB NVMe).
 
-    On the tested entry-level VPS S (1 vCPU AMD EPYC / 2 GB ECC RAM / 20 GB NVMe), the hypervisor masks the processor model as QEMU Virtual CPU (2345.592 MHz, without AES-NI passthrough), scoring 855 single-core in Geekbench 7 with negligible host contention throughout testing (mean CPU steal (%st) of just 0.04%). Disk fio 4K random read and write both exceeded 66,000 IOPS (~265 MiB/s), confirming local NVMe storage. On the network side, local Cloudflare Panama City (PTY) reached 391 Mbps download and 240 Mbps upload, US East/West throughput averaged ~200 Mbps, and China 3-Carrier Return Routes posted ~280–315 ms latency with ~41–55 Mbps outbound and ~14–18 Mbps inbound speeds.
+    The host node masks the CPU model as QEMU Virtual CPU (2345.592 MHz, no AES-NI passthrough), scoring 855 single-core in Geekbench 7 with almost zero neighbor contention (0.04% mean CPU steal (%st)). Disk fio 4K random read and write both topped 66,000 IOPS (~265 MiB/s), confirming local NVMe storage.
 
-    Supported payment methods include PayPal, cryptocurrencies (Bitcoin / Ethereum / USDT, without requiring credit card ownership verification), Credit Card (subject to cardholder verification), Bank Wire Transfer, and local Panamanian ACH transfers (Pagos ACH).
+    Our VM received a LACNIC Panama Native IP (originated by AS27956 with Psychz and NTT upstream transit) that natively unlocks Panamanian Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, Crunchyroll, Max, and Paramount+. Outbound TCP port 25 is also open, returning 220 across all eight major mail providers tested, including Gmail, Outlook, and QQ Mail.
 
-    Regarding compliance and terms, the provider is governed by the laws of the Republic of Panama. Its Acceptable Use Policy (AUP) explicitly states that foreign DMCA takedown notices not issued by Panamanian judicial authorities are not enforced directly, while strictly prohibiting bulk emailing, phishing, malware, packet scanning, and resource abuse. Private personal VPN usage is permitted (sustained 95th-percentile usage above 9 Mbps requires upgrading to dedicated bandwidth), Tor exit or relay nodes are restricted to dedicated servers, and VPS plans are non-refundable.
+    Local Cloudflare Panama City (PTY) hit 391 Mbps down and 240 Mbps up, US East/West throughput averaged ~200 Mbps, and China 3-carrier return routes ran ~280–315 ms with ~41–55 Mbps outbound and ~14–18 Mbps inbound.
+
+    Checkout supports PayPal, cryptocurrencies (Bitcoin / Ethereum / USDT, without credit card ownership verification), Credit Card (subject to cardholder verification), Bank Wire Transfer, and local Panamanian ACH transfers (Pagos ACH).
+
+    CCIHosting operates under the laws of the Republic of Panama. Its Acceptable Use Policy (AUP) explicitly declines to enforce foreign DMCA takedown notices not issued by Panamanian judicial authorities, while strictly banning bulk emailing, phishing, malware, packet scanning, and resource abuse. Private personal VPN use is allowed (sustained 95th-percentile usage above 9 Mbps requires upgrading to dedicated bandwidth), Tor exit or relay nodes are limited to bare-metal dedicated servers, and VPS plans are non-refundable.
 
     [Did General Noriega Like Listening to Rock Music? (Exotic Nations Ep. 22)](https://www.bilibili.com/video/BV1By4y1u7dX/)
 ---
@@ -83,13 +87,17 @@ en:
 
 ## 评
 
-创立于 2002 年的巴拿马老牌离岸主机商 CCIHosting（Cyber Cast International, S.A.），机房位于巴拿马太平洋特别经济区（Panamá Pacífico）Tier-III 数据中心。实测分配 LACNIC 巴拿马原生 IP（BGP 起源 AS27956，经 Psychz 与 NTT 等上游转接），原生解锁巴拿马区 Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、Crunchyroll、Max 与 Paramount+，且 25 端口对 Gmail、Outlook、QQ 等八大邮箱均返回 220 可投递。
+CCIHosting（Cyber Cast International, S.A.）是 2002 年成立的巴拿马老牌离岸主机商，机房设在巴拿马太平洋特别经济区（Panamá Pacífico）Tier-III 数据中心。本次测的是入门档 VPS S（1 vCPU AMD EPYC / 2 GB ECC 内存 / 20 GB NVMe）。
 
-本次实测入门档 VPS S（1 vCPU AMD EPYC / 2 GB ECC 内存 / 20 GB NVMe）：宿主机将处理器型号掩码为 QEMU Virtual CPU（2345.592 MHz，未透传 AES 指令集），Geekbench 7 单核 855 分，运行全程宿主机争抢极低（%st 均值仅 0.04%）；磁盘 fio 4K 随机读写均超过 6.6 万 IOPS（约 265 MiB/s），确为本地 NVMe 存储。网络方面，Cloudflare 巴拿马城本地节点（PTY）下行达 391 Mbps、上行 240 Mbps，美东西向约 200 Mbps，中国大陆三网回程延迟约 280–315 ms、实测出方向约 41–55 Mbps、入方向约 14–18 Mbps。
+宿主机将处理器型号掩码为 QEMU Virtual CPU（2345.592 MHz，未透传 AES 指令集），Geekbench 7 单核 855 分，测试全程母鸡争抢极低（%st 均值仅 0.04%）；磁盘 fio 4K 随机读写均超 6.6 万 IOPS（约 265 MiB/s），确为本地 NVMe 存储。
 
-付款方式支持：贝宝（PayPal）、加密货币（Bitcoin / Ethereum / USDT，无需提交信用卡归属证明）、信用卡（Credit Card，需提供持卡人归属证明）、银行电汇（Bank Wire Transfer）以及巴拿马本地 ACH 转账（Pagos ACH）。
+实测分到 LACNIC 巴拿马原生 IP（BGP 起源 AS27956，经 Psychz 与 NTT 等上游转接），原生解锁巴拿马区 Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、Crunchyroll、Max 与 Paramount+；出站 25 端口对 Gmail、Outlook、QQ 等八大邮箱也均返回 220 可投递。
 
-合规与使用条款方面，商家受巴拿马共和国法律管辖，合理使用政策（AUP）明确不直接执行非巴拿马司法机关签发的 DMCA 下架通知，但严格禁止群发垃圾邮件（Bulk Emailing）、钓鱼、恶意软件、发包扫描及资源过载；允许运行私人自用 VPN（若 95 计费持续超过 9 Mbps 需升级独享带宽），Tor 出口或中继仅限独立服务器，且 VPS 套餐不支持退款。
+巴拿马城本地 Cloudflare（PTY）下行 391 Mbps、上行 240 Mbps，美东西向吞吐约 200 Mbps；中国大陆三网回程延迟约 280–315 ms，出方向约 41–55 Mbps、入方向约 14–18 Mbps。
+
+支持贝宝（PayPal）、加密货币（Bitcoin / Ethereum / USDT，无需提交信用卡归属证明）、信用卡（Credit Card，需提供持卡人归属证明）、银行电汇（Bank Wire Transfer）及巴拿马本地 ACH 转账（Pagos ACH）付款。
+
+商家受巴拿马共和国法律管辖，合理使用政策（AUP）明确不直接执行非巴拿马司法机关签发的 DMCA 下架通知，但严禁群发垃圾邮件（Bulk Emailing）、钓鱼、恶意软件、发包扫描及资源过载；允许跑私人自用 VPN（95 计费持续超过 9 Mbps 需升级独享带宽），Tor 出口或中继仅限独立服务器，VPS 套餐不支持退款。
 
 [诺列加爱不爱听摇滚乐？【奇葩小国22】](https://www.bilibili.com/video/BV1By4y1u7dX/)
 
@@ -292,12 +300,12 @@ CPU Mark 为 1275.37，单线程子项为 2057.18。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 4，已知漏洞 8（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 4，已知漏洞 8（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

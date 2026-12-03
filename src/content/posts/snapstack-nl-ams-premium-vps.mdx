@@ -25,7 +25,7 @@ affiliate: false
 purchaseUrl: 'https://portal.saltyfish.io/store/ams-premium'
 price: '$6.50 / 月'
 terms: '首次开通另收 $1.00 一次性设定费（初装费）；支持支付宝付款'
-verdict: 'SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 ams.p1 系列依托 AS41378 对接 CTGNet（CN2 GIA）与联通国际 CUG，实测电信走 CN2 GIA 低延迟隧道、联通走 AS9929/4837 优化回国、移动走欧亚陆缆直连（北京低至 123ms），全国 31 省三网 TCP 全部 0% 丢包且宿主机 AMD EPYC-Genoa 几乎零争抢，支持支付宝付款，是欧洲少见的高质量大陆三网精品回程机型。'
+verdict: 'SnapStack（原 SaltyFish / 咸鱼云）荷兰阿姆斯特丹 ams.p1 是欧洲少见的三网精品回国线路机：AS41378 直连 CTGNet（CN2 GIA）与联通国际 CUG，实测电信走 CN2 GIA 低延迟回程、联通走 AS9929/4837 优化回国、移动走欧亚陆缆直连（北京低至 123ms），全国 31 省三网 TCP 全部 0% 丢包，AMD EPYC-Genoa 母鸡几乎零争抢，支持支付宝付款。'
 en:
   permalink: /en/reviews/snapstack-amsterdam-premium-vps-benchmark-review-20261129/
   title: SnapStack Amsterdam Premium VPS Benchmark Review
@@ -39,7 +39,7 @@ en:
     - EPYC
   price: $6.50 / mo
   terms: $1.00 one-time Setup Fee on initial order; Alipay supported
-  verdict: SnapStack (formerly SaltyFish) Amsterdam Premium ams.p1 pairs AS41378 with CTGNet (CN2 GIA), China Unicom CUG (AS9929/4837), and low-latency Eurasian terrestrial China Mobile paths (down to 123 ms to Beijing), achieving 0% TCP packet loss across all 31 mainland China provinces on near-zero-contention AMD EPYC-Genoa hardware with Alipay support.
+  verdict: 'SnapStack (formerly SaltyFish) Amsterdam Premium ams.p1 is a rare China-optimized European VPS: AS41378 peers directly with CTGNet (CN2 GIA) and China Unicom CUG (AS9929/4837) alongside low-latency Eurasian terrestrial China Mobile routes (down to 123 ms to Beijing), posting 0% TCP packet loss across all 31 mainland China provinces on an uncontended AMD EPYC-Genoa host node with Alipay support.'
   buyMarkdown: |-
     | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
     | --- | --- | --- | --- | --- | --- | --- |
@@ -49,11 +49,23 @@ en:
 
     The table above lists all monthly tiers in the `ams-premium` (Premium Network · China Mainland Optimized) lineup, subject to a $1.00 one-time Setup Fee on first activation and payable via Alipay. Tested here is the entry `ams.p1.mini` (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps); all three tiers showed `0 available` (temporarily out of stock) at publication time—check the [Store Page](https://portal.saltyfish.io/store/ams-premium) for restocks, or run self-service network checks via the [Official Looking Glass](https://lg.saltyfish.io/).
   verdictMarkdown: |-
-    SnapStack (formerly SaltyFish, operating at `portal.saltyfish.io` with a public Looking Glass) builds its Amsterdam Premium (`ams.p1`) series around premium China 3-Carrier Return Routes from Europe. BGP visibility and traceroute comparisons illustrate its split-routing design clearly: originated by AS41378 (Kirino LLC), international traffic to Europe, North America, and Singapore enters AS25369 (Hydra Communications) -> AS1299 (Arelion) at hop 2, whereas mainland China return traffic (consistent across both ICMP and 1024-byte large-packet TCP traceroutes) enters dedicated return tunnels right after leaving AS41378 at hop 1, masking MPLS backbone hops (`*`) across hops 2–9 before emerging directly inside provincial Chinese carrier backbones at hops 10–12. On China Telecom, Beijing (AS4847, both 163 and CN2 targets) returns in just 162.3–167.4 ms, Shanghai (AS4812) in 161.0–169.4 ms, and Guangzhou 163 (AS4134) in 173.7–178.9 ms—far ahead of typical 240–290 ms European 163 paths (the lone exception is Guangzhou CN2, which surfaces at London AS1299 at 22.4 ms on hop 10 before entering AS4134 -> AS4809 at 190.5–195.1 ms). On China Unicom, 9929 targets land directly on AS9929 (Shanghai 151.8–155.4 ms, Guangzhou 163.6 ms) while standard 4837 also rides low-latency return tunnels (Beijing/Langfang 145.6–147.0 ms, Jiangsu/Shanghai 162.5–168.7 ms). On China Mobile, traffic follows a short Eurasian terrestrial cable straight into AS9808, hitting 123.2–134.5 ms to Beijing, 147.2–154.8 ms to Shanghai, and 155.4–171.7 ms to Guangzhou. Every single one of the 100 standard and premium TCP probes across all 31 mainland provinces recorded 0.0% packet loss.
+    SnapStack (formerly SaltyFish, at `portal.saltyfish.io` with a public Looking Glass) positions its Amsterdam Premium (`ams.p1`) line as a China-optimized European VPS built around 3-carrier premium return routing. Originated by AS41378 (Kirino LLC), BGP splits traffic by destination: routes to Europe, North America, and Singapore hop into AS25369 (Hydra Communications) -> AS1299 (Arelion) at hop 2, while mainland China paths peer directly with CTGNet CN2 GIA (AS23764) and China Unicom International CUG (AS10099).
 
-    On hardware and host load, our entry `ams.p1.mini` unit (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps at $6.50/mo + $1.00 one-time Setup Fee) runs on a 4th-Gen AMD EPYC-Genoa processor (3693.0 MHz, 32 MiB L3 cache, AVX-512 and AES-NI enabled). Single-core compute is punchy: Sysbench single-thread scored 5,644.41 events/s, 7-Zip single-core 10,199 MIPS, PassMark single-thread 3,728.02, UnixBench single-core 1,760.56, and y-cruncher 25M-digit pi completed in 2.654 s, with Prime95 AVX-512 stress testing passing with zero errors (only Geekbench 6 skipped with OutOfMemory on 1 GB RAM without default swap—adding 1–2 GB swap is recommended for daily use). Across 23 minutes and 278 telemetry samples, host CPU steal (%st) averaged 0.03% (P95 0.20%, peak 0.25%), while SoftIRQ (%si) averaged 0.65% and peaked at 18.85% during multi-gigabit speedtests. Its 10 GB virtual SCSI SSD posted 10,168 / 10,190 IOPS (~39.7 / 39.8 MiB/s) in 4K random R/W and a flat ~100 MiB/s cap across 64K–1M sequential runs, reflecting clean per-VM I/O rate limiting.
+    Mainland China return paths match across ICMP and 1024-byte large-packet TCP traceroutes: after leaving AS41378 at hop 1, intermediate hops 2–9 do not respond (`*`) before entering provincial Chinese carrier backbones at hops 10–12. All 100 standard and premium TCP probes across all 31 mainland provinces recorded 0.0% packet loss.
 
-    Local throughput easily saturates the advertised 2.5 Gbps port: Amsterdam Cloudflare hit 2,682.65 Mbps down / 2,084.63 Mbps up (Bufferbloat grade A+, 0% UDP STUN packet loss), Apple CDN reached 2,843.40 Mbps four-thread down and 3,699.95 Mbps single-thread burst up, and intercontinental iperf3 clocked 1.9–3.2 Gbps to New York, Los Angeles, and Tokyo; mainland China CAICT speedtests sustained 141.16–203.80 Mbps down and 223.35–269.42 Mbps up (aside from a single 37.15 Mbps upload reading on Beijing Unicom). The VM is IPv4-only (no IPv6), assigned a `185.212.*.*` Australia-registered RIPE Broadcast IP geolocated to Amsterdam, Netherlands across all 4/4 GeoIP databases under AS41378, with 0/100 Scamalytics risk, zero GreyNoise noise, and SMTP 220 reachability across all 8 mail providers on port 25 (ProxyCheck flags 66/100 VPN and 1/19 DNSBLs hits SPFBL). It directly unlocks Netherlands YouTube Premium, Prime Video, Apple TV+, Spotify, Max, Crunchyroll, Twitch, NLZIET, and Viaplay plus US MUBI, Starz, and Sling TV (Netflix Originals Only; Disney+ and HK/MO/TW Bilibili unsupported). With Alipay checkout support, it is an ideal European CN2 GIA / 9929 / terrestrial Mobile reverse-proxy or low-latency endpoint—watch the store page for restocks and consider the 2GB+ `micro` or `medium` tiers for memory-heavier workloads.
+    China Telecom returns in 162.3–167.4 ms to Beijing (AS4847, both 163 and CN2 targets), 161.0–169.4 ms to Shanghai (AS4812), and 173.7–178.9 ms to Guangzhou 163 (AS4134)—far below the 240–290 ms typical of standard European 163 routes; only the Guangzhou CN2 target transits London AS1299 (22.4 ms) at hop 10 before entering AS4134 -> AS4809 at 190.5–195.1 ms.
+
+    China Unicom 9929 targets enter AS9929 directly (Shanghai 151.8–155.4 ms, Guangzhou 163.6 ms), and standard 4837 also maintains low-latency return routing (Langfang, Hebei on the Beijing Unicom path at 145.6–147.0 ms; Jiangsu/Shanghai at 162.5–168.7 ms). China Mobile rides a short Eurasian terrestrial cable straight into AS9808 at 123.2–134.5 ms to Beijing, 147.2–154.8 ms to Shanghai, and 155.4–171.7 ms to Guangzhou.
+
+    Our entry `ams.p1.mini` VM (1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps) runs on a 4th-Gen AMD EPYC-Genoa host node (3693.0 MHz, 32 MiB L3 cache, AVX-512 and AES-NI enabled). Single-core compute is fast: Sysbench scored 5,644.41 events/s, 7-Zip 10,199 MIPS, PassMark 3,728.02, UnixBench 1,760.56, and y-cruncher 25M-digit pi finished in 2.654 s, while Prime95 AVX-512 stress testing passed with zero errors.
+
+    Because 1 GB RAM ships without swap by default, Geekbench 6 skipped with OutOfMemory, so adding 1–2 GB of swap after provisioning is recommended. Across 23 minutes (278 samples), host CPU steal (%st) averaged just 0.03% (P95 0.20%, peak 0.25%), while SoftIRQ (%si) averaged 0.65% and peaked at 18.85% during multi-gigabit speedtests. The 10 GB virtual SCSI SSD posted 10,168 / 10,190 IOPS (~39.7 / 39.8 MiB/s) in 4K random R/W and a flat ~100 MiB/s cap across 64K–1M sequential runs from per-VM I/O throttling.
+
+    The 2.5 Gbps port saturates easily locally and intercontinentally: Amsterdam Cloudflare hit 2,682.65 Mbps down / 2,084.63 Mbps up (Bufferbloat grade A+, 0% UDP STUN packet loss), Apple CDN reached 2,843.40 Mbps four-thread down and 3,699.95 Mbps single-thread burst up, and iperf3 clocked 1.9–3.2 Gbps to New York, Los Angeles, and Tokyo. Mainland China CAICT speedtests held 141.16–203.80 Mbps down and 223.35–269.42 Mbps up, apart from a single 37.15 Mbps upload run on Beijing Unicom.
+
+    The VM is IPv4-only (no IPv6) with an Australia-registered `185.212.*.*` RIPE Broadcast IP geolocated to Amsterdam across all 4/4 GeoIP databases under AS41378. It posted 0/100 Scamalytics risk, no mass-scanning activity recorded on GreyNoise, and SMTP 220 banners across all 8 mail providers on port 25 (ProxyCheck flags 66/100 VPN and 1/19 DNSBLs hit SPFBL).
+
+    Used directly as an exit, it unlocks Netherlands YouTube Premium, Prime Video, Apple TV+, Spotify, Max, Crunchyroll, Twitch, NLZIET, and Viaplay plus US MUBI, Starz, and Sling TV; Netflix is Originals Only, and Disney+ plus HK/MO/TW Bilibili are unsupported. Priced at $6.50/mo (+ $1.00 one-time Setup Fee) with Alipay checkout, it suits reverse-proxy hosting or low-latency direct access back to China—all three tiers were out of stock (0 available) at press time, and memory-heavier services should step up to the 2GB+ `micro` or `medium` plans.
 ---
 
 ## 买
@@ -68,11 +80,23 @@ en:
 
 ## 评
 
-SnapStack（原 SaltyFish / 咸鱼云，官网 portal.saltyfish.io，提供公开 Looking Glass）荷兰阿姆斯特丹 Amsterdam Premium（ams.p1）系列的核心卖点在于欧洲直达中国大陆的精品优化回程。从 BGP 路径观测与回程路由对照明晰可见其分流架构：本机归属 AS41378（Kirino LLC），上游除承接欧美及国际流量的 AS25369（Hydra Communications）外，直接对接 AS23764（CTGNet 中国电信全球公司 CN2 GIA）与 AS10099（中国联通国际 CUG）。探测欧美与新加坡国际节点时第 2 跳即进入 AS25369 -> AS1299（Arelion）；而面向中国大陆三网（ICMP 与 1024 字节 TCP 大包回程一致）在第 1 跳离开 AS41378 后即切入回国优化隧道，第 2–9 跳隐藏了 MPLS 中间骨干节点（\*），第 10–12 跳直接在国内省级骨干露头——电信方向，北京电信（AS4847，含 163 与 CN2 目标）回程仅 162.3–167.4 ms、上海电信（AS4812）仅 161.0–169.4 ms、广州电信 163（AS4134）仅 173.7–178.9 ms，显著优于普通欧洲 163 常见的 240–290 ms（唯一例外是广州电信 CN2 单点探针在第 10 跳露头伦敦 AS1299 22.4 ms 后转入 AS4134 -> AS4809，延迟约 190.5–195.1 ms）；联通方向，9929 目标直落 AS9929 精品网（上海 151.8–155.4 ms、广州节点 163.6 ms），普通 4837 同样走低延迟隧道回国（北京廊坊 145.6–147.0 ms、江苏/上海 162.5–168.7 ms）；移动方向走欧亚陆缆短路径直入 AS9808，北京移动低至 123.2–134.5 ms、上海移动 147.2–154.8 ms、广州移动 155.4–171.7 ms。全国 31 省共 100 组大陆常规与优化线路 TCP 握手探测全部实现 0.0% 零丢包。
+SnapStack（原 SaltyFish / 咸鱼云，官网 portal.saltyfish.io，带公开 Looking Glass）荷兰阿姆斯特丹 Amsterdam Premium（ams.p1）主打欧洲三网精品回程。本机属 AS41378（Kirino LLC），BGP 按方向分流：欧美与新加坡第 2 跳进 AS25369（Hydra）-> AS1299（Arelion），回国方向直连 AS23764（CTGNet CN2 GIA）与 AS10099（联通国际 CUG）。
 
-硬件与宿主机负载方面，本次实测入门款 ams.p1.mini（1x vCore / 1GB / 10GB SSD / 1000GB @ 2.5Gbps，$6.50/月，另收 $1.00 一次性设定费）搭载第四代 AMD EPYC-Genoa 处理器（主频 3693.0 MHz，32 MiB L3 缓存，支持 AVX-512 与 AES-NI）。单核性能表现强劲：Sysbench 单线程 5,644.41 events/s，7-Zip 单核总评达 10,199 MIPS，PassMark 单线程 3,728.02，UnixBench 单核 1,760.56，y-cruncher 2500 万位圆周率仅需 2.654 秒，Prime95 AVX-512 短时压测零报错通过（仅 Geekbench 6 因总内存 1 GB 且默认未配 Swap 触发 OutOfMemory 跳过，日常使用建议自行添加 1–2 GB Swap）。测试全程 23 分钟共 278 个采样点中，宿主机 CPU 抢占（%st）均值仅 0.03%、P95 0.20%、峰值仅 0.25%，邻居争抢几乎为零；高带宽测速时软中断（%si）均值 0.65%、峰值 18.85%。10 GB SCSI 虚拟固态盘 4K 随机读写为 10,168 / 10,190 IOPS（约 39.7 / 39.8 MiB/s），64K–1M 顺序吞吐平直限制在约 100 MiB/s，属于规整的单实例存储限速策略。
+回国三网的 ICMP 与 1024 字节 TCP 大包回程路径一致，离开第 1 跳 AS41378 后，第 2–9 跳中间节点未响应（\*），第 10–12 跳起进入国内省级骨干节点。全国 31 省共 100 组常规与优化线路 TCP 握手实测全部 0.0% 丢包。
 
-端口吞吐与 IP 解锁方面，本地网络充分跑满标称 2.5Gbps 端口：阿姆斯特丹 Cloudflare 实测下行 2,682.65 Mbps / 上行 2,084.63 Mbps（缓冲膨胀评级 A+，UDP STUN 0% 丢包），Apple CDN 四线程下行 2,843.40 Mbps、单线程上行突发达 3,699.95 Mbps，跨洲 iperf3 至纽约、洛杉矶与东京均达 1.9–3.2 Gbps；泰尔国内三网实测下行稳定在 141.16–203.80 Mbps、上行普遍 223.35–269.42 Mbps（仅北京联通单点上行 37.15 Mbps）。本机为纯 IPv4 单栈（无 IPv6），185.212._._ 为澳大利亚注册广播至荷兰阿姆斯特丹的 RIPE 广播 IP（由 AS41378 宣告，4/4 GeoIP 库一致定位 NL），Scamalytics 0/100 低风险、GreyNoise 无扫描噪声、八大邮局 25 端口全部 SMTP 220 可达（ProxyCheck 标记 66/100 VPN，19 家 DNSBL 仅命中 SPFBL 1 家），直连解锁荷兰区 YouTube Premium、Prime Video、Apple TV+、Spotify、Max、Crunchyroll、Twitch、NLZIET、Viaplay 及美区 MUBI / Starz / Sling TV（Netflix 仅自制剧，Disney+ 与 Bilibili 港澳台不支持）。商城支持支付宝付款，适合追求欧洲高质量 CN2 GIA / 9929 / 移动陆缆回国的建站反代与低延迟连接需求；发稿时三档套餐均处于缺货状态（0 可用），建议按需留意商城补货，跑较大内存服务可优先考虑 2GB 起的 micro / medium 档位。
+电信回程里，北京电信（AS4847，含 163 与 CN2 目标）仅 162.3–167.4 ms、上海电信（AS4812）161.0–169.4 ms、广州电信 163（AS4134）173.7–178.9 ms，明显快于普通欧洲 163 常见的 240–290 ms；仅广州电信 CN2 单点第 10 跳经伦敦 AS1299（22.4 ms）转入 AS4134 -> AS4809，延迟约 190.5–195.1 ms。
+
+联通 9929 目标直接进入 AS9929 精品网（上海 151.8–155.4 ms、广州节点 163.6 ms），普通 4837 同样保持低延迟回程（北京联通方向经河北廊坊节点 145.6–147.0 ms、江苏/上海 162.5–168.7 ms）。移动经欧亚陆缆短路径直入 AS9808，北京移动低至 123.2–134.5 ms、上海移动 147.2–154.8 ms、广州移动 155.4–171.7 ms。
+
+测试款 ams.p1.mini（1x vCore/1GB/10GB SSD/1000GB@2.5Gbps）基于第四代 AMD EPYC-Genoa（3693.0 MHz，32 MiB L3，开 AVX-512 与 AES-NI）：单核 Sysbench 5,644.41 events/s、7-Zip 10,199 MIPS、PassMark 3,728.02、UnixBench 1,760.56、y-cruncher 2500 万位 2.654 秒，Prime95 压测零报错。
+
+因 1 GB 内存默认未配 Swap，Geekbench 6 触发 OutOfMemory 跳过，到手建议挂 1–2 GB Swap。23 分钟（278 采样点）压测中宿主机 %st 均值仅 0.03%、P95 0.20%、峰值 0.25%，测速时 %si 均值 0.65%、峰值 18.85%。10 GB SCSI 虚拟盘 4K 随机读写 10,168 / 10,190 IOPS（39.7 / 39.8 MiB/s），64K–1M 顺序吞吐平直限制在约 100 MiB/s。
+
+2.5Gbps 端口本地与跨洲均跑满：阿姆斯特丹 Cloudflare 下行 2,682.65 / 上行 2,084.63 Mbps（缓冲膨胀 A+，UDP STUN 0% 丢包），Apple CDN 四线程下行 2,843.40 / 单线程上行突发 3,699.95 Mbps，iperf3 至纽约、洛杉矶与东京达 1.9–3.2 Gbps；泰尔三网下行 141.16–203.80 Mbps、上行 223.35–269.42 Mbps（北京联通单点上行 37.15 Mbps）。
+
+机器为纯 IPv4 单栈（无 IPv6），分配的 185.212._._ 为澳大利亚注册、广播至荷兰阿姆斯特丹的 RIPE 广播 IP（AS41378 宣告，4/4 GeoIP 库全票定位 NL）。Scamalytics 0/100 低风险、GreyNoise 无恶意扫描记录、八大邮局 25 端口全部返回 SMTP 220 可达（ProxyCheck 标记 66/100 VPN，19 家 DNSBL 仅命中 SPFBL 1 家）。
+
+直出可解荷兰区 YouTube Premium、Prime Video、Apple TV+、Spotify、Max、Crunchyroll、Twitch、NLZIET、Viaplay 及美区 MUBI/Starz/Sling TV；Netflix 仅自制剧，Disney+ 与 Bilibili 港澳台不支持。入门款 $6.50/月（+$1.00 设定费），支持支付宝，适合建站反代或回国直连；发稿时三档缺货（0 可用），高内存服务优先选 2GB 起的 micro/medium 档。
 
 ## 系统信息
 
@@ -269,12 +293,12 @@ CPU Mark 为 3731.55，单线程子项为 3728.02。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

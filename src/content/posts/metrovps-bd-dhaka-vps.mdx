@@ -25,7 +25,7 @@ purchaseUrl: 'https://dash.metrovps.com/orders/category/vps?design=modern&pid=1&
 price: '$4.00 / 月起 · $30 / 年起（优惠码 BF26，原价 $10 / 月）'
 coupon: 'BF26'
 terms: '承诺 99.9% 在线率 SLA，支持 30 天协商退款保障；流量耗尽后限速 10Mbps 不停机，严禁垃圾邮件、侵权与网络攻击，宿主机灾备备份不作数据承诺'
-verdict: '孟加拉本土服务商 MetroVPS（Flarezen 旗下 AS147181）达卡 KVM VPS，使用优惠码 BF26 后入门 1C2G 低至 $4/月、$30/年：分配双 0 分欺诈的 APNIC 孟加拉原生双栈商业 IP（25 端口全通，双栈原生解锁孟区 Netflix、YouTube、Max），IPv6 跨洲吞吐高达 2.37–5.37 Gbps 且华南/西南移动延迟低至 104–129 ms，支持 MFS 与 Stripe 支付宝/微信付款。'
+verdict: '孟加拉本土商 MetroVPS（Flarezen 旗下 AS147181）达卡 KVM VPS，用优惠码 BF26 后入门 1C2G 低至 $4/月、$30/年：带双 0 分欺诈的 APNIC 孟加拉原生双栈商业 IP（25 端口全通，双栈原生解锁孟区 Netflix、YouTube、Max），IPv6 跨洲跑出 2.37–5.37 Gbps、华南/西南移动 IPv6 延迟低至 104–129 ms，支持 MFS 与 Stripe 支付宝/微信付款。'
 en:
   permalink: /en/reviews/metrovps-dhaka-bangladesh-vps-benchmark-review-20261128/
   title: MetroVPS Dhaka, Bangladesh VPS Benchmark Review
@@ -40,7 +40,7 @@ en:
     - Black Friday Deal
   price: From $4.00 / mo · $30 / yr (promo code BF26; reg. $10 / mo)
   terms: 99.9% uptime SLA and 30-day negotiated refund guarantee; throttled to 10 Mbps without suspension after bandwidth exhaustion; spam, copyright infringement, and network attacks prohibited; host disaster-recovery backups carry no data guarantee
-  verdict: Bangladeshi host MetroVPS (Flarezen AS147181) offers Dhaka KVM VPS plans starting at $4/mo or $30/yr (1C2G with code BF26), pairing 0/100 fraud-score APNIC Bangladesh Dual-Stack commercial Native IPs (open port 25, Dual-Stack Netflix, YouTube, and Max unlocks) with 2.37–5.37 Gbps intercontinental IPv6 throughput, 104–129 ms IPv6 latency to South/Southwest China Mobile, and MFS plus Stripe Alipay/WeChat Pay checkout.
+  verdict: Bangladeshi host MetroVPS (Flarezen AS147181) starts at $4/mo or $30/yr for a 1C2G Dhaka KVM VPS (code BF26), delivering 0/100 fraud-score APNIC Bangladesh Dual-Stack commercial Native IPs (open port 25, Dual-Stack Netflix, YouTube, and Max unlocks), 2.37–5.37 Gbps intercontinental IPv6 throughput, 104–129 ms IPv6 latency to South/Southwest China Mobile, and MFS plus Stripe Alipay/WeChat Pay checkout.
   buyMarkdown: |-
     | Plan          | CPU     | RAM  | Storage    | Bandwidth      | Price                           | Order                                                                                                                |
     | ------------- | ------- | ---- | ---------- | -------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -54,15 +54,25 @@ en:
 
     Merchant Policies: [Terms of Service (ToS)](https://metrovps.com/terms-of-service/) · [Acceptable Use Policy (AUP)](https://metrovps.com/aup-dmca/) · [Privacy Policy](https://metrovps.com/privacy-policy/)
   verdictMarkdown: |-
-    MetroVPS is the cloud hosting brand of Bangladeshi provider Flarezen Ltd, operating KVM instances in Dhaka (Tier-III facility peered at local exchange BDIX) and Singapore. With promo code BF26 taking 60% off monthly and 70% off annual Intel plans, the benchmarked entry tier Cloud Mastery (1 vCPU / 2 GB RAM / 25 GB storage / 500 GB bandwidth) drops to just $4/mo or $30/yr ($2.50/mo effective)—an accessible entry point for a South Asian Dual-Stack Native IP VPS.
+    MetroVPS is the cloud hosting brand of Bangladeshi provider Flarezen Ltd, operating KVM instances in Dhaka (Tier-III facility peered at local exchange BDIX) and Singapore. With promo code BF26 taking 60% off monthly and 70% off annual Intel plans, the benchmarked entry tier Cloud Mastery (1 vCPU / 2 GB RAM / 25 GB storage / 500 GB bandwidth) drops to $4/mo or $30/yr ($2.50/mo effective)—a low-cost entry point for a South Asian Dual-Stack Native IP VPS.
 
-    IP cleanliness, mail deliverability, and regional streaming unlocks stand out: both IPv4 (/24, APNIC handle STIL-BD) and IPv6 (/48, APNIC handle FLAREZENLTD-BD) are originated by proprietary AS147181 (Flarezen Ltd, RPKI valid) with upstream transit via Race Online (AS63969), Radiant (AS38067), state carrier BTCL (AS17494), and Grameen Cybernet (AS17471). All four GeoIP databases identify both stacks as Dhaka (Kafrul), Bangladesh commercial (Business) Native IPs with 0/100 Dual-Stack fraud scores on Scamalytics and ProxyCheck, zero GreyNoise noise, 0/18 DNSBL hits, and outbound IPv4 port 25 returning 220 across all eight major mail providers (Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ Mail, and 163 Mail). Dual-Stack natively unlocks Bangladeshi (BD) Netflix, YouTube Premium, Apple TV+, Spotify, Crunchyroll, and Max, while IPv4 additionally unlocks DAZN, Twitch, and MUBI.
+    The KVM VM runs on 1 vCPU Intel Broadwell (2.40 GHz, 16 MiB L3 cache, AES-NI and Intel VT-x nested virtualization enabled) with 2 GB RAM; no swap is configured by default, so Geekbench 6 was skipped because ~1.65 GiB free memory fell short of its 2 GiB threshold. Single-core runs scored 823.76 events/s in Sysbench, 2,980 MIPS in 7-Zip, 1,032.9 in UnixBench, 1,593.6 in PassMark, and 9.21 s in y-cruncher 25M.
 
-    Public bandwidth exhibits an unusual "IPv6 far faster than IPv4" asymmetry: international IPv6 capacity is remarkably generous, hitting 4,615.0 Mbps download against local Cloudflare Dhaka (DAC, 22.8 ms median latency) and 3.34–4.43 Gbps download / 2.37–5.37 Gbps upload over intercontinental IPv6 iperf3 to Tokyo, Los Angeles, New York, and Frankfurt (748 / 561 Mbps to Ashburn)—well above the advertised 1 Gbps port. By contrast, IPv4 performed solidly locally (885.5 Mbps down / 185.7 Mbps up on Cloudflare DAC, and 174.2–179.1 Mbps bidirectional across four Apple CDN rounds at 51.7 ms idle latency), whereas intercontinental IPv4 iperf3 downloads capped at 27.4–33.1 Mbps due to inbound international capacity limits, with ~146.6–173.6 Mbps uploads and 32k–59.7k TCP retransmits.
+    Despite the older silicon, host contention was virtually nonexistent across 63 minutes of load at 0.015% mean and 0.23% peak CPU steal (%st), while SoftIRQ (%si) peaked at 36.1% during multi-gigabit Cloudflare bursts. Storage is marketed as NVMe but QoS-capped at 3,598 / 3,601 IOPS (~14.1 MiB/s) in fio 4K random I/O and ~98.9 / 105.5 MiB/s in 1M sequential, suiting lightweight services and exit nodes.
 
-    Across nearby APAC hubs and China 3-Carrier Return Routes, Dhaka sits close to Mumbai (40.1–42.3 ms median TCP latency), Singapore (48.2–50.5 ms), and Hong Kong (~82.0–84.2 ms). Toward mainland China, IPv4 primarily exits via state carrier BTCL (AS17494): South and East China Telecom enter the 163 backbone directly in Singapore via NTT (AS2914), achieving 124.1–134.6 ms median TCP latency to Guangzhou, Shanghai, Hefei, Haikou, Nanning, and Nanjing Telecom (150.3 Mbps down / 172.3 Mbps up to Guangzhou Telecom; northern Telecom detours at ~280–325 ms); Unicom 9929 and Shanghai Unicom 4837 route directly onto CUG (AS10099) at 127.3 ms and 222.8 ms respectively (most other Unicom provinces detour via Tata Marseille at ~290–386 ms); China Mobile CMNET hands off via Bharti Airtel (AS9498) to CMI (AS58453) and CMIN2 directly into AS58807, posting steady 106.6–111.0 Mbps down / 136.2–138.9 Mbps up across Beijing/Shanghai/Guangzhou Mobile (~209–273 ms). Even better, China Mobile IPv6 (via Race Online, Earth Telecom, and Airtel into HE/CMI) delivered 104.2–129.0 ms median TCP latency with 0% packet loss to Changsha, Nanning, Haikou, Fuzhou, Wuhan, Hefei, Chongqing, Kunming, and Chengdu.
+    Verified against RIR top-level allocation records, both IPv4 (/24, APNIC handle STIL-BD) and IPv6 (/48, APNIC handle FLAREZENLTD-BD) are Bangladeshi Native IPs originated by Flarezen's own AS147181 (RPKI valid) via Race Online (AS63969), Radiant (AS38067), state carrier BTCL (AS17494), and Grameen Cybernet (AS17471). All four GeoIP databases classify both stacks as Dhaka (Kafrul) commercial (Business) Native IPs, with 0/100 Dual-Stack scores on Scamalytics and ProxyCheck, no mass-scanning activity recorded on GreyNoise, and 0/18 DNSBL hits.
 
-    For compute, storage, and billing terms, the KVM instance pairs 1 vCPU Intel Broadwell (2.40 GHz, 16 MiB L3 cache, AES-NI and Intel VT-x nested virtualization enabled) with 2 GB RAM (no default swap; Geekbench 6 was skipped because ~1.65 GiB free memory fell just below its 2 GiB threshold). Single-core scores reached 823.76 events/s in Sysbench, 2,980 MIPS in 7-Zip, 1,032.9 in UnixBench, 1,593.6 in PassMark, and 9.21 s in y-cruncher 25M—older silicon, yet 63 minutes of stress testing saw only 0.015% mean and 0.23% peak host CPU steal (%st) (with SoftIRQ (%si) peaking at 36.1% during multi-gigabit Cloudflare bursts). Although marketed as NVMe, fio 4K random I/O measured 3,598 / 3,601 IOPS (~14.1 MiB/s) and 1M sequential ~98.9 / 105.5 MiB/s under clear storage QoS capping. Checkout supports local Bangladeshi Mobile Financial Service (MFS: bKash, Nagad, Rocket) plus Alipay, WeChat Pay, Google Pay, and international cards via Stripe. Terms include credit compensation below 99.9% monthly uptime, negotiated refunds within 30 days if dissatisfied, automatic 10 Mbps throttling without suspension after quota exhaustion, and no data guarantee on host DR backups ($50 restoration fee for suspended instances).
+    Outbound IPv4 TCP port 25 is open and returned 220 across all eight major mail providers tested (Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ Mail, and 163 Mail). Dual-Stack natively unlocks Bangladeshi (BD) Netflix, YouTube Premium, Apple TV+, Spotify, Crunchyroll, and Max, while IPv4 also natively unlocks DAZN, Twitch, and MUBI without WARP or DNS unlocking.
+
+    Public bandwidth shows a sharp split where IPv6 far outpaces IPv4. International IPv6 headroom hits 4,615.0 Mbps download on local Cloudflare Dhaka (DAC, 22.8 ms median latency) and 3.34–4.43 Gbps download / 2.37–5.37 Gbps upload over intercontinental IPv6 iperf3 to Tokyo, Los Angeles, New York, and Frankfurt (748 / 561 Mbps to Ashburn)—well above the advertised 1 Gbps port.
+
+    IPv4 runs normally within Dhaka (885.5 Mbps down / 185.7 Mbps up on Cloudflare DAC, and 174.2–179.1 Mbps bidirectional across four Apple CDN rounds at 51.7 ms idle latency), whereas intercontinental IPv4 iperf3 downloads hit an inbound international bottleneck at 27.4–33.1 Mbps alongside ~146.6–173.6 Mbps uploads and 32k–59.7k TCP retransmits. Nearby APAC median TCP latencies sit at 40.1–42.3 ms to Mumbai, 48.2–50.5 ms to Singapore, and ~82.0–84.2 ms to Hong Kong.
+
+    Toward mainland China, IPv4 primarily exits via BTCL (AS17494). South and East China Telecom enter the 163 backbone directly in Singapore via NTT (AS2914), reaching Guangzhou, Shanghai, Hefei, Haikou, Nanning, and Nanjing in 124.1–134.6 ms (150.3 Mbps down / 172.3 Mbps up to Guangzhou Telecom; northern Telecom detours at ~280–325 ms). Unicom 9929 and Shanghai Unicom 4837 connect directly via CUG (AS10099) at 127.3 ms and 222.8 ms, while most other Unicom provinces detour via Tata Marseille (~290–386 ms).
+
+    China Mobile IPv4 CMNET routes via Bharti Airtel (AS9498) into CMI (AS58453) and CMIN2 enters AS58807 directly, sustaining 106.6–111.0 Mbps down / 136.2–138.9 Mbps up across Beijing, Shanghai, and Guangzhou Mobile (~209–273 ms). China Mobile IPv6 performs even better via Race Online, Earth Telecom, and Airtel into HE/CMI, posting 104.2–129.0 ms median TCP latency with 0% packet loss to Changsha, Nanning, Haikou, Fuzhou, Wuhan, Hefei, Chongqing, Kunming, and Chengdu.
+
+    Checkout accepts local Bangladeshi Mobile Financial Service (MFS: bKash, Nagad, Rocket) plus Alipay, WeChat Pay, Google Pay, and international cards via Stripe. Terms promise credit compensation below 99.9% monthly uptime, negotiated refunds within 30 days if dissatisfied, and automatic 10 Mbps throttling without suspension once monthly quota runs out; host DR backups carry no data guarantee ($50 restoration fee for suspended instances), so maintain off-site backups.
 ---
 
 ## 买
@@ -81,15 +91,25 @@ en:
 
 ## 评
 
-MetroVPS 为孟加拉国本土企业 Flarezen Ltd 旗下云服务品牌，主营达卡（Tier III 机房，接入孟加拉本地交换中心 BDIX）与新加坡两地 KVM 云主机。当前 Intel 系列可使用优惠码 BF26 享受月付 4 折（60% OFF）、年付 3 折（70% OFF）优惠，实测入门档 Cloud Mastery（1 vCPU / 2 GB 内存 / 25 GB 存储 / 500 GB 流量）折后仅 $4/月或 $30/年（折合 $2.5/月），在南亚原生双栈 VPS 中入手门槛颇低。
+MetroVPS 是孟加拉国本土企业 Flarezen Ltd 旗下的云服务品牌，主营达卡（Tier III 机房，接入本地交换中心 BDIX）与新加坡两地 KVM 云主机。目前 Intel 系列用优惠码 BF26 享月付 4 折（60% OFF）、年付 3 折（70% OFF），实测入门款 Cloud Mastery（1 vCPU / 2 GB 内存 / 25 GB 存储 / 500 GB 流量）折后仅 $4/月或 $30/年（折合 $2.5/月）。
 
-IP 纯净度、邮局连通与流媒体解锁是本机的核心亮点：IPv4（/24，APNIC 登记 STIL-BD）与 IPv6（/48，APNIC 登记 FLAREZENLTD-BD）均由自有自治域 AS147181（Flarezen Ltd，RPKI 有效）始发宣告，上游接入 Race Online（AS63969）、Radiant（AS38067）、孟加拉国营电信 BTCL（AS17494）与 Grameen Cybernet（AS17471）。四家地理库全票识别为孟加拉国达卡（Kafrul）原生商业网络（Business）IP，Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100（低风险），GreyNoise 未观测到扫描噪声且 18 家 DNSBL 零命中；IPv4 出站 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton、Fastmail、QQ、163 八大邮局全部返回 220 可投递。流媒体方面，双栈原生解锁孟加拉区（BD）Netflix、YouTube Premium、Apple TV+、Spotify、Crunchyroll 与 Max，IPv4 另原生解锁 DAZN、Twitch 与 MUBI。
+实例分配 1 vCPU Intel Broadwell（2.40GHz，16 MiB L3，开启 AES-NI 并透传 Intel VT-x）配 2 GB 内存；默认未划 Swap，可用内存约 1.65 GiB 未达 2 GiB 阈值而跳过 Geekbench 6。单核跑出 Sysbench 823.76 events/s、7-Zip 2980 MIPS、UnixBench 1032.9、PassMark 1593.6，y-cruncher 2500 万位 9.21 秒。
 
-公网带宽呈现出罕见的“IPv6 远快于 IPv4”反差：IPv6 国际出口极为充沛，达卡本地 Cloudflare（DAC）IPv6 下行跑出 4615.0 Mbps（中位延迟 22.8 ms），iperf3 跨洲至东京、洛杉矶、纽约、法兰克福 IPv6 下载达 3.34–4.43 Gbps、上传高达 2.37–5.37 Gbps（美东阿什本为 748 / 561 Mbps），远超官网标称 1Gbps 常规端口。相比之下，IPv4 在达卡本地（Cloudflare DAC 下行 885.5 Mbps / 上行 185.7 Mbps）与 Apple CDN（四轮双向 174.2–179.1 Mbps，空载延迟 51.7 ms）表现良好，但跨洲 iperf3 IPv4 下行受限于国际入向带宽仅跑出 27.4–33.1 Mbps，上行约 146.6–173.6 Mbps 且伴随 3.2 万至 5.97 万次 TCP 重传。
+处理器代际虽偏老，但 63 分钟压测中宿主机 CPU 抢占（%st）均值仅 0.015%、峰值 0.23%（Cloudflare 高吞吐测速时软中断 %si 峰值 36.1%），几乎无邻居争抢。存储虽标 NVMe，但做了明显的 QoS 限速，fio 4K 随机读写为 3,598 / 3,601 IOPS（约 14.1 MiB/s），1M 顺序读写约 98.9 / 105.5 MiB/s，适合轻量服务与代理落地。
 
-亚太近邻与对华三网回程方面，本机紧邻印度孟买（TCP 中位延迟 40.1–42.3 ms）与新加坡（48.2–50.5 ms），至香港约 82.0–84.2 ms。对华 IPv4 主要经孟加拉国营电信 BTCL（AS17494）出境：华南与华东电信经新加坡 NTT（AS2914）直入 163 骨干，广州、上海、合肥、海口、南宁、南京电信 TCP 中位延迟低至 124.1–134.6 ms（广州电信泰尔实测下行 150.3 Mbps / 上行 172.3 Mbps，北方电信绕行约 280–325 ms）；联通 9929 与上海联通 4837 直走联通国际 CUG（AS10099），上海 9929 延迟 127.3 ms、上海联通 222.8 ms（其余多数省份联通绕 Tata 法国马赛，延迟约 290–386 ms）；移动普通网经印度巴帝电信 Airtel（AS9498）接 CMI（AS58453），CMIN2 目标直入 AS58807，北上广移动泰尔实测下行稳定在 106.6–111.0 Mbps、上行 136.2–138.9 Mbps（延迟约 209–273 ms）。尤为亮眼的是 IPv6 对华移动路由（经 Race Online、Earth Telecom、Airtel 转 HE/CMI），长沙、南宁、海口、福州、武汉、合肥、重庆、昆明、成都移动 IPv6 TCP 中位延迟仅 104.2–129.0 ms 且全程 0% 丢包。
+按 RIR 顶层分配记录核验，双栈均为孟加拉原生商业 IP。IPv4（/24，APNIC STIL-BD）与 IPv6（/48，APNIC FLAREZENLTD-BD）均由自有 AS147181（RPKI 有效）始发，上游接 Race Online（AS63969）、Radiant（AS38067）、孟加拉国营电信 BTCL（AS17494）与 Grameen Cybernet（AS17471），4 家地理库均识别为达卡（Kafrul）商业（Business）IP。
 
-硬件、存储与结算条款方面：实例运行于 KVM 虚拟化，分配 1 vCPU Intel Broadwell（2.40GHz，16 MiB L3 缓存，开启 AES-NI 并透传 Intel VT-x 嵌套虚拟化）与 2 GB 内存（系统默认未划分 Swap，因可用内存约 1.65 GiB 未满 Geekbench 6 所需的 2 GiB 阈值而跳过该项）。单核 Sysbench 823.76 events/s、7-Zip 2980 MIPS、UnixBench 1032.9、PassMark 单线程 1593.6、y-cruncher 2500 万位 9.21 秒，架构偏老但 63 分钟全量压测期间宿主机 CPU 争抢（%st）均值仅 0.015%、峰值仅 0.23%（高吞吐 Cloudflare 测速期间软中断 %si 峰值 36.1%），邻租干扰极低；磁盘虽标称 NVMe，实测 fio 4K 随机读写为 3,598 / 3,601 IOPS（约 14.1 MiB/s）、1M 顺序读写约 98.9 / 105.5 MiB/s，存在明显的存储 QoS 限速。付款方式支持孟加拉本地移动钱包 Mobile Financial Service（MFS，含 bKash、Nagad、Rocket 等），并通过 Stripe 支持 Alipay（支付宝）、WeChat Pay（微信支付）、Google Pay 及国际银行卡。服务条款承诺月度低于 99.9% 在线率可申领免单补偿、不满意可在 30 天内联系客服协商退款，月流量用尽后自动限速至 10Mbps 不停机，但宿主机灾备备份不作数据兜底承诺（停机恢复收费 $50），重要业务请自行做好异地备份。
+Scamalytics 与 ProxyCheck 双栈欺诈分均 0/100，GreyNoise 未见恶意扫描记录，18 家 DNSBL 零命中；IPv4 出站 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton、Fastmail、QQ、163 共 8 家邮局均回 220。双栈原生解锁孟区（BD）Netflix、YouTube Premium、Apple TV+、Spotify、Crunchyroll、Max，IPv4 另解锁 DAZN、Twitch、MUBI。
+
+公网带宽上 IPv6 远快于 IPv4。达卡本地 Cloudflare（DAC）IPv6 下行达 4615.0 Mbps（中位延迟 22.8 ms），iperf3 跨洲拉东京、洛杉矶、纽约、法兰克福 IPv6 下行 3.34–4.43 Gbps、上行 2.37–5.37 Gbps（美东阿什本 748 / 561 Mbps），远超官网标称的 1Gbps 常规端口。
+
+IPv4 在达卡本地 DAC（下行 885.5 / 上行 185.7 Mbps）与 Apple CDN（4 轮双向 174.2–179.1 Mbps，空载延迟 51.7 ms）速率正常，但跨洲 iperf3 下行受国际入向限制仅 27.4–33.1 Mbps，上行 146.6–173.6 Mbps 伴 3.2 万–5.97 万次 TCP 重传。达卡邻近孟买（延迟 40.1–42.3 ms）与新加坡（48.2–50.5 ms），到香港约 82.0–84.2 ms。
+
+回国 IPv4 主走 BTCL（AS17494）出境。华南与华东电信经新加坡 NTT（AS2914）直入 163，广州、上海、合肥、海口、南宁、南京中位延迟 124.1–134.6 ms（广州泰尔 150.3 / 172.3 Mbps，北方电信绕路 280–325 ms）；联通 9929 与上海联通 4837 直走 CUG（AS10099，上海 127.3 / 222.8 ms），其余多省联通绕法国马赛 Tata（290–386 ms）。
+
+移动 IPv4 普通网经印度巴帝电信 Airtel（AS9498）接 CMI（AS58453），CMIN2 直入 AS58807，北上广泰尔下行 106.6–111.0 Mbps、上行 136.2–138.9 Mbps（延迟 209–273 ms）。移动 IPv6 经 Race Online、Earth Telecom、Airtel 转 HE/CMI，长沙、南宁、海口、福州、武汉、合肥、重庆、昆明、成都 TCP 中位延迟仅 104.2–129.0 ms 且 0% 丢包。
+
+付款支持孟加拉本地移动钱包 Mobile Financial Service（MFS，含 bKash、Nagad、Rocket）及 Stripe 支付宝（Alipay）、微信支付（WeChat Pay）、Google Pay 与国际银行卡。月在线率低于 99.9% 可申领免单补偿、30 天内不满意可协商退款，流量用尽限速 10Mbps 不停机；宿主机灾备不兜底数据（停机恢复收费 $50），需自行异地备份。
 
 ## 系统信息
 
@@ -297,12 +317,12 @@ CPU Mark 为 1245.70，单线程子项为 1593.60。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

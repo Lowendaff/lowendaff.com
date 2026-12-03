@@ -25,7 +25,7 @@ purchaseUrl: 'https://my.starrydns.com/index.php?rp=%2Fstore%2Fpromotion%2Fbf202
 price: '$20.00 / 年起（黑五限量款可能已售罄；常规款 $10 / 月起）'
 coupon: 'LEB2026BF'
 terms: '首单 VPS 享 3 天退款保障（流量耗尽、被攻击封禁或违反 AUP 除外）；被 DDoS 攻击将黑洞封堵 24 小时，严禁公开代理、BT/P2P、Tor 与长期跑满资源'
-verdict: '早在 2015–2016 年就用过的老牌商家 StarryDNS，但这台 $20/年黑五特惠日本大阪 VPS（BF2026-1，100Mbps 端口，目前黑五款很可能已售罄）实际表现并没有理想那么好：EPYC-Milan 单核、NVMe 读写与香港主体广播至大阪的低风险商业广播 IP 日区流媒体解锁固然扎实，IPv4 也能跑满标称 100Mbps，但跨区 TCP 重传偏高、对华凌晨非高峰仍有丢包限速，且 IPv6 严重拥塞（吞吐仅 0.2–6.1 Mbps、连东京本地都丢包 50%），双栈网络体验打折。'
+verdict: '早在 2015–2016 年就用过的老牌商家 StarryDNS，但这台 $20/年黑五特惠日本大阪 VPS（BF2026-1，100Mbps 端口，目前黑五款很可能已售罄）实际表现并没有理想那么好：EPYC-Milan 单核、NVMe 读写与香港主体广播至大阪的低风险商业广播 IP 日区流媒体解锁确实扎实，IPv4 也能跑满标称 100Mbps，但跨区 TCP 重传偏高、回国凌晨非高峰仍有丢包限速，且 IPv6 严重拥塞（吞吐仅 0.2–6.1 Mbps、连东京本地都丢包 50%），双栈体验大打折扣。'
 en:
   permalink: /en/reviews/starrydns-osaka-japan-vps-benchmark-review-20261128/
   title: StarryDNS Osaka Japan VPS Benchmark Review
@@ -55,15 +55,23 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://www.starrydns.com/en/tos) · [Acceptable Use Policy (AUP)](https://www.starrydns.com/en/aup) · [Privacy Policy](https://www.starrydns.com/en/privacy-policy)
   verdictMarkdown: |-
-    StarryDNS (Starry Network Limited) is a long-running APAC provider we first used back in 2015–2016; for Black Friday 2026, it released limited annual specials selectable across Osaka, Hong Kong, Singapore, and Amsterdam (down to $20/yr after promo code for 1C1G / 100Mbps, though promo inventory is likely already sold out). Judging from our hands-on test of the Osaka `BF2026-1` unit, however, real-world results fall short of expectations—compute, NVMe disk speeds, and Japanese streaming unlocks are genuinely good, yet international and China routing are rough, and the IPv6 path is nearly unusable.
+    StarryDNS (Starry Network Limited) is a veteran APAC host we first used back in 2015–2016; for Black Friday 2026, it offered limited annual specials across Osaka, Hong Kong, Singapore, and Amsterdam (down to $20/yr after promo code for 1C1G / 100Mbps, though promo stock is likely sold out). In testing, our Osaka `BF2026-1` VM fell short overall—CPU, NVMe disk speeds, and Japanese streaming unlocks are solid, but cross-region and China routes are rough and IPv6 is severely congested.
 
-    To its credit, IP reputation and streaming unlocks easily justify a $20/yr price tag: both IPv4 (`/24`, APNIC sub-assignment `Osaka1` under Hong Kong parent allocation `SNL-HK`) and IPv6 (`/32`, APNIC `SNL-HK` sub-assigned `Osaka`) are Hong Kong-registered prefixes broadcast in Osaka under AS36351 / AS134835 (RPKI valid) and transit PacketFabric Japan (AS24295) into KDDI (AS2516), Lumen (AS3356), and NTT (AS2914). All four GeoIP providers locate both Dual-Stack Broadcast IPs in Osaka, Japan (`4/4` JP, Business network), with 0/100 fraud scores on both Scamalytics and ProxyCheck, zero proxy/VPN/Tor/abuse flags, and outbound IPv4 port 25 returning SMTP 220 across all 8 major mail providers including Gmail and Outlook (subject to strict AUP anti-spam rules). Dual-Stack directly unlocks Japan Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, and domestic services U-NEXT, Lemino, and NHK+ without DNS proxies, while IPv4 additionally unlocks TVer, Niconico, radiko, DAZN, Twitch, MUBI, and Viaplay.
+    Checked against APNIC top-level allocation records, both IPv4 (`/24`, sub-assignment `Osaka1`) and IPv6 (`/32`, sub-assignment `Osaka`) sit under Hong Kong parent entity `SNL-HK` (`HK`), broadcast in Osaka by AS36351 / AS134835 (RPKI valid) via PacketFabric Japan (AS24295) into KDDI (AS2516), Lumen (AS3356), and NTT (AS2914). All four GeoIP databases map both Dual-Stack Broadcast IPs to Osaka, Japan (`4/4` JP, Business network) with 0/100 Scamalytics and ProxyCheck fraud scores and zero proxy/VPN/Tor/abuse flags.
 
-    Host hardware and underlying storage are equally solid: provisioned with 1 vCPU AMD EPYC-Milan (~3.0 GHz, 32 MiB L3 cache, AES-NI passthrough), 1 GB RAM (plus 1 GB preconfigured swap), and dual 20 GB + 20 GB virtio disks, single-core benchmarks posted Sysbench 3,734.05 events/s, 7-Zip 5,894 MIPS, UnixBench 1,209.1, PassMark single-thread 2,459.7, HPL 45.11 GFLOP/s, and y-cruncher 25M-digit pi in 4.91 s (Geekbench 6 skipped because available memory/disk space fell short of its 2 GiB threshold); across 50 minutes of testing, host CPU steal (%st) averaged 0.094% with a 0.87% peak. Disk fio delivered 31,261 / 31,343 IOPS (~122 MiB/s) in 4K random R/W and 4.10 / 4.37 GiB/s in 1M sequential R/W, confirming ample NVMe array headroom.
+    Outbound IPv4 port 25 returns SMTP 220 across all 8 major mail providers including Gmail and Outlook (subject to AUP anti-spam rules). Japanese streaming unlocks justify the $20/yr price when used directly as an exit without DNS proxies: Dual-Stack unlocks Japan Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, and local platforms U-NEXT, Lemino, and NHK+, while IPv4 additionally unlocks TVer, Niconico, radiko, DAZN, Twitch, MUBI, and Viaplay.
 
-    Where the instance disappoints is routing quality and IPv6 congestion: IPv4 peak throughput meets the advertised 100 Mbps port with slight headroom (Osaka Kansai Cloudflare KIX hit 115.3 Mbps down, Apple CDN posted 1.49 ms unloaded latency and 114.7–118.8 Mbps bidirectional, and CAICT 3-carrier uploads burst to 125.6–146.5 Mbps), yet IPv4 iperf3 from Osaka to nearby Tokyo Leaseweb detoured to 105.7 ms RTT, and runs to Tokyo, US West, US East, and Frankfurt all suffered 26,000 to 42,900 TCP retransmissions (dropping New York download to 66.2 Mbps). China 3-Carrier Return Routes over standard international BGP (PacketFabric, KDDI, NTT) struggled even at 04:19 CST off-peak: Guangzhou Telecom CAICT download managed just 26.2 Mbps, Shanghai Telecom CN2 and Guangzhou Unicom 9929 TCP probes saw 30% and 80% packet loss respectively, and Shanghai/Guangzhou Unicom 4837 median latency sat at 123.9–145.6 ms. Worse still, IPv6 is severely congested—iperf3 reached only 2.94 / 6.15 Mbps to Tokyo and 0.21–4.27 Mbps to Europe/US, Cloudflare IPv6 speedtests failed outright, intra-Japan Tokyo IPv6 TCP probes suffered 50% packet loss (85.2 ms median RTT), and mainland China IPv6 saw 10%–60% packet loss (even causing traceroute GeoIP API lookups over IPv6 to throw Network Errors).
+    Provisioned with 1 vCPU AMD EPYC-Milan (~3.0 GHz, 32 MiB L3 cache, AES-NI passthrough) and 1 GB RAM (plus 1 GB preconfigured swap), single-core runs hit Sysbench 3,734.05 events/s, 7-Zip 5,894 MIPS, UnixBench 1,209.1, PassMark 2,459.7, HPL 45.11 GFLOP/s, and y-cruncher 25M-digit pi in 4.91 s (Geekbench 6 skipped below its 2 GiB free memory and disk threshold).
 
-    Payment coverage is broad, supporting Credit/Debit Cards, PayPal, Alipay, Bank Transfer, Crypto (USDT), and South Korean Naver Pay. Under the official ToS, refund policy, and AUP, a new customer’s first VPS payment qualifies for a 3-day no-questions-asked refund (unless bandwidth is exhausted, the IP is DDoS-blocked, or AUP is violated; subsequent orders receive pro-rated 90% unused-day refunds minus gateway fees). Any DDoS-targeted IP is null-routed for 24 hours, and public proxies, BitTorrent/P2P, Tor nodes, mining, and sustained CPU/network saturation are strictly forbidden. Unless you specifically want a $20/yr low-risk Osaka-geolocated IPv4 for light-traffic streaming unlocks, missing out on this sold-out Black Friday batch is no real loss.
+    Across 50 minutes of testing, host CPU steal (%st) averaged just 0.094% with a 0.87% peak. Storage uses dual 20 GB + 20 GB virtio disks, posting 31,261 / 31,343 IOPS (~122 MiB/s) in fio 4K random R/W and 4.10 / 4.37 GiB/s in 1M sequential R/W, leaving ample underlying NVMe headroom.
+
+    Local IPv4 peak speeds clear the 100 Mbps port cap (Osaka Kansai Cloudflare KIX hit 115.3 Mbps down, Apple CDN posted 1.49 ms unloaded RTT and 114.7–118.8 Mbps bidirectional, and CAICT 3-carrier uploads burst to 125.6–146.5 Mbps). Cross-region routing is rough: IPv4 iperf3 from Osaka to nearby Tokyo Leaseweb detoured to 105.7 ms RTT, and runs to Tokyo, US West, US East, and Frankfurt logged 26,000 to 42,900 TCP retransmissions (pulling New York download down to 66.2 Mbps).
+
+    Mainland China IPv4 over standard international BGP (PacketFabric, KDDI, NTT) struggled even at 04:19 CST off-peak: Guangzhou Telecom CAICT download managed just 26.2 Mbps, Shanghai Telecom CN2 and Guangzhou Unicom 9929 TCP probes lost 30% and 80% of packets, and Shanghai/Guangzhou Unicom 4837 median RTT sat at 123.9–145.6 ms, making direct China connections unreliable.
+
+    IPv6 is congested to the point of being unusable: iperf3 crawled at 2.94 / 6.15 Mbps to Tokyo and 0.21–4.27 Mbps to Europe/US, Cloudflare IPv6 speedtests failed outright, intra-Japan Tokyo IPv6 TCP probes dropped 50% of packets (85.2 ms median RTT), mainland China IPv6 saw 10%–60% packet loss, and traceroute GeoIP API lookups over IPv6 failed with Network Errors.
+
+    Checkout accepts Credit/Debit Cards, PayPal, Alipay, Bank Transfer, Crypto (USDT), and South Korean Naver Pay. Under the ToS and AUP, a new customer’s first VPS payment gets a 3-day refund window (void if bandwidth is exhausted, DDoS-blocked, or in breach of AUP; later orders receive 90% unused-day pro-rata refunds minus gateway fees). DDoS-hit IPs are null-routed for 24 hours, and public proxies, BitTorrent/P2P, Tor, mining, and sustained resource saturation are banned—unless you only want a cheap low-risk Osaka IPv4 exit node for light unlocking, missing this sold-out promo is no loss.
 ---
 
 ## 买
@@ -83,15 +91,23 @@ en:
 
 ## 评
 
-StarryDNS（Starry Network Limited）是早在 2015–2016 年间就曾使用过的亚太老牌主机商，今年黑五放出了可选日本大阪、香港、新加坡、阿姆斯特丹四地机房的限量年付特惠（1C1G / 100Mbps 码后仅 $20/年，目前该黑五特惠库存很可能已经售罄）。不过就本次入手的日本大阪 BF2026-1 实测结果来看，整体表现并没有理想中那么好——算力、磁盘和日区流媒体解锁虽然亮眼，但国际与对华路由欠佳，尤其 IPv6 链路近乎不可用，拉低了综合体验。
+StarryDNS（Starry Network Limited）是早在 2015–2016 年就用过的亚太老牌主机商，今年黑五放出日本大阪、香港、新加坡、阿姆斯特丹四地限量年付特惠（1C1G / 100Mbps 码后 $20/年，目前黑五库存很可能已售罄）。实测大阪 BF2026-1 的算力、磁盘与日区流媒体解锁底子不错，但国际与回国路由欠佳，IPv6 更是拥塞严重，拉低了双栈体验。
 
-客观来看，IP 信誉与流媒体解锁确实对得起 $20/年的票价：IPv4（/24，APNIC 子网登记 `Osaka1`）与 IPv6（/32，APNIC 子网登记 `Osaka`）根分配段均隶属香港母公司 `SNL-HK`（注册地香港 `HK`），广播至日本大阪并由 AS36351 / AS134835（Starry Network，RPKI 有效）宣告，上游经 PacketFabric Japan（AS24295）衔接 KDDI（AS2516）、Lumen（AS3356）与 NTT（AS2914）。四家地理库全票将双栈广播 IP 定位为日本大阪商业网络（Business）IP，Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100（低风险），零代理/VPN/Tor/滥用标记，IPv4 出站 25 端口实测对 Gmail、Outlook 等 8 家主流邮局全部返回 220 可达（须遵守 AUP 反垃圾邮件条款）。流媒体方面，双栈直连解锁日区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max 及日本本土 U-NEXT、Lemino、NHK+，IPv4 另直连解锁 TVer、Niconico、radiko、DAZN、Twitch、MUBI 与 Viaplay。
+按 APNIC 顶层分配记录核验，IPv4（/24，`Osaka1`）与 IPv6（/32，`Osaka`）根段均属母公司 `SNL-HK`（香港 `HK`），广播至大阪由 AS36351/AS134835（RPKI 有效）宣告，经 PacketFabric（AS24295）接 KDDI（AS2516）、Lumen（AS3356）与 NTT（AS2914）；四库全票定位大阪商业（Business）IP，Scamalytics 与 ProxyCheck 双栈均 0/100 零负面标记。
 
-宿主机硬件与磁盘底子同样扎实：实测分配 1 vCPU AMD EPYC-Milan（近 3.0GHz，32 MiB L3 缓存，透传 AES-NI）、1 GB 内存（自带 1 GB Swap）及 20 GB + 20 GB 双 virtio 磁盘。CPU 单核跑出 Sysbench 3734.05 events/s、7-Zip 总评 5894 MIPS、UnixBench 1209.1、PassMark 单线程高达 2459.7、HPL 45.11 GFLOP/s、y-cruncher 2500 万位圆周率仅 4.91 秒（因可用内存加空闲空间未满 Geekbench 6 所需的 2 GiB 阈值而跳过）；50 分钟全量测试期间宿主机 %st（steal）均值仅 0.094%、峰值 0.87%。磁盘 fio 4K 随机读写达 31,261 / 31,343 IOPS（约 122 MiB/s），1M 顺序读写高达 4.10 / 4.37 GiB/s，底层 NVMe 阵列余量充足。
+IPv4 出站 25 端口对 Gmail、Outlook 等 8 家主流邮局全部返回 220 可达（须遵守 AUP 反垃圾邮件条款）。日区解锁对得起 $20/年的价格：双栈直连可解锁日区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max 及日本本土 U-NEXT、Lemino、NHK+；IPv4 另可直出解锁 TVer、Niconico、radiko、DAZN、Twitch、MUBI 与 Viaplay。
 
-真正令人失望的是网络细节与 IPv6 质量：本机标称 100Mbps 端口，IPv4 峰值吞吐本身达标且略有冗余（大阪关西机场 Cloudflare KIX 下行 115.3 Mbps，Apple CDN 空载延迟 1.49 ms、双向 114.7–118.8 Mbps，泰尔三网上行突发 125.6–146.5 Mbps），但路由质量粗糙——大阪至近邻东京 Leaseweb 的 IPv4 iperf3 往返延迟竟绕行至 105.7 ms，且至东京、美西、美东、法兰克福全部伴随 2.6 万至 4.29 万次 TCP 重传（纽约下行掉至 66.2 Mbps）。对华 IPv4 走普通国际 BGP（经 PacketFabric、KDDI、NTT 等转接），即便在凌晨 04:19 CST 非高峰时段采样，广州电信泰尔下行也仅有 26.2 Mbps，上海电信 CN2 与广州联通 9929 TCP 探测分别出现 30% 与 80% 丢包，沪穗联通 4837 中位延迟达 123.9–145.6 ms。更糟心的是 IPv6 侧严重拥塞：iperf3 至东京仅 2.94 / 6.15 Mbps、至欧美低至 0.21–4.27 Mbps，Cloudflare IPv6 测速直接失败，连东京本地 IPv6 TCP 探测都有 50% 丢包（中位延迟跳至 85.2 ms），对华 IPv6 普遍丢包 10%–60%，甚至导致路由追踪工具经 IPv6 查询跳点归属 API 时全程报 Network Error。
+硬件分到 1 vCPU AMD EPYC-Milan（近 3.0GHz，32 MiB L3 缓存，透传 AES-NI）与 1 GB 内存（自带 1 GB Swap）。单核 Sysbench 3734.05 events/s、7-Zip 5894 MIPS、UnixBench 1209.1、PassMark 2459.7、HPL 45.11 GFLOP/s、y-cruncher 2500 万位圆周率 4.91 秒（可用内存与空间未达 Geekbench 6 的 2 GiB 阈值跳过）。
 
-付款方式覆盖相当全面：支持 Credit/Debit Card（信用卡/借记卡）、PayPal、Alipay（支付宝）、Bank Transfer（银行转账）、Crypto（USDT 加密货币）以及韩国 Naver Pay。根据官网服务条款（ToS）、退款政策与合理使用守则（AUP），新用户首台 VPS 首笔付款支持 3 天无理由退款（流量用尽、遭受攻击被封禁或违反 AUP 除外，非首单按未使用天数 9 折扣除通道费折算）；实例若遭受 DDoS 攻击，对应 IP 将被黑洞封堵 24 小时，严禁公开代理、BT/P2P 下载、Tor 节点、挖矿及长期持续占满硬件或网络资源。总体而言，该黑五特惠套餐大概率已经售罄，而就实测网络表现来看，除非只图 $20/年低价拿日本大阪定位低风险干净 IP 做低流量解锁落地，否则即便没抢到也无需觉得可惜。
+50 分钟全量压测期间宿主机 %st 均值仅 0.094%、峰值 0.87%，宿主机负载较轻。存储挂载 20 GB + 20 GB 双 virtio 磁盘，fio 4K 随机读写达 31,261 / 31,343 IOPS（约 122 MiB/s），1M 顺序读写达 4.10 / 4.37 GiB/s，底层 NVMe 阵列吞吐余量充足。
+
+标称 100Mbps 端口在大阪本地 IPv4 可跑满（关西机场 Cloudflare KIX 下行 115.3 Mbps，Apple CDN 空载延迟 1.49 ms、双向 114.7–118.8 Mbps，泰尔三网上行突发 125.6–146.5 Mbps），但跨区选路欠佳：大阪至近邻东京 Leaseweb 的 IPv4 延迟绕至 105.7 ms，去东京、美西、美东、法兰克福伴随 2.6 万至 4.29 万次 TCP 重传（纽约下行降至 66.2 Mbps）。
+
+回国 IPv4 走普通国际 BGP（经 PacketFabric、KDDI、NTT 等转接），哪怕在凌晨 04:19 CST 非高峰时段采样，广州电信泰尔下行也仅有 26.2 Mbps，上海电信 CN2 与广州联通 9929 TCP 探测分别丢包 30% 与 80%，沪穗联通 4837 中位延迟 123.9–145.6 ms，直连回国体验不佳。
+
+IPv6 更是拥塞到基本不可用：iperf3 到东京仅 2.94 / 6.15 Mbps、到欧美跌至 0.21–4.27 Mbps，Cloudflare IPv6 测速直接失败，东京本地 IPv6 TCP 探测丢包 50%（中位延迟 85.2 ms），回国 IPv6 普遍丢包 10%–60%，路由追踪工具走 IPv6 查跳点归属 API 也全程报 Network Error。
+
+付款支持信用卡/借记卡（Credit/Debit Card）、PayPal、支付宝（Alipay）、银行转账、USDT 加密货币及韩国 Naver Pay。按 ToS 与 AUP，新户首台 VPS 首付享 3 天无理由退款（流量用尽、挨打封禁或违约除外，非首单按未使用天数 9 折减通道费）；挨 DDoS 会黑洞 24 小时，禁公开代理、BT/P2P、Tor、挖矿与长时占满资源。除非只图低价大阪干净 IPv4 做轻量解锁落地，没抢到也不必可惜。
 
 ## 系统信息
 
@@ -300,12 +316,12 @@ CPU Mark 为 2419.05，单线程子项为 2459.72。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

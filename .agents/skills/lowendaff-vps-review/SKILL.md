@@ -48,17 +48,23 @@ tags:
      - 未提供价格或用户要求不透露价格时，在 Frontmatter、`plans`、`description` 与 `## 评` 中全部省略价格字样；每行 `url` 自动渲染为带 `rel="noopener noreferrer sponsored"`（当 `affiliate: true` 或匹配 `purchaseUrl` 时）的 `[立即购买](url)` 链接，顶层 `purchaseUrl` 指向实测档位或入门档位链接。
      - 仅在单 SKU 特价机无阶梯档位时才使用双列纵向 `offer`。
    - **推广披露与售罄提示**：链接含 `aff` 参数时设置 `"affiliate": true`，导入器自动追加标准披露语：`这是推广链接，通过该链接购买，本站可能获得佣金。`；若活动款暂时缺货，可在 `planNotes` 或 `offer.notes` 说明补货渠道。
-5. **VPS 作者评价（`## 评` 与 Frontmatter `verdict`）**：
-   - `verdict`：1 句话精炼结论（写入 Frontmatter）。
-   - `verdictParagraphs`：多段正文数组，渲染在 `## 评` 下（前端包装为 Notion 暖纸/深墨 `作者评价` Callout 卡片）。
+5. **VPS 作者评价（`## 评`、Frontmatter `verdict` 与英文 `en.verdict` / `en.verdictMarkdown`）**：
+   - `verdict` / `en.verdict`：1 句话精炼结论（写入 Frontmatter）。
+   - `verdictParagraphs` / `en.verdictParagraphs`：多段正文数组，渲染在 `## 评` 与英文 `en.verdictMarkdown` 下（前端包装为 Notion 暖纸/深墨 `作者评价` / `Author's Verdict` Callout 卡片）。
    - **VPS 评价必提维度**：
      - 宿主机处理器代际、vCPU 算力与运行期间宿主机争抢（`%st` steal）及高带宽软中断（`%si` softirq）表现；
-     - **IPv4 / IPv6 原生或广播真实属性**（须经下方第 6 项 RIPEstat 顶层账本核验，严禁盲信测试脚本原始输出）、欺诈评分、25 端口连通性与流媒体解锁；
+     - **IPv4 / IPv6 原生或广播真实属性**（须经下方第 6 项 RIPEstat 顶层分配记录核验，严禁盲信测试脚本原始输出）、欺诈评分、25 端口连通性与流媒体解锁；
      - 中国大陆优化线路详情、是否支持后台自主切换线路（如 `CN2 GIA / 163PP`）及延迟特点；
      - **流量计费方向**（如 `流量以出方向计算` 或 `双向计费`）、自动备份策略（如每日整机备份至 AWS S3）与性价比优缺点。
+   - **强制 `shuorenhua-server-review` + `shuorenhua` 双语评价审校步骤（必跑）**：
+     - 起草或改写中英文作者评价（`verdict`、`verdictParagraphs` / `## 评`、`en.verdict`、`en.verdictParagraphs` / `en.verdictMarkdown`）时，**必须同时加载并遵循 `shuorenhua-server-review`（说人话评论服务器）与 `shuorenhua`（通用去 AI 味保真审稿）两个 Skill**（本机 `~/.agents/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md` 或 OpenViking `viking://~/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md`）：
+       1. **一意一段、严禁长段堆砌（硬红线）**：按「商家定位 / CPU 与宿主机负载 / 磁盘 I/O / IP 与解锁 / 公网带宽 / 三网回程 / 条款与选购建议」拆成 **5–8 个短自然段**；**中文单段控制在 80–220 字（硬上限 ≤ 250 字），英文单段控制在 40–100 词（硬上限 ≤ 120 词）**，严禁把多个维度挤成五六百字密文。
+       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连（163/4837/CMI）与商业优化（CN2 GIA/163PP/9929/CMIN2）及中转建议。
+       3. **平实克制用词、去 AI 八股与生硬译词/怪词**：禁用 `顶层分配账本`（改用 `RIR 顶层分配记录` / `RIR top-level allocation records`）、`GreyNoise 无噪声 / 扫描噪声`（改用 `GreyNoise 未见扫描记录` / `no mass-scanning activity recorded on GreyNoise`）、`路数`、`露头`、`直落`、`妥妥的`、`千万别碰`、`老实配中转`、`残废`、`杀手锏` 等生硬直译词、歧义词或油滑黑话，同时拆掉段首公文总结帽与 `值得注意的是`、`流媒体方面，`、`Notably,`、`standout highlight` 等 AI 路标词。英文版使用地道运维表达（`host node`、`China-optimized VPS`、`exit node`、`relay through`），严禁出现任何汉字或中文全角标点。
+       4. **100% 事实与解析器门禁**：完整保留实测数值、硬件型号、ASN（`AS...`）、脱敏 IP、RIR 与原生/广播判定、欺诈评分、25 端口、解锁结果、价格/条款/安全提醒及独立图片/Bilibili 视频行；仅使用普通段落、加粗、斜体、行内代码、显式链接、单段引用与独立图片/视频行（禁用列表与 HTML）。
 6. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：
    - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
-     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `ALLOCATED NON-PORTABLE` / IPXO 租用子段）中客户自填的 `country:` 字段。
+     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配记录（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `ALLOCATED NON-PORTABLE` / IPXO 租用子段）中客户自填的 `country:` 字段。
      2. **服务器实际物理机房国家 `DC`**：机器真实落地的物理国家代码（即 Frontmatter `country`）。
      3. **多源商业地理库共识 `Geo`**：`v0.1.7+` 由 `ip.quality.geolocation` 独立列出 5 家定位源（`IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is`；旧版 `v0.1.4`–`v0.1.6` 为汇总投票字段）。
    - **`v0.1.7+` 采集端架构与导入器派生机制**：
@@ -137,12 +143,12 @@ tags:
       "url": "https://example.com/aff.php?aff=1&pid=16"
     }
   ],
-  "verdict": "该 VPS 采用了 AMD 9005 CPU，性能足够强大，全系包含中国大陆优化线路；支持每日整机备份至 AWS S3，可在后台切换 CN2 GIA 或 163PP（流量以出方向计算），唯一的缺点是价格很贵。",
+  "verdict": "采用 AMD 9005 CPU，算力充足，全系带中国大陆优化线路；支持每日整机备份至 AWS S3，后台可切换 CN2 GIA 或 163PP（流量以出方向计算），唯一的缺点是价格很贵。",
   "verdictParagraphs": [
-    "该 VPS 采用了 AMD 9005 CPU，性能足够强大，并且全系包含中国大陆优化线路（China Mainland Optimized Pro）。",
-    "无论做站或者其他需求，都可以满足（Pro 档位另支持 Windows-ready ⊞），当然唯一的缺点是价格很贵。",
-    "对于做站需求，每日整机备份到 AWS S3，保证数据安全。",
-    "可以在后台选择使用 CN2 GIA 或者 163PP，163PP 部分地区延迟低于 CN2 GIA。流量以出方向计算。"
+    "采用 AMD 9005 CPU，算力充足，全系包含中国大陆优化线路（China Mainland Optimized Pro）。",
+    "建站或其他需求都能满足（Pro 档位另支持 Windows-ready ⊞），唯一的缺点是价格很贵。",
+    "支持每日整机备份到 AWS S3，保障建站数据安全。",
+    "后台可切换 CN2 GIA 或 163PP，163PP 部分地区延迟低于 CN2 GIA。流量以出方向计算。"
   ],
   "en": {
     "title": "Gomami Hong Kong Turin VPS Benchmark Review",
@@ -159,16 +165,18 @@ tags:
         "url": "https://example.com/aff.php?aff=1&pid=14"
       }
     ],
-    "verdict": "Powered by AMD EPYC 9005 Turin with selectable CN2 GIA or 163PP return routing and daily AWS S3 full-VM backups (outbound-only metering).",
+    "verdict": "AMD EPYC 9005 Turin VPS with selectable CN2 GIA or 163PP return routing and daily AWS S3 full-VM backups (outbound-only metering).",
     "verdictParagraphs": [
-      "Powered by AMD EPYC 9005 Turin cores, this instance delivers strong single- and multi-core throughput alongside China Mainland Optimized Pro routing across every tier.",
-      "Daily full-VM snapshots are backed up to AWS S3, and the control panel lets you switch between CN2 GIA and 163PP return paths; traffic is metered outbound-only."
+      "Running on AMD EPYC 9005 Turin cores, this instance provides strong single- and multi-core throughput with China Mainland Optimized Pro routing across all tiers.",
+      "Full-VM snapshots are backed up daily to AWS S3, and the control panel switches between CN2 GIA and 163PP return paths; traffic is metered outbound-only."
     ]
   }
 }
 ```
 
-### 运行导入命令
+### 运行 `shuorenhua-server-review` + `shuorenhua` 评价审校并执行导入
+
+在运行 `review:import` 前，先对照 `shuorenhua-server-review` 的玩家定位视角与 `shuorenhua` 的「交付前核对」逐句复查 `editorial.json` 中的 `verdict`、`verdictParagraphs`、`en.verdict` 与 `en.verdictParagraphs`（若后续直接在 `.mdx` 中补充或修订 `## 评` 与 `en.verdictMarkdown`，落盘后同样须跑一遍双技能核对）：
 
 ```bash
 # 1) 先 dry-run 校验固定链接唯一性、章节完整性与缺测声明

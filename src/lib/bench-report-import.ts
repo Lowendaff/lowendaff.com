@@ -201,7 +201,7 @@ const USAGE_TYPE_CN: Record<string, string> = {
 };
 
 const GREYNOISE_CN: Record<string, string> = {
-  NotObserved: '未观测到扫描噪声',
+  NotObserved: '未见扫描记录',
   Benign: '良性服务节点',
   Malicious: '恶意活动标记',
   Unknown: '未分类',

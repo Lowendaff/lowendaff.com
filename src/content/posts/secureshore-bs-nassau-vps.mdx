@@ -23,7 +23,7 @@ affiliate: false
 purchaseUrl: 'https://secureshore.cloud/'
 price: '$40.00 / 月起（另收 $30.00 一次性初装费）'
 terms: '不计流量费（实测 Standard 档公网端口限速 10 Mbps）；支持信用卡（Credit Card）与 PayPal，商家保留 KYC 身份与合规用途审核要求；月付/季付首 30 天内可申请取消，常规续期须提前至少 8 天通知，初装费与已预付周期费用通常不退'
-verdict: '巴哈马拿骚稀缺实体离岸机房 Secure Shore Cloud（AS22357），分配 ARIN 巴哈马真原生 IPv4（五源全票 BS、八大邮局 25 端口全通、解锁巴哈马区 Netflix/Prime Video/Max），经海缆 4.8ms 直达美国迈阿密且宿主机 %st 为 0%；但入门款 $40/月 + $30 初装费仅给 E5-4657L v2 老核、891 MiB 可用内存、约千级 4K IOPS 与 10 Mbps 限速端口，毫无常规性能性价比，仅适合刚需巴哈马属地原生 IP 与非美欧司法管辖落地的合规业务。'
+verdict: '巴哈马拿骚稀缺实体离岸机房 Secure Shore Cloud（AS22357），给的是 ARIN 巴哈马真原生 IPv4（五源全票 BS、八大邮局 25 端口全通、解锁巴哈马区 Netflix/Prime Video/Max），经海缆 4.8ms 直达美国迈阿密，宿主机 %st 为 0%；但入门款 $40/月 + $30 初装费只给单核 E5-4657L v2 老 U、891 MiB 可用内存、约千级 4K IOPS 与 10 Mbps 限速口，论性能毫无性价比，只适合刚需巴哈马属地原生 IP 与非美欧司法管辖物理落地的合规业务。'
 en:
   permalink: '/en/reviews/secure-shore-cloud-nassau-bahamas-vps-benchmark-review-20261201/'
   title: 'Secure Shore Cloud Nassau Bahamas VPS Benchmark Review'
@@ -34,8 +34,49 @@ en:
   price: '$40.00 / mo (+ $30.00 one-off setup fee)'
   terms: 'Unmetered traffic (Standard tier public port tested at a 10 Mbps cap); Credit Card and PayPal accepted, subject to KYC identity and lawful-use verification; cancellable within the first 30 days on monthly/quarterly plans, with 8+ days prior notice required thereafter; setup and prepaid fees are generally non-refundable'
   verdict: 'A genuinely sovereign Nassau, Bahamas offshore facility (Secure Shores Data Center, AS22357) delivering a rare ARIN Bahamian Native IPv4 (5/5 BS GeoIP consensus, open SMTP port 25 across all 8 mail providers, Bahamian Netflix/Prime Video/Max unlocks, 0% CPU steal, and a 4.8 ms submarine jump to Miami)—but at $40/mo + $30 setup for a single legacy Xeon E5-4657L v2 core, 891 MiB usable RAM, ~1.1k 4K IOPS, and a 10 Mbps port cap, it makes sense strictly for Bahamian jurisdictional residency or native Caribbean IP needs rather than compute or throughput.'
-  buyMarkdown: "| Plan | CPU | RAM | Storage | Traffic | Price | Order |\n| --- | --- | --- | --- | --- | --- | --- |\n| Standard | 1 Core | 1GB | 30GB | Unmetered @ 10Mbps | $40/mo (+$30 setup) | [Order Now](https://secureshore.cloud/) |\n| Advanced | 2 Cores | 4GB | 60GB | Unmetered | $90/mo (+$20 setup) | [Order Now](https://secureshore.cloud/) |\n| Plus | 4 Cores | 8GB | 100GB | Unmetered | $160/mo (+$20 setup) | [Order Now](https://secureshore.cloud/) |\n| Premium | 8 Cores | 16GB | 250GB | Unmetered | $300/mo (+$30 setup) | [Order Now](https://secureshore.cloud/) |\n\nPlans listed on the [Secure Shore Cloud portal](https://secureshore.cloud/) for Nassau, The Bahamas (`Plus` is badged *Most popular*). This benchmark covers the entry `Standard` tier (US$40/mo + US$30 one-off setup); port speed is unspecified on plan cards and shaped to `10 Mbps` in testing. Payment methods: **Credit Card** and **PayPal**.\n\nTerms: [Privacy Policy](https://www.secure-shore.com/privacy-policy)"
-  verdictMarkdown: "Secure Shore Cloud operates out of its own physical facility in Nassau, New Providence, The Bahamas (Secure Shores Data Center on Munnings Road, AS22357), pitching non-US and non-EU data sovereignty outside US CLOUD Act reach. Pure hardware specs on the entry Standard tier (US$40/mo + US$30 one-off setup, $70 first-month outlay) are decidedly legacy: running on Microsoft Hyper-V, the guest receives 1 vCPU from a 2014 Ivy Bridge-EP Intel Xeon E5-4657L v2 @ 2.40 GHz, only 891 MiB (0.87 GiB) of usable RAM out of 1 GB advertised (backed by 2.51 GiB swap), and a 30 GB Hyper-V SCSI virtual disk whose root ext4 filesystem exposes just 13.16 GiB.\n\nCompute and storage I/O reflect older enterprise gear, though host contention is zero: constrained by a single 2.40 GHz Ivy Bridge core and sub-1 GiB RAM, Geekbench hit the 3,600-second (1-hour) timeout without finishing; single-thread runs completed at 684.01 events/s in sysbench CPU, 791.57 in UnixBench 1-copy, 3,401 MIPS total in 7-Zip, 1,085.81 PassMark CPU Mark (1,445.41 single-thread), and 15.99 GFLOPS in HPL. Memory posted 8,670.85 MiB/s read and 6,944.95 MiB/s write in sysbench with 10,561.7 MB/s STREAM Triad, while fio measured just 1,097 / 1,102 IOPS (~4.4 MiB/s) in 4K random I/O and 92.86 / 99.04 MiB/s at 1M sequential—consistent with throttled virtual storage or spinning SAS arrays. On the plus side, the hypervisor is lightly loaded, logging 0.00% CPU steal (%st) across all 1,070 samples (%si averaged 4.76%).\n\nThe real differentiator is its scarce, authoritative Bahamian Native IPv4 and clean mail reachability: top-level RIPEstat RIR records confirm 23.190.*.*/24 is directly allocated by ARIN to The Bahamas (BS) and originated by AS22357 behind dual domestic upstreams Cable Bahamas (AS15146) and BTC (AS8014). All five GeoIP providers (IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is) unanimously locate it in Nassau, BS (5/5). Scamalytics scores 0/100 (Low Risk) and GreyNoise reports no scanner noise, though ProxyCheck flags 66/100 (High Risk, VPN) and 1 of 19 DNSBLs (SPFBL) hits; outbound TCP port 25 is wide open, returning SMTP 220 across all eight tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail). It natively unlocks Bahamian (BS) Netflix, Prime Video, Apple TV+, Spotify, Crunchyroll, Twitch, MUBI, and Max (YouTube Premium and Disney+ are unavailable in BS; Claude works, while ChatGPT is iOS-only).\n\nProspective buyers must account for a strict 10 Mbps public port cap: although the Hyper-V hv_netvsc NIC negotiates 1000 Mbps and bandwidth is unmetered, iperf3 across all five global endpoints (Los Angeles, New York, Ashburn, Tokyo, and Frankfurt) topped out at 9.02–9.70 Mbps bidirectional, 4-round Apple CDN speedtests plateaued at 9.25–9.45 Mbps (Cloudflare failed with 0-byte upload), and mainland China CAICT Taier tests measured 5.77–7.74 Mbps down / 3.42–8.98 Mbps up. Latency to North America is excellent thanks to Nassau's proximity to Florida—crossing BTC (AS8014) and Columbus/Liberty submarine fiber (AS23520) into Miami in just 4.8 ms, with 33.96 / 38.65 ms median TCP latency to Ashburn/New York, 93.79 ms to Los Angeles, and 119–122 ms to Europe at 0% packet loss; mainland China routes lack direct optimization (246–314 ms via Miami/Europe/HK). Overall, it is unsuited for heavy traffic or compute, but fills a genuine niche for sovereign Bahamian hosting, native BS IP presence, and lightweight mail or compliance workloads, with Credit Card and PayPal supported.\n\nSpecial thanks to [Ahu's Blog](https://blog.ahu.moe/) for providing the test machine for this review."
+  buyMarkdown: '| Plan | CPU | RAM | Storage | Traffic | Price | Order |
+
+    | --- | --- | --- | --- | --- | --- | --- |
+
+    | Standard | 1 Core | 1GB | 30GB | Unmetered @ 10Mbps | $40/mo (+$30 setup) | [Order Now](https://secureshore.cloud/) |
+
+    | Advanced | 2 Cores | 4GB | 60GB | Unmetered | $90/mo (+$20 setup) | [Order Now](https://secureshore.cloud/) |
+
+    | Plus | 4 Cores | 8GB | 100GB | Unmetered | $160/mo (+$20 setup) | [Order Now](https://secureshore.cloud/) |
+
+    | Premium | 8 Cores | 16GB | 250GB | Unmetered | $300/mo (+$30 setup) | [Order Now](https://secureshore.cloud/) |
+
+
+    Plans listed on the [Secure Shore Cloud portal](https://secureshore.cloud/) for Nassau, The Bahamas (`Plus` is badged *Most popular*). This benchmark covers the entry `Standard` tier (US$40/mo + US$30 one-off setup); port speed is unspecified on plan cards and shaped to `10 Mbps` in testing. Payment methods: **Credit Card** and **PayPal**.
+
+
+    Terms: [Privacy Policy](https://www.secure-shore.com/privacy-policy)'
+  verdictMarkdown:
+    "Secure Shore Cloud operates its own physical facility in Nassau, New Providence, The Bahamas (Secure Shores Data Center on Munnings Road, AS22357), targeting non-US and non-EU data sovereignty outside US CLOUD Act reach. Hardware resources on the entry Standard plan (US$40/mo + US$30 one-off setup, $70 first-month outlay) are conservative and run on Microsoft Hyper-V.
+
+
+    The VM receives 1 vCPU from a 2014 Ivy Bridge-EP Intel Xeon E5-4657L v2 @ 2.40 GHz and only 891 MiB (0.87 GiB) of usable RAM out of 1 GB advertised (backed by 2.51 GiB swap), causing Geekbench to hit its 3,600-second (1-hour) timeout without completing. Single-thread runs posted 684.01 events/s in sysbench CPU, 791.57 in UnixBench 1-copy, 3,401 MIPS in 7-Zip, 1,085.81 PassMark CPU Mark (1,445.41 single-thread), and 15.99 GFLOPS in HPL.
+
+
+    Memory reached 8,670.85 MiB/s read and 6,944.95 MiB/s write in sysbench alongside 10,561.7 MB/s STREAM Triad, while the 30 GB Hyper-V SCSI virtual disk exposes just 13.16 GiB on the root ext4 filesystem. Disk fio measured only 1,097 / 1,102 IOPS (~4.4 MiB/s) in 4K random I/O and 92.86 / 99.04 MiB/s at 1M sequential, matching throttled virtual storage or spinning SAS arrays; host load was idle at 0.00% CPU steal (%st) across all 1,070 samples (%si averaged 4.76%).
+
+
+    The real value here is a scarce Bahamian Native IPv4 (no IPv6): RIPEstat RIR top-level allocation records confirm `23.190.*.*/24` is directly allocated by ARIN to The Bahamas (BS) and originated by AS22357 behind domestic upstreams Cable Bahamas (AS15146) and BTC (AS8014), with all five GeoIP databases (IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is) unanimously locating it in Nassau, BS (5/5).
+
+
+    Scamalytics scores 0/100 (Low Risk) with no mass-scanning activity recorded on GreyNoise, though ProxyCheck flags 66/100 (High Risk, VPN) and 1 of 19 DNSBLs (SPFBL) hits. Outbound TCP port 25 is wide open, returning SMTP 220 across all eight tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail).
+
+
+    Used directly as an exit, the IPv4 unlocks Bahamian (BS) Netflix, Prime Video, Apple TV+, Spotify, Crunchyroll, Twitch, MUBI, and Max; YouTube Premium and Disney+ are unavailable in BS, Claude works normally, and ChatGPT unlocks on iOS only.
+
+
+    Note the 10 Mbps public port cap before ordering: although the Hyper-V hv_netvsc NIC negotiates 1000 Mbps and transfer is unmetered, bidirectional iperf3 across all five global endpoints (Los Angeles, New York, Ashburn, Tokyo, and Frankfurt) topped out at 9.02–9.70 Mbps. Four-round Apple CDN speedtests likewise plateaued at 9.25–9.45 Mbps (Cloudflare failed with 0-byte upload), and mainland China CAICT tests measured 5.77–7.74 Mbps down / 3.42–8.98 Mbps up.
+
+
+    Outbound traffic crosses BTC (AS8014) and Columbus/Liberty submarine fiber (AS23520) into Miami, Florida in 4.8 ms, posting 33.96 / 38.65 ms median TCP latency to Ashburn/New York, 93.79 ms to Los Angeles, and 119–122 ms to Europe at 0% loss. Mainland China routes lack direct optimization—Telecom detours via Miami and TI Sparkle through Hong Kong at 262–314 ms with 10%–20% loss, while Unicom averages 246–293 ms at 0% loss. With Credit Card and PayPal accepted, this plan fits sovereign Bahamian hosting and native BS IP compliance workloads rather than compute or bulk traffic.
+
+
+    Special thanks to [Ahu's Blog](https://blog.ahu.moe/) for providing the test machine for this review."
 ---
 
 ## 买
@@ -53,13 +94,21 @@ en:
 
 ## 评
 
-Secure Shore Cloud 依托母公司位于巴哈马首都拿骚（新普罗维登斯岛 Munnings Road）的自建边缘数据中心（Secure Shores Data Center，自治域 AS22357）运营，主打非美国、非欧盟司法管辖的数据主权（规避美国 CLOUD Act 长臂管辖）。不过从纯硬件交付来看，入门档 Standard（US$40/月 + US$30 一次性初装费，首月成本达 $70）配置相当保守：底层为 Microsoft Hyper-V 虚拟化架构，分配 1 颗 2014 年 Ivy Bridge-EP 世代的 Intel Xeon E5-4657L v2 @ 2.40GHz 核心，标称 1 GB 内存系统实际可见仅 891 MiB（0.87 GiB，预配 2.51 GiB Swap），30 GB Hyper-V SCSI 虚拟盘根分区仅挂载约 13.16 GiB ext4 可用空间。
+Secure Shore Cloud 运行在巴哈马首都拿骚（新普罗维登斯岛 Munnings Road）的自建数据中心（Secure Shores Data Center，AS22357），主打非美国、非欧盟司法管辖的数据主权，避开美国 CLOUD Act 管辖。入门档 Standard（US$40/月 + US$30 一次性初装费，首月成本 $70）基于 Microsoft Hyper-V，硬件给得十分保守。
 
-算力与存储 I/O 实测处于典型十年前老平台入门水准，但宿主机零争抢：受单核 2.40GHz 老架构与不足 1 GiB 可用内存制约，Geekbench 跑满 3600 秒（1 小时）后触发超时未能完赛；其余单线程基准中，sysbench CPU 为 684.01 events/s，UnixBench 单副本综合指数 791.57，7-Zip 压缩/解压总评 3,401 MIPS，PassMark CPU Mark 1,085.81（单线程 1,445.41），HPL 浮点 15.99 GFLOPS。内存单线程读 8,670.85 MiB/s、写 6,944.95 MiB/s，STREAM Triad 为 10,561.7 MB/s；磁盘 fio 4K 随机读写仅 1,097 / 1,102 IOPS（约 4.4 MiB/s），1M 顺序读写 92.86 / 99.04 MiB/s，接近早期机械阵列或后端强限速盘表现。值得肯定的是宿主机负载极轻，全程 1,070 个采样点 %st（CPU 抢占）恒为 0.00%（%si 软中断均值 4.76%）。
+实例仅分 1 颗 2014 年 Ivy Bridge-EP Intel Xeon E5-4657L v2 @ 2.40GHz，1 GB 内存可见 891 MiB（0.87 GiB，预配 2.51 GiB Swap），Geekbench 满 3600 秒超时未完。单核 sysbench 684.01 events/s、UnixBench 791.57、7-Zip 3,401 MIPS、PassMark 1,085.81（单线程 1,445.41）、HPL 15.99 GFLOPS。
 
-这台机器真正的核心壁垒在于市面上极少见的巴哈马真·原生 IPv4 与出站邮局连通性：本机单栈 IPv4（23.190._._，无 IPv6）经 RIPEstat 顶层账本核验由 ARIN 直接分配予巴哈马（23.190._._/24 -> BS），由机房自有 AS22357 始发宣告，BGP 双上游同时衔接巴哈马有线（Cable Bahamas AS15146）与巴哈马电信（BTC AS8014），IPinfo、Cloudflare、IPWHOIS、DB-IP 与 ipapi.is 五大地理库 5/5 全票识别为巴哈马拿骚原生 IP。Scamalytics 欺诈评分为 0/100（低风险）、GreyNoise 未见全网扫描噪声，惟 ProxyCheck 评为 66/100（高风险、标记 VPN）且 19 家 DNSBL 命中 1 家（SPFBL）；出站 TCP 25 端口完全开放，对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 SMTP 220 可达。流媒体方面，原生直连解锁巴哈马区（BS）Netflix、Prime Video、Apple TV+、Spotify、Crunchyroll、Twitch、MUBI 与 Max（YouTube Premium 与 Disney+ 在巴哈马未开服，Claude 可用，ChatGPT 仅解锁 iOS 端）。
+内存单线程读 8,670.85、写 6,944.95 MiB/s，STREAM Triad 10,561.7 MB/s；30 GB Hyper-V SCSI 盘根分区仅挂 13.16 GiB ext4，fio 4K 随机读写 1,097 / 1,102 IOPS（约 4.4 MiB/s），1M 顺序读写 92.86 / 99.04 MiB/s，接近早期机械阵列或后端限速盘。全程 1,070 次采样宿主机 %st 恒为 0.00%（%si 均值 4.76%）。
 
-网络带宽与路由方面需特别留意公网 10 Mbps 限速：尽管 Hyper-V 虚拟网卡（hv_netvsc）链路显示 1000 Mbps 且官方不按流量计费，但实测全球五地 iperf3（美西、美东、东京、法兰克福）双向吞吐全部严格封顶在 9.02–9.70 Mbps，Apple CDN 四轮测速同样锁定在 9.25–9.45 Mbps（Cloudflare 测速因上行 0 字节失败），国内泰尔三网下行 5.77–7.74 Mbps、上行 3.42–8.98 Mbps，确认公网出口存在 10 Mbps 整形上限。延迟受益于拿骚紧邻美国佛罗里达的地理优势，出站经 BTC（AS8014）与 Columbus/Liberty 海缆（AS23520）仅 4.8ms 即登陆迈阿密，至美东阿什本/纽约 TCP 中位延迟仅 33.96 / 38.65 ms、美西洛杉矶 93.79 ms、欧洲法兰克福/伦敦约 119–120 ms 且国际节点全线 0% 丢包；中国大陆方向无直连优化（普通电信经迈阿密 TI Sparkle 绕香港回国约 262–314 ms 且有 10%–20% 丢包，普通联通零丢包约 246–293 ms）。综合而言，该机绝非跑流量或算力型 VPS，仅推荐给确需巴哈马真实物理落地、加勒比原生属地 IP 或非美欧管辖合规驻留的特定场景；付款支持 Credit Card 与 PayPal。
+核心价值在于稀缺巴哈马真原生 IPv4（23.190._._，无 IPv6）：按 RIPEstat 查询的 RIR 顶层分配记录核验由 ARIN 直配巴哈马（23.190._._/24 -> BS），AS22357 始发宣告，双上游接巴哈马有线（Cable Bahamas AS15146）与巴哈马电信（BTC AS8014），IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五库 5/5 全票识别为拿骚原生 IP。
+
+Scamalytics 欺诈分 0/100、GreyNoise 未见恶意扫描记录，但 ProxyCheck 评 66/100（标记 VPN）且 19 家 DNSBL 中 1 家（SPFBL）。出站 TCP 25 端口完全开放，对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 SMTP 220 可达。
+
+原生直出解锁巴哈马区（BS）Netflix、Prime Video、Apple TV+、Spotify、Crunchyroll、Twitch、MUBI 与 Max；YouTube Premium 与 Disney+ 在巴哈马未开服，Claude 可用，ChatGPT 仅解锁 iOS 端。
+
+买前须看清公网 10 Mbps 限速：虽 Hyper-V 虚拟网卡（hv_netvsc）链路显示 1000 Mbps 且官方不限流量，但全球五地 iperf3（美西、美东、东京、法兰克福）双向吞吐均封顶在 9.02–9.70 Mbps，Apple CDN 四轮测速锁在 9.25–9.45 Mbps（Cloudflare 因上行 0 字节失败），国内泰尔三网下行 5.77–7.74 Mbps、上行 3.42–8.98 Mbps。
+
+出站经 BTC（AS8014）走 Columbus/Liberty 海缆（AS23520）4.8ms 入迈阿密，阿什本/纽约延迟 33.96 / 38.65 ms、洛杉矶 93.79 ms、法兰克福/伦敦约 119–120 ms（0% 丢包）。大陆无直连优化，电信经迈阿密转 TI Sparkle 绕港约 262–314 ms（丢包 10%–20%），联通约 246–293 ms 零丢包；支持 Credit Card 与 PayPal，适合巴哈马落地与原生 BS IP 合规业务。
 
 感谢 [虎窝](https://blog.ahu.moe/) 提供测试机器。
 
@@ -255,12 +304,12 @@ CPU Mark 为 1085.81，单线程子项为 1445.41。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

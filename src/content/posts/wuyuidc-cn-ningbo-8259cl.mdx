@@ -22,7 +22,7 @@ tags: ['宁波电信', '独立服务器', '8259CL', '大内存', '建站']
 affiliate: false
 purchaseUrl: 'https://console.wuyuidc.com/products/dedicated-server?utm_source=lowendaff'
 terms: '国内浙江机房需完成实名认证及域名 ICP 备案白名单准入，浙江管局及机房合规审查严格，严禁违规内容及任何中转/转发用途'
-verdict: '物语云中国宁波电信双路铂金 8259CL 物理独立服务器（通用实例 B3，48C96T / 128GB DDR4 ECC / 1TB Intel 企业级 NVMe 零损耗 / 500M 下行 · 50M 上行）：多核吞吐强悍、大内存大存储充裕，江浙沪三网延迟低至 6.8–25.8 ms，非常适合国内合规大规模建站（另有 i9-14900K / R9 9950X 高频机型可选做游戏服务器），但浙江局管理较为严格，不适合作为转发使用。'
+verdict: '物语云中国宁波电信双路铂金 8259CL 物理独立服务器（通用实例 B3，48C96T / 128GB DDR4 ECC / 1TB Intel 企业级 NVMe 零损耗 / 500M 下行 · 50M 上行）：多核吞吐强悍、内存与企业盘给得足，江浙沪三网延迟低至 6.8–25.8 ms，非常适合国内合规大规模建站（另有 i9-14900K / R9 9950X 高频机型可选做游戏服务器），但浙江局管理较严，不适合拿来做转发。'
 en:
   permalink: /en/reviews/wuyuidc-ningbo-china-telecom-8259cl-dedicated-server-benchmark-review-20261129/
   title: WuyuIDC Ningbo China Telecom 8259CL Dedicated Server Benchmark Review
@@ -36,7 +36,7 @@ en:
     - High RAM
     - Web Hosting
   terms: Mainland China Zhejiang data center requires real-name verification and ICP domain filing whitelist approval; strict provincial telecom regulator and facility compliance enforcement; illegal content and any traffic relay or proxy forwarding strictly prohibited
-  verdict: WuyuIDC (WuYu Cloud) Ningbo China Telecom dual Xeon Platinum 8259CL bare-metal Dedicated Server (General Instance B3, 48C96T / 128GB DDR4 ECC / zero-wear 1TB Intel enterprise NVMe / 500M down · 50M up) delivers massive multi-core throughput, generous memory and storage, and 6.8–25.8 ms East China 3-carrier latency ideal for compliant large-scale domestic web hosting (with i9-14900K and R9 9950X high-frequency rigs also available for game servers), though strict Zhejiang regulatory enforcement makes it unsuitable for traffic relaying.
+  verdict: WuyuIDC (WuYu Cloud) Ningbo China Telecom dual Xeon Platinum 8259CL bare-metal Dedicated Server (General Instance B3, 48C96T / 128GB DDR4 ECC / zero-wear 1TB Intel enterprise NVMe / 500M down · 50M up) packs strong multi-core throughput, ample ECC RAM and enterprise storage, and 6.8–25.8 ms East China 3-carrier latency built for compliant large-scale domestic web hosting (with i9-14900K and R9 9950X high-frequency rigs also available for game servers), though strict Zhejiang regulatory enforcement makes it unsuitable for traffic relaying.
   buyMarkdown: |-
     | Plan | CPU | RAM | Storage | Bandwidth | Order |
     | --- | --- | --- | --- | --- | --- |
@@ -50,13 +50,25 @@ en:
 
     The table above summarizes dedicated server configurations available in the [WuyuIDC Console](https://console.wuyuidc.com/products/dedicated-server?utm_source=lowendaff) (our review unit is the Ningbo China Telecom `General B3` instance with 500 Mbps inbound / 50 Mbps outbound bandwidth, where the advertised 960 GB SSD was provisioned with a 1 TB Intel enterprise U.2 NVMe drive). General instances `B3` / `B2` and high-capacity `Storage S1` support automated provisioning within minutes, while high-frequency `K4` / `A5` configurations powered by Core i9-14900K (up to 6.0 GHz) and Ryzen 9 9950X (up to 5.7 GHz) are delivered within one business day.
   verdictMarkdown: |-
-    WuyuIDC (WuYu Cloud) offers bare-metal dedicated servers spanning dual-socket multi-core general-purpose models (`B2` / `B3`), 16 TB high-capacity storage rigs (`S1`, all provisioned automatically within minutes), and high-frequency single-core lineups powered by Intel Core i9-14900K (24C32T, up to 6.00 GHz) and AMD Ryzen 9 9950X (16C32T, up to 5.70 GHz + DDR5, delivered within one business day). Tested here is `General B3` in Ningbo China Telecom: built on a dual-socket Inspur i24 rackmount server (motherboard `YZMB-00977-103` / `NS5162M5`, AMI BIOS 4.1.12, onboard Inspur BMC 4.2 / IPMI 2.0 out-of-band management) housing two custom Intel Xeon Platinum 8259CL processors (48 cores / 96 threads total, 2.50 GHz base / 3500 MHz reported clock, 35.75 MiB L3 cache per socket, AVX-512, AES-NI, and Intel VT-x). Its dense thread count, generous ECC RAM, and enterprise NVMe storage fit large-scale domestic web hosting, microservice clusters, and databases, whereas multiplayer game servers needing peak single-core clocks can opt for the i9-14900K or R9 9950X tiers.
+    WuyuIDC (WuYu Cloud) offers bare-metal dedicated servers across dual-socket multi-core general models (`B2` / `B3`), 16 TB storage rigs (`S1`, both auto-provisioned within minutes), and high-clock machines with Intel Core i9-14900K (24C32T, up to 6.00 GHz) or AMD Ryzen 9 9950X (16C32T, up to 5.70 GHz + DDR5, delivered within one business day). High core counts and ECC RAM suit high-concurrency domestic web hosting, microservice clusters, and databases; for multiplayer game servers that rely on single-core clocks, pick the i9-14900K or R9 9950X instead.
 
-    SMBIOS memory inspection and dual-socket NUMA throughput are textbook clean: 4 of the 16 DIMM slots are populated with 32 GB Samsung DDR4 ECC modules (`M386A4G40DM0-CPB`, 128 GB total, 125.52 GiB OS-visible plus 64 GiB swap), installed symmetrically with two DIMMs per socket (`C0D0`, `C1D0`) running at their rated 2133 MT/s without downclocked or disabled slots; Single-bit ECC is active with 0 corrected (CE) and 0 uncorrected (UE) EDAC errors. Across the dual-node NUMA topology, local node memory bandwidth hit 24,622 / 24,738 MB/s (69.0 / 86.0 ns latency) and cross-socket bandwidth reached 19,275 / 19,283 MB/s (101.5 / 129.4 ns), while 96-thread STREAM achieved 48,659.9 MB/s Copy and 44,908.6 MB/s Triad. Parallel 96-thread compute is formidable: Geekbench 7.1.0 scored 1,050 single-core and 13,423 multi-core, 7-Zip hit 187,699 MIPS, 96-thread Sysbench reached 76,329.66 events/s, 96-copy UnixBench hit 39,566.7, PassMark CPU Mark reached 45,619.8, y-cruncher 100M-digit pi finished in 2.17 s, and a 48-worker Prime95 AVX-512 torture run completed with zero errors or warnings.
+    Our test unit is `General B3` at Ningbo China Telecom, built on a dual-socket Inspur i24 rackmount server (motherboard `YZMB-00977-103` / `NS5162M5`, AMI BIOS 4.1.12, with onboard Inspur BMC 4.2 / IPMI 2.0 out-of-band management) carrying two custom Intel Xeon Platinum 8259CL CPUs (48 cores / 96 threads total, 2.50 GHz base / 3500 MHz reported clock, 35.75 MiB L3 cache per socket, AVX-512, AES-NI, and Intel VT-x).
 
-    Storage delivery exceeded the spec sheet in pristine health: while `General B3` lists a 960 GB SSD, our chassis came with a direct-attached 1 TB (1000.2 GB) Intel DC P4500 data-center U.2 NVMe SSD (`INTEL SSDPE2KX010T7`). SMART health self-checks report `Passed`: despite 47,290 power-on hours (~5.4 years of data-center service), cumulative host writes total just 25.35 TB—0% rated wear (100% life remaining) against enterprise endurance ratings—with 0 reallocated or pending sectors and a cool 22 °C operating temperature in the cold aisle. Disk fio delivered 74,575 / 74,772 IOPS (~291.3 / 292.1 MiB/s) in 4K random R/W, 409.7 / 411.8 MiB/s in 64K R/W, and 487.6 / 520.0 MiB/s in 1M sequential R/W, effortlessly handling database and high-concurrency web I/O.
+    SMBIOS memory checks out cleanly: 4 of the 16 DIMM slots hold 32 GB Samsung DDR4 ECC modules (`M386A4G40DM0-CPB`, 128 GB total, 125.52 GiB OS-visible plus 64 GiB swap), populated symmetrically at two DIMMs per socket (`C0D0`, `C1D0`) running at their full 2133 MT/s rating with no downclocked or disabled slots. Single-bit ECC is active with 0 corrected (CE) and 0 uncorrected (UE) EDAC errors.
 
-    On networking and regulatory compliance, the chassis features dual-port Intel X722 10GbE SFP+ NICs (`eth0` negotiated at 10GbE full duplex with no PCIe link downgrade) and a single-stack Ningbo China Telecom business IPv4 (AS136188 Ningbo Zhuozhi Innovation / APNIC `nbgaofang`, upstreaming to China Telecom AS4134 163 backbone, no IPv6; 0/100 risk on both Scamalytics and ProxyCheck, SMTP 220 across all 8 mail providers on port 25, and 2/22 DNSBL hits). Provisioned at 500 Mbps inbound (download) and 50 Mbps outbound (upload), CAICT 3-carrier tests across Beijing, Shanghai, and Guangzhou reached 414.7–474.9 Mbps inbound and 56.9–62.4 Mbps outbound with headroom to spare (local Zhejiang Apple CDN clocked 2.1 ms unloaded latency and 475.7 Mbps download). Domestic 3-carrier TCP latency is ultra-low with 0% packet loss nationwide: 6.8–11.1 ms across Hangzhou, 9.3 ms Telecom / 13.4 ms Mobile / 25.8 ms Unicom in Shanghai, 12.5–17.9 ms in Nanjing, 18.5–23.4 ms in Wuhan, 22.8 / 27.4 ms on Guangzhou Telecom/Unicom, and 27.0 ms on Beijing Telecom. Cross-border egress policies restrict international speedtests and overseas streaming, and Zhejiang MIIT plus facility compliance rules are strictly enforced (requiring real-name verification and ICP domain filing whitelist approval), making this server unsuitable for traffic relaying or proxy forwarding—reserve it for compliant domestic production hosting. Alipay and WeChat Pay are supported.
+    Across the dual-socket NUMA layout, local node memory bandwidth reached 24,622 / 24,738 MB/s (69.0 / 86.0 ns access latency), cross-socket bandwidth hit 19,275 / 19,283 MB/s (101.5 / 129.4 ns latency), and 96-thread STREAM posted 48,659.9 MB/s Copy and 44,908.6 MB/s Triad.
+
+    All-core 96-thread compute is strong: Geekbench 7.1.0 scored 1,050 single-core and 13,423 multi-core, 7-Zip hit 187,699 MIPS, 96-thread Sysbench reached 76,329.66 events/s, 96-copy UnixBench posted 39,566.7, PassMark CPU Mark hit 45,619.8, y-cruncher 100M-digit pi finished in 2.17 s, and a 48-worker Prime95 AVX-512 torture run passed with zero errors or warnings.
+
+    Although `General B3` is listed with a 960 GB SSD, our unit shipped with a direct-attached, un-RAIDed 1 TB (1000.2 GB) Intel DC P4500 enterprise U.2 NVMe SSD (`INTEL SSDPE2KX010T7`). SMART self-tests report `Passed`: despite 47,290 power-on hours (~5.4 years in service), total host writes are just 25.35 TB—0% rated wear (100% life remaining)—with 0 reallocated or pending sectors and a cool 22 °C operating temperature in the cold aisle.
+
+    Disk fio reached 74,575 / 74,772 IOPS (~291.3 / 292.1 MiB/s) in 4K random R/W, 409.7 / 411.8 MiB/s in 64K R/W, and 487.6 / 520.0 MiB/s in 1M sequential R/W, providing plenty of throughput for high-concurrency web hosting and write-heavy databases.
+
+    The chassis carries dual-port Intel X722 10GbE SFP+ NICs (`eth0` linked at 10GbE full duplex with no PCIe downgrade) and a single-stack Ningbo China Telecom business IPv4 (AS136188 Ningbo Zhuozhi Innovation / APNIC `nbgaofang`, upstreaming to China Telecom AS4134 163 backbone, no IPv6; 0/100 risk on Scamalytics and ProxyCheck, SMTP 220 across all 8 mail providers on port 25, and 2/22 DNSBL hits).
+
+    Rated at 500 Mbps inbound (download) and 50 Mbps outbound (upload), CAICT 3-carrier speedtests from Beijing, Shanghai, and Guangzhou pulled 414.7–474.9 Mbps inbound and 56.9–62.4 Mbps outbound (local Zhejiang Apple CDN clocked 2.1 ms unloaded RTT and 475.7 Mbps down). Domestic 3-carrier TCP latency stays low with 0% packet loss—6.8–11.1 ms in Hangzhou, 9.3 ms Telecom / 13.4 ms Mobile / 25.8 ms Unicom in Shanghai, 12.5–17.9 ms in Nanjing, 18.5–23.4 ms in Wuhan, 22.8 / 27.4 ms on Guangzhou Telecom/Unicom, and 27.0 ms on Beijing Telecom.
+
+    Mainland egress filtering blocks or throttles most international speedtests and overseas streaming, and both Zhejiang MIIT and the facility strictly enforce real-name verification plus ICP domain filing whitelists, making this server unsuitable for traffic relaying or proxy forwarding—use it strictly for compliant domestic production workloads. Alipay and WeChat Pay are supported.
 ---
 
 ## 买
@@ -75,13 +87,25 @@ en:
 
 ## 评
 
-物语云在售物理独立服务器涵盖双路多核通用型（B2 / B3）、16TB 大盘存储型（S1，以上均支持几分钟内自动上架交付）以及搭载 Intel Core i9-14900K（24C32T，至高 6.00GHz）与 AMD Ryzen 9 9950X（16C32T，至高 5.70GHz + DDR5，一个工作日内交付）的高频单核系列。本次实测为中国宁波电信节点的通用实例 B3：底层硬件为浪潮英信 Inspur i24 双路机架式服务器（主板 YZMB-00977-103 / NS5162M5，AMI BIOS 4.1.12，配备 Inspur BMC 4.2 / IPMI 2.0 带外管理芯片），搭载两颗定制版 Intel Xeon Platinum 8259CL 处理器（共 48 核 96 线程，基频 2.50GHz、报告频率 3500 MHz，每颗 35.75 MiB L3 缓存，支持 AVX-512、AES-NI 与 Intel VT-x），高核数、大内存与企业级固态组合非常适合国内大规模高并发建站、微服务集群与数据库业务；若有联机游戏服务器等强单核主频需求，则可选用同商城的 i9-14900K 或 R9 9950X 高频实例。
+物语云在售物理独立服务器涵盖双路多核通用型（B2 / B3）、16TB 大盘存储型（S1，这两类下单几分钟内自动上架交付），以及搭载 Intel Core i9-14900K（24C32T，至高 6.00GHz）与 AMD Ryzen 9 9950X（16C32T，至高 5.70GHz + DDR5，一个工作日内交付）的高频机型。高核数配大 ECC 内存适合国内高并发建站、微服务集群与数据库；开联机游戏服等吃单核主频的业务选 i9-14900K 或 R9 9950X 更合适。
 
-SMBIOS 内存与双路吞吐核验规整扎实：主板 16 个内存槽位中插有 4 条 32 GB 三星 DDR4 ECC 内存（型号 M386A4G40DM0-CPB，总计 128 GB，系统可见 125.52 GiB 并划分 64 GiB Swap），CPU0 与 CPU1 各对称安装 2 条（C0D0、C1D0），额定与实际运行频率均为 2133 MT/s，无降频或 disabled 异常槽位；开启 Single-bit ECC 硬件纠错，EDAC 已纠正（CE）与未纠正（UE）错误计数均为 0。双路 NUMA 拓扑下，单节点本地内存带宽达 24,622 / 24,738 MB/s（访问延迟 69.0 / 86.0 ns），跨插槽互访带宽为 19,275 / 19,283 MB/s（延迟 101.5 / 129.4 ns），96 线程 STREAM Copy 带宽达 48,659.9 MB/s、Triad 达 44,908.6 MB/s。计算基准方面，96 线程并行吞吐强劲：Geekbench 7.1.0 单核 1,050、多核 13,423，7-Zip 压缩/解压总分高达 187,699 MIPS，Sysbench 96 线程达 76,329.66 events/s，UnixBench 96 副本高达 39,566.7，PassMark CPU Mark 达 45,619.8，y-cruncher 1 亿位圆周率计算仅需 2.17 秒，Prime95 48 workers AVX-512 重载烤机全程零报错零警告。
+本次验机的宁波电信通用实例 B3 采用浪潮英信 Inspur i24 双路机架式准系统（主板 YZMB-00977-103 / NS5162M5，AMI BIOS 4.1.12，带 Inspur BMC 4.2 / IPMI 2.0 独立带外管理），配两颗定制版 Intel Xeon Platinum 8259CL（共 48 核 96 线程，基频 2.50GHz、报告频率 3500 MHz，每颗 35.75 MiB L3，支持 AVX-512、AES-NI 与 Intel VT-x）。
 
-硬盘交付超预期且健康度极佳：通用实例 B3 标称 960 GB SSD，实测挂载一块 1 TB（1000.2 GB）Intel DC P4500 企业级数据中心 U.2 NVMe 固态硬盘（型号 INTEL SSDPE2KX010T7），无阵列直通。SMART 自检健康状态通过（Passed），虽然累计通电时长为 47,290 小时（约 5.4 年数据中心在役盘），但历史累计写入量仅 25.35 TB，相对企业级高耐久颗粒而言寿命损耗仍为 0%（剩余寿命 100%），重映射与待定坏块为 0，机房冷通道散热下运行温度仅 22 °C。fio 实测 4K 随机读写高达 74,575 / 74,772 IOPS（约 291.3 / 292.1 MiB/s），64K 读写约 409.7 / 411.8 MiB/s，1M 顺序读写达 487.6 / 520.0 MiB/s，足以支撑高并发建站与读写密集型数据库负载。
+SMBIOS 内存布局规整：主板 16 个槽位插有 4 条 32 GB 三星 DDR4 ECC 内存（M386A4G40DM0-CPB，共 128 GB，系统可见 125.52 GiB 另划 64 GiB Swap），CPU0 与 CPU1 对称各插 2 条（C0D0、C1D0），额定与实际频率均为 2133 MT/s，无降频或 disabled 异常槽位；Single-bit ECC 已开启，EDAC 已纠正（CE）与未纠正（UE）报错全为 0。
 
-网络与合规边界方面：机器板载双口 Intel X722 10GbE SFP+ 万兆光口网卡（eth0 万兆全双工在线，PCIe 通道无降速），单栈分配 1 个宁波电信商业 IPv4（自治域 AS136188 宁波卓智创新 / APNIC 登记 nbgaofang，上联中国电信 AS4134 163 骨干，无 IPv6；Scamalytics 与 ProxyCheck 双 0/100 低风险，出站 25 端口八大邮局均返回 220，DNSBL 命中 2/22 家）。带宽规格为 500Mbps 下行（入向）、50Mbps 上行（出向），实测给量充足且留有余量：北上广三网泰尔测速入向全线跑出 414.7–474.9 Mbps，出向稳定在 56.9–62.4 Mbps（Apple CDN 浙江本地节点空载延迟仅 2.1 ms、下行达 475.7 Mbps）。境内三网互联延迟极低且全程 0% 丢包：杭州三网 TCP 中位延迟仅 6.8–11.1 ms，上海电信 9.3 ms / 移动 13.4 ms / 联通 25.8 ms，南京三网 12.5–17.9 ms，武汉 18.5–23.4 ms，广州电信/联通 22.8 / 27.4 ms，北京电信 27.0 ms。受境内跨境出口策略影响，国际方向测速与海外流媒体多受限或超时；同时浙江通信管理局与机房管理较为严格（需完成实名认证与域名 ICP 备案白名单准入），不适合作为中转或流量转发使用，建议专用于合规境内建站与业务部署。付款方式支持支付宝与微信支付。
+双路 NUMA 拓扑下，单节点本地内存带宽达 24,622 / 24,738 MB/s（访问延迟 69.0 / 86.0 ns），跨插槽互访带宽 19,275 / 19,283 MB/s（延迟 101.5 / 129.4 ns），96 线程 STREAM Copy 跑出 48,659.9 MB/s、Triad 44,908.6 MB/s。
+
+96 线程并行算力充沛：Geekbench 7.1.0 单核 1,050、多核 13,423，7-Zip 压缩/解压总分 187,699 MIPS，Sysbench 96 线程 76,329.66 events/s，UnixBench 96 副本 39,566.7，PassMark CPU Mark 45,619.8，y-cruncher 1 亿位圆周率仅 2.17 秒，Prime95 48 workers AVX-512 重载烤机全程零报错零警告。
+
+B3 标称 960 GB SSD，实测直通挂载一块未组阵列的 1 TB（1000.2 GB）Intel DC P4500 企业级 U.2 NVMe 固态盘（INTEL SSDPE2KX010T7）。SMART 自检通过（Passed）：累计通电 47,290 小时（约 5.4 年服役），历史总写入仅 25.35 TB，寿命损耗仍为 0%（剩余寿命 100%），重映射与待定坏块全 0，冷通道散热下运行温度仅 22 °C。
+
+磁盘 fio 实测 4K 随机读写达 74,575 / 74,772 IOPS（约 291.3 / 292.1 MiB/s），64K 读写约 409.7 / 411.8 MiB/s，1M 顺序读写 487.6 / 520.0 MiB/s，足以支撑高并发建站和读写密集型数据库。
+
+机器板载双口 Intel X722 10GbE SFP+ 万兆光口网卡（eth0 万兆全双工在线，PCIe 无降速），单栈分配 1 个宁波电信商业 IPv4（自治域 AS136188 宁波卓智创新 / APNIC 登记 nbgaofang，上联中国电信 AS4134 163 骨干，无 IPv6；Scamalytics 与 ProxyCheck 双 0/100 低风险，出站 25 端口八大邮局全部返回 220，DNSBL 命中 2/22 家）。
+
+500Mbps 入向、50Mbps 出向带宽余量充足，北上广三网泰尔实测入向 414.7–474.9 Mbps、出向 56.9–62.4 Mbps（浙江 Apple CDN 空载 2.1 ms、下行 475.7 Mbps）。国内三网全程 0% 丢包：杭州中位 6.8–11.1 ms，上海电信 9.3 / 移动 13.4 / 联通 25.8 ms，南京 12.5–17.9 ms，武汉 18.5–23.4 ms，广州电信/联通 22.8 / 27.4 ms，北京电信 27.0 ms。
+
+受国内跨境出口策略限制，国际测速与海外流媒体多受限或超时；加上浙江通信管理局与机房管理较严（须完成实名认证与域名 ICP 备案白名单准入），这台机器不适合用于中转或流量转发，仅适合合规国内建站与业务部署。付款支持支付宝与微信支付。
 
 ## 系统信息
 
@@ -313,12 +337,12 @@ CPU Mark 为 45619.82，单线程子项为 1834.13。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

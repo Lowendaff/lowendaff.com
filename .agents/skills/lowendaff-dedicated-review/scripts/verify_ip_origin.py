@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify Native IP vs Broadcast IP for LowEndAFF reviews via RIPEstat & RIR ledgers.
+"""Verify Native IP vs Broadcast IP for LowEndAFF reviews via RIPEstat & RIR allocation records.
 
 Core 3-Factor Rule (Never trust automated `Reg == Geo` or child WHOIS `country:`):
   1. Authoritative Top-Level RIR Allocation Country (`Reg`):
@@ -364,7 +364,7 @@ def verify_single_target(
     }
     if child_countries and child_countries != {top_reg}:
         warnings.append(
-            f'子段 WHOIS 自填国家为 {sorted(child_countries)}（如 IPXO / LIR 子分配），但 RIR 顶层分配账本为 {top_reg}；必须以顶层分配国 {top_reg} 为准。'
+            f'子段 WHOIS 自填国家为 {sorted(child_countries)}（如 IPXO / LIR 子分配），但 RIR 顶层分配记录为 {top_reg}；必须以顶层分配国 {top_reg} 为准。'
         )
 
     is_native = top_reg == dc
@@ -392,7 +392,7 @@ def verify_single_target(
             mismatches.append(f'RIR 不一致：当前={current_rir!r}，权威={whois_info["rir"]!r}')
     if current_reg:
         if current_reg.upper() != top_reg:
-            mismatches.append(f'注册国不一致：当前={current_reg!r}，权威顶层账本={top_reg!r}')
+            mismatches.append(f'注册国不一致：当前={current_reg!r}，权威顶层分配记录={top_reg!r}')
     if current_verdict:
         if current_verdict.strip() != expected_verdict_zh:
             mismatches.append(
@@ -599,7 +599,7 @@ def load_targets_from_mdx(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description='Verify Native IP vs Broadcast IP via authoritative RIPEstat RIR ledgers.'
+        description='Verify Native IP vs Broadcast IP via authoritative RIPEstat RIR allocation records.'
     )
     parser.add_argument('--report', type=pathlib.Path, help='Path to lowendaff-bench report.json')
     parser.add_argument('--meta', type=pathlib.Path, help='Path to editorial.json')
@@ -704,7 +704,7 @@ def main() -> int:
                     print(f'  ! {w}')
                 continue
             print(
-                f"  RIPEstat 顶层分配账本：{', '.join(r['located_blocks'])}（解析方式：{r['resolution_mode']}）"
+                f"  RIPEstat 顶层分配记录：{', '.join(r['located_blocks'])}（解析方式：{r['resolution_mode']}）"
             )
             print('  权威表格字段建议：')
             print(f"    | 区域互联网注册机构（RIR） | {r['rir']} |")

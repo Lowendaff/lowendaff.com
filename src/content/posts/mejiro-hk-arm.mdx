@@ -25,7 +25,7 @@ affiliate: true
 purchaseUrl: 'https://billing.mejiro.io/aff.php?aff=2&a=add&pid=18'
 price: '$15.00 / 月（另需 $10.00 初装费）'
 terms: '无在线率 SLA 担保；首单开通 24 小时内且用流不超过 25GB 可工单退月租，但 $10 初装费与通道手续费一经开通不可退还；PayPal 自动创建订阅需手动取消，开出黑名单 IP 可在 24 小时内免费更换'
-verdict: '香港百元级稀缺物理 ARM64（aarch64）单板独立服务器（Radxa ROCK 3A，四核 Cortex-A55 / 2GB LPDDR4 / 128GB 铠侠 NVMe 损耗仅 2%，$15/月 + $10 初装费）：无虚拟化开销，非常适合适配原生 ARM 环境开发与构建；分配 AS209642 0 欺诈商业广播 IPv4（RIPE 注册地 US、GeoIP 定位香港，25 端口全通并解锁港台主流流媒体），共享 500Mbps 不限流量跑满 477 Mbps 且移动 CMI/CMIN2 直连高速。'
+verdict: '香港百元档少见的物理 ARM64（aarch64）单板独立服务器（瑞莎 Radxa ROCK 3A，四核 Cortex-A55 / 2GB LPDDR4 / 128GB 铠侠 NVMe 准新盘仅 2% 损耗，$15/月 + $10 初装费），零虚拟化损耗，适合跑原生 ARM 开发、适配与容器构建；给的是 AS209642 0 欺诈分商业广播 IPv4（RIPE 注册地 US、GeoIP 全票香港，25 端口全通，直接直出解锁港台主流流媒体），共享 500Mbps 不限流量口实测跑满 477 Mbps，移动 CMI/CMIN2 直连很快，联通绕路需搭配中转。'
 en:
   permalink: /en/reviews/mejiro-network-hong-kong-arm-dedicated-server-benchmark-review-20261129/
   title: MEJIRO Network Hong Kong ARM Dedicated Server Benchmark Review
@@ -39,7 +39,7 @@ en:
     - Unmetered Bandwidth
   price: $15.00 / mo (+ $10.00 setup fee)
   terms: No uptime SLA guarantee; monthly fee refundable via ticket within 24 hours of first order if bandwidth usage is under 25 GB, while the $10 setup fee and gateway fees are non-refundable; PayPal creates an automatic subscription requiring manual cancellation; blacklisted initial IPs can be replaced free within 24 hours
-  verdict: A rare sub-$20 bare-metal ARM64 (aarch64) single-board dedicated server in Hong Kong (Radxa ROCK 3A, quad-core Cortex-A55 / 2GB LPDDR4 / 128GB KIOXIA NVMe at 2% wear, $15/mo + $10 setup) with zero virtualization overhead for native ARM development, an AS209642 0-fraud commercial Broadcast IPv4 (RIPE registered US, GeoIP Hong Kong; open port 25, HK/TW streaming unlocks), 477 Mbps sustained throughput on a shared 500 Mbps unmetered port, and fast direct China Mobile CMI/CMIN2 routing.
+  verdict: A rare sub-$20 bare-metal ARM64 (aarch64) single-board dedicated server in Hong Kong (Radxa ROCK 3A, quad-core Cortex-A55 / 2GB LPDDR4 / 128GB KIOXIA NVMe at 2% wear, $15/mo + $10 setup) with zero hypervisor overhead for native ARM builds and testing, a clean AS209642 0-fraud commercial Broadcast IPv4 (RIPE registered US, GeoIP Hong Kong; open port 25, direct HK/TW streaming unlocks), 477 Mbps throughput on a shared 500 Mbps unmetered port, and fast direct China Mobile CMI/CMIN2 routing (China Unicom detours and needs a relay).
   buyMarkdown: |-
     | Item                     | Official Specification & Pricing                           |
     | ------------------------ | ---------------------------------------------------------- |
@@ -62,13 +62,23 @@ en:
 
     Affiliate disclosure: We may earn a commission if you purchase through the links above at no extra cost to you.
   verdictMarkdown: |-
-    Whereas sub-$20 offerings in Hong Kong data centers are almost exclusively x86 KVM virtual machines, MEJIRO Network's $15/mo (+ $10 one-time setup) ARM Dedicated Server stands out as a scarce physical aarch64 bare-metal node. Underlying hardware is a Radxa ROCK 3A single-board computer (Rockchip RK3568 SoC, U-Boot 2026.07-rc4 firmware, Debian 13 arm64 kernel 6.12.95) equipped with a quad-core ARM Cortex-A55 CPU (1992 MHz, 32 KiB L1d/L1i, 512 KiB L2, hardware AES crypto extensions) and 2 GB onboard non-ECC LPDDR4 RAM (1.92 GiB visible; device-tree SBC architecture omits x86 SMBIOS DIMM tables, NUMA nodes, and dedicated IPMI/BMC). With zero hypervisor overhead, full kernel-module loading, and native Docker Buildx execution, it is ideal for native ARMv8 cross-validation, CI builds, lightweight gateways, and always-on dev/test workloads.
+    Sub-$20 plans in Hong Kong are mostly x86 KVM VMs, making MEJIRO Network's $15/mo (+ $10 one-time setup) ARM Dedicated Server an uncommon physical aarch64 bare-metal option. Hardware inspection confirms a Radxa ROCK 3A single-board computer (Rockchip RK3568 SoC, U-Boot 2026.07-rc4 firmware, Debian 13 arm64 kernel 6.12.95) with a quad-core ARM Cortex-A55 (1992 MHz, 32 KiB L1d/L1i, 512 KiB L2, hardware AES) and 2 GB onboard non-ECC LPDDR4 RAM (1.92 GiB visible; as a device-tree SBC, there are no x86 SMBIOS DIMM tables, NUMA nodes, or IPMI/BMC).
 
-    Storage delivery and drive health are solid: the board mounts a single non-RAID 128 GB KIOXIA OEM/enterprise M.2 SSD (KIOXIA KBG40ZNS128G BG4A) reporting SMART Passed health, 5,947 power-on hours (~8.1 months), only 269.23 GB total host writes, just 2% wear, 0 reallocated sectors, and a 43 °C operating temperature. Disk fio benchmarks hit 26,856 / 26,839 IOPS (~104.9 MiB/s) in 4K random read/write, ~279.5 / 287.8 MiB/s at 64K, and 322.5 / 359.8 MiB/s at 1M sequential—essentially saturating the RK3568 single-lane PCIe 2.0 ceiling. Compute matches the efficiency-focused Cortex-A55 microarchitecture: Geekbench 7.1.0 Preview scored 197 single-core and 432 multi-core (completed with temporary swap on 2 GB RAM), Sysbench 1T/4T hit 975.80 / 2,895.81 events/s, 7-Zip 1T/4T reached 1,667 / 4,405 MIPS, UnixBench 1T/4T posted 452.7 / 1,109.6, and HPL delivered 4.06 GFLOPS (y-cruncher and Prime95 were skipped automatically due to no aarch64 binaries)—not built for heavy parallel compilation, yet plenty for container orchestration and small services.
+    Having the physical board to yourself with zero hypervisor overhead, kernel-module loading, and native Docker Buildx suits ARMv8 validation, CI builds, and lightweight gateways. With temporary swap on the 2 GB RAM, the low-power Cortex-A55 scored 197 single / 432 multi in Geekbench 7.1.0 Preview, 975.80 / 2,895.81 events/s in 1T/4T Sysbench, 1,667 / 4,405 MIPS in 1T/4T 7-Zip, 452.7 / 1,109.6 in 1T/4T UnixBench, and 4.06 GFLOPS in HPL (y-cruncher and Prime95 skipped with no aarch64 binaries)—unsuited for heavy parallel compilation, but plenty for containers and small daemons.
 
-    IP cleanliness and Hong Kong streaming unlocks add further value: the single-stack /32 IPv4 (via onboard rk_gmac gigabit Ethernet, no IPv6) is originated by MEJIRO's own AS209642 (Mejiro Network Limited) in Tseung Kwan O, Hong Kong, with BGP transit via Cogent (AS174), Lumen (AS3356), PCCW (AS3491), and Aperture Science (AS38008). Top-level RIPE allocation records register the parent /16 block in the United States—making it a US-to-HK Broadcast IP despite a Hong Kong sub-assignment entry—while all four GeoIP providers unanimously classify it as a Hong Kong commercial (Business) IP with 0/100 fraud scores on Scamalytics and ProxyCheck, zero GreyNoise noise, 0/19 DNSBL hits, and outbound port 25 returning 220 across all eight mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail). It directly unlocks Hong Kong (HK) Netflix, YouTube Premium, Disney+, Prime Video, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, and Max, plus HK/MO/TW Bilibili, Bahamut Anime Crazy, Viu, myTV SUPER, and HOY TV (TikTok does not operate in Hong Kong).
+    Storage is a direct non-RAID 128 GB KIOXIA OEM/enterprise M.2 SSD (KIOXIA KBG40ZNS128G BG4A) in near-new state: SMART Passed, 5,947 power-on hours (~8.1 months), 269.23 GB host writes, 2% wear, 0 reallocated sectors, and 43 °C. Fio hit 26,856 / 26,839 IOPS (~104.9 MiB/s) in 4K random R/W, ~279.5 / 287.8 MiB/s at 64K, and 322.5 / 359.8 MiB/s at 1M sequential, saturating the RK3568's single-lane PCIe 2.0 bus.
 
-    Public bandwidth and China 3-Carrier Return Routes show full local port speed, stellar China Mobile direct peering, steady China Telecom transit, and detoured China Unicom paths: on its shared 500 Mbps unmetered port, local Cloudflare Hong Kong (HKG, Bufferbloat Grade A) hit 473.3 Mbps down / 467.6 Mbps up, 4-round Apple CDN sustained 460.9–476.5 Mbps bidirectional, iperf3 Tokyo reached 373.7 / 421.3 Mbps, and median TCP latency measured 30.3 ms to Singapore and 59.0 ms to Tokyo. Toward mainland China, China Mobile CMNET peers directly via HK CMI (AS58453) and CMIN2 enters AS58807 via AS38008, delivering 24.3 / 13.2 ms median TCP latency to Guangzhou Mobile CMNET/CMIN2 and 340.9 / 454.4 Mbps down with 440.1 / 461.0 Mbps up to Shanghai/Guangzhou Mobile; China Telecom 163 connects directly via HK Lumen and Beijing/Guangzhou CN2 via HK PCCW at 155.7–187.2 ms median TCP latency (74.7–83.6 Mbps down / 101.7–114.1 Mbps up); China Unicom (4837 and Beijing/Shanghai 9929, apart from Guangzhou 9929 via HK GBL/CUG) largely detours through Singapore or US West Cogent/Lumen at 286–538 ms with 10%–60% packet loss. Checkout supports PayPal (creates an automatic recurring subscription that must be canceled manually in PayPal) and Alipay via Stripe; no uptime SLA is guaranteed, first-order monthly rent is refundable within 24 hours under 25 GB usage, the $10.00 setup and gateway fees are non-refundable, and blacklisted new IPs qualify for a free replacement within 24 hours.
+    Connected via onboard rk_gmac gigabit Ethernet, the board gets a single /32 IPv4 (no IPv6) originated by AS209642 (Mejiro Network Limited) in Tseung Kwan O, Hong Kong, with BGP transit over Cogent (AS174), Lumen (AS3356), PCCW (AS3491), and Aperture Science (AS38008). Per RIR top-level allocation records in RIPE, the parent /16 is registered in the United States, making it a US-registered Broadcast IP localized to Hong Kong.
+
+    All four GeoIP databases classify it 4/4 as a Hong Kong `Business` IP with 0/100 fraud scores on Scamalytics and ProxyCheck, no mass-scanning activity recorded on GreyNoise, 0/19 DNSBL hits, and SMTP 220 across Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail on port 25. It works directly as a Hong Kong exit without WARP or DNS unlocking for HK Netflix, YouTube Premium, Disney+, Prime Video, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, and Max, plus HK/MO/TW Bilibili, Bahamut Anime Crazy, Viu, myTV SUPER, and HOY TV (TikTok does not operate in HK).
+
+    Its shared 500 Mbps unmetered port runs near line rate locally, reaching 473.3 Mbps down / 467.6 Mbps up to Cloudflare Hong Kong (HKG, Bufferbloat Grade A), 460.9–476.5 Mbps bidirectional across 4-round Apple CDN tests, and 373.7 / 421.3 Mbps on iperf3 Tokyo, with median TCP RTTs of 30.3 ms to Singapore and 59.0 ms to Tokyo.
+
+    Mainland China return routing diverges across carriers. China Mobile CMNET peers via HK CMI (AS58453) and CMIN2 enters AS58807 via AS38008, hitting 24.3 / 13.2 ms median TCP RTT to Guangzhou Mobile CMNET/CMIN2 and 340.9 / 454.4 Mbps down with 440.1 / 461.0 Mbps up to Shanghai/Guangzhou Mobile; Telecom 163 transits HK Lumen directly and Beijing/Guangzhou CN2 via HK PCCW at 155.7–187.2 ms TCP (74.7–83.6 / 101.7–114.1 Mbps down/up).
+
+    China Unicom (4837 and Beijing/Shanghai 9929, except Guangzhou 9929 via HK GBL/CUG) detours via Singapore or US West Cogent/Lumen at 286–538 ms with 10%–60% packet loss and requires a transit relay.
+
+    Checkout accepts PayPal (sets up an automatic recurring subscription—cancel manually in PayPal when retiring the server) and Alipay via Stripe. No uptime SLA is offered; first orders within 24 hours and under 25 GB traffic qualify for a monthly-rent refund via ticket, the $10.00 setup and gateway fees are non-refundable, and newly provisioned blacklisted IPs can be swapped free within 24 hours.
 ---
 
 ## 买
@@ -96,13 +106,27 @@ en:
 
 ## 评
 
-市面上香港机房百元档位几乎清一色为 x86 KVM 虚拟机，MEJIRO Network 这款月付 $15（另加 $10 一次性初装费）的 ARM 独立服务器属于相当稀有的物理 aarch64 裸金属节点。实测底层硬件为瑞莎 Radxa ROCK 3A 单板计算机（基于瑞芯微 RK3568 方案，U-Boot 2026.07-rc4 固件，Debian 13 arm64 内核 6.12.95），搭载单颗四核 ARM Cortex-A55 处理器（主频 1992 MHz，L1d/L1i 各 32 KiB、L2 512 KiB，支持硬件 AES 指令集）与 2 GB 板载非 ECC LPDDR4 内存（系统可见 1.92 GiB，设备树单板无传统 x86 SMBIOS 插槽表、NUMA 分区与独立 IPMI/BMC）。由于完全没有虚拟化层隔离损耗，可直接加载内核模块与原生运行 Docker Buildx，非常适合需要真实 ARMv8 环境的交叉验证、CI 构建、轻量网关与常驻开发测试。
+香港百元档多为 x86 KVM 虚拟机，MEJIRO Network 这台月付 $15（加 $10 一次性初装费）的 ARM 独服是少见的物理 aarch64 瑞莎 Radxa ROCK 3A 单板机（瑞芯微 RK3568，U-Boot 2026.07-rc4，Debian 13 arm64 内核 6.12.95），整板独占零虚拟化损耗，可加载内核模块或原生跑 Docker Buildx，适合 ARMv8 验证、CI 构建与轻量网关。
 
-存储交付与健康状况表现扎实：机器挂载一块 128 GB 铠侠企业/OEM 级 M.2 SSD（KIOXIA KBG40ZNS128G BG4A），无阵列直通，SMART 自检健康状态通过（Passed），累计通电 5,947 小时（约 8.1 个月）、累计写入量仅 269.23 GB、寿命损耗仅 2%、重映射坏块为 0，采样温度 43 °C，盘体成色接近准新。fio 实测 4K 随机读写达 26,856 / 26,839 IOPS（约 104.9 MiB/s），64K 读写约 279.5 / 287.8 MiB/s，1M 顺序读写达 322.5 / 359.8 MiB/s，基本跑满 RK3568 主控 PCIe 2.0 单通道物理上限。处理器算力则符合 Cortex-A55 高能效入门小核定位：Geekbench 7.1.0 Preview 单核 197、多核 432（因 2 GB 内存挂载临时 Swap 完成），Sysbench 单/四核 975.80 / 2,895.81 events/s，7-Zip 单/四核 1,667 / 4,405 MIPS，UnixBench 单/四核 452.7 / 1,109.6，HPL 浮点 4.06 GFLOPS（y-cruncher 与 Prime95 因无 aarch64 二进制自动跳过），不适合重度高并发编译，但日常容器编排与中小型服务绰绰有余。
+主板配四核 ARM Cortex-A55（1992 MHz，L1d/L1i 各 32 KiB、L2 512 KiB，含硬件 AES）与 2 GB 板载非 ECC LPDDR4 内存（可见 1.92 GiB）；因采用设备树单板结构，自然没有传统 x86 主板的 SMBIOS 内存插槽表、NUMA 分区与独立 IPMI/BMC。
 
-IP 纯净度与港区流媒体解锁同样表现稳健：单栈分配 1 个 /32 IPv4（板载 rk_gmac 千兆电口接入，无 IPv6），由商家自有自治域 AS209642（Mejiro Network Limited）在香港将军澳（Tseung Kwan O）机房宣告，BGP 上游衔接 Cogent（AS174）、Lumen（AS3356）、PCCW（AS3491）与 Aperture Science（AS38008）等。尽管子段备注登记为香港，但 RIPE 顶层分配账本与父级 /16 网段注册地为美国（US），因此属于美籍广播 IP（注册地 US，定位 HK）；不过四家地理库已全票将其识别为香港商业网络（Business）IP，Scamalytics 与 ProxyCheck 欺诈评分均为 0/100（低风险），GreyNoise 未观测到扫描噪声且 19 家 DNSBL 黑名单零命中，出站 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 220 可投递。流媒体方面，直连解锁香港区（HK）Netflix、YouTube Premium、Disney+、Prime Video、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI、Max，以及港澳台区 Bilibili、巴哈姆特动画疯、Viu、myTV SUPER 与 HOY TV（TikTok 在港停服不支持）。
+Cortex-A55 属低功耗入门核心，挂临时 Swap 下 Geekbench 7.1.0 Preview 单/多核为 197 / 432，Sysbench 单/四核 975.80 / 2,895.81 events/s，7-Zip 1,667 / 4,405 MIPS，UnixBench 452.7 / 1,109.6，HPL 4.06 GFLOPS（y-cruncher 与 Prime95 无 aarch64 二进制跳过），不适合重度并发编译，跑容器与中小型服务足够。
 
-公网端口与三网回程呈现鲜明的“本地满速、移动极优、电信平稳、联通绕行”特征：标称共享 500Mbps 不限流量，香港本地 Cloudflare（HKG，缓冲膨胀 A 级）跑出下行 473.3 Mbps / 上行 467.6 Mbps，Apple CDN 四轮双向稳定在 460.9–476.5 Mbps，iperf3 至东京达 373.7 / 421.3 Mbps，至新加坡 TCP 中位延迟仅 30.3 ms、东京 59.0 ms。对华回程方面，中国移动普通网经香港 CMI（AS58453）直连、CMIN2 经 AS38008 直入 AS58807，广州移动普通/CMIN2 TCP 中位延迟低至 24.3 / 13.2 ms，上海与广州移动泰尔测速跑出下行 340.9 / 454.4 Mbps、上行 440.1 / 461.0 Mbps；中国电信普通网经香港 Lumen 直连 163、北京/广州 CN2 经香港 PCCW 交接，北上广成电信 TCP 中位延迟 155.7–187.2 ms、泰尔测速下行 74.7–83.6 Mbps / 上行 101.7–114.1 Mbps；中国联通（4837 与北京/上海 9929，仅广州 9929 走香港 GBL/CUG）多数绕行新加坡或美西 Cogent/Lumen，延迟 286–538 ms 且伴随 10%–60% 丢包，联通用户需搭配中转。付款方式支持 PayPal 与 Stripe 支付宝（Alipay via Stripe）；注意使用 PayPal 付款会自动创建循环扣款订阅，停用时需前往 PayPal 后台手动取消。条款无在线率 SLA 承诺，首单开通 24 小时内且用流不超过 25GB 可工单申请退还月租，但 $10.00 初装费与支付通道手续费一经开通概不退还（若新开 IP 被黑名单收录，可在交付 24 小时内免费申请更换）。
+直通 128 GB 铠侠企业/OEM M.2 SSD（KIOXIA KBG40ZNS128G BG4A）SMART Passed，通电 5,947 小时（8.1 个月）、写入 269.23 GB、损耗 2%、0 重映射坏块、43 °C，属准新盘；fio 4K 随机读写 26,856 / 26,839 IOPS（约 104.9 MiB/s），64K 约 279.5 / 287.8 MiB/s，1M 顺序 322.5 / 359.8 MiB/s，跑满 RK3568 单通道 PCIe 2.0。
+
+经板载 rk_gmac 千兆电口单栈分配 1 个 /32 IPv4（无 IPv6），由自有 AS209642（Mejiro Network Limited）在香港将军澳（Tseung Kwan O）宣告，BGP 上联 Cogent（AS174）、Lumen（AS3356）、PCCW（AS3491）与 Aperture Science（AS38008）；按 RIR 顶层分配记录核验，RIPE 父级 /16 母段注册在美国（US），属美籍广播 IP（注册地 US，定位 HK）。
+
+四家地理库 4/4 全票识别为香港商业网络（Business）IP，Scamalytics 与 ProxyCheck 欺诈分均为 0/100，GreyNoise 无恶意扫描记录、19 家 DNSBL 黑名单零命中；出站 25 端口测 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 220 可投递。
+
+该 IP 可直接直出作港区出口，解锁香港区（HK）Netflix、YouTube Premium、Disney+、Prime Video、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI 与 Max，同时支持港澳台区 Bilibili、巴哈姆特动画疯、Viu、myTV SUPER 与 HOY TV（TikTok 在香港已停服）。
+
+共享 500Mbps 不限流量口本地接近跑满，香港 Cloudflare（HKG，缓冲膨胀 A 级）下行 473.3 / 上行 467.6 Mbps，Apple CDN 四轮双向稳定在 460.9–476.5 Mbps，iperf3 东京达 373.7 / 421.3 Mbps，到新加坡 TCP 中位延迟 30.3 ms、东京 59.0 ms。
+
+回国三网里移动最顺畅，普通网经香港 CMI（AS58453）直连、CMIN2 经 AS38008 进 AS58807，广州移动普通/CMIN2 TCP 中位仅 24.3 / 13.2 ms，沪穗移动泰尔下行 340.9 / 454.4、上行 440.1 / 461.0 Mbps；电信 163 经香港 Lumen 直连、京穗 CN2 经香港 PCCW 交接，北上广成 TCP 中位 155.7–187.2 ms（下行 74.7–83.6 / 上行 101.7–114.1 Mbps）。
+
+联通除广州 9929 经香港 GBL/CUG 外，普通 4837 与京沪 9929 大多绕新加坡或美西 Cogent/Lumen，延迟升至 286–538 ms 且伴随 10%–60% 丢包，不建议直连，联通用户需搭配中转使用。
+
+付款支持 PayPal 与 Stripe 支付宝（Alipay via Stripe），PayPal 结账会自动建立循环扣款订阅，停用时需在 PayPal 后台手动取消。商家不提供在线率 SLA，首单开通 24 小时内且流量不超 25GB 可提工单退月租，但 $10.00 初装费与通道手续费不退；新开机器若分到黑名单 IP，交付 24 小时内可免费换 IP。
 
 ## 系统信息
 
@@ -288,12 +312,12 @@ CPU Mark 为 550.76，单线程子项为 322.45。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

@@ -654,6 +654,7 @@ export function translateTableCell(
     .replaceAll('中风险', 'Medium Risk')
     .replaceAll('高风险', 'High Risk')
     .replaceAll('极高风险', 'Very High Risk')
+    .replaceAll('未见扫描记录', 'Not Observed')
     .replaceAll('未观测到扫描噪声', 'Not Observed')
     .replaceAll('良性服务节点', 'Benign Service')
     .replaceAll('恶意活动标记', 'Malicious')

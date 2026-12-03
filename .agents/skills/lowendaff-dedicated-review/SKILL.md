@@ -53,15 +53,21 @@ tags:
    - **多台现机横向表（`plans`）**：当商家商城同时列出多款标准化物理独服实例（如通用多核型、大盘型、高频单核游戏型）时使用；建议合并 `traffic` 与端口/上下行带宽（如 `30TB @ 1Gbps` 或 `不限 @ 500M/50M`，**`@` 两侧保留空格**避免带小数点速率被外部客户端识别为邮件地址）以保持 6 列紧凑表头零横向溢出。若用户要求隐藏月付价格，须在 Frontmatter、`plans`、`description` 与 `## 评` 中彻底省略价格字样。
    - **置顶与奇葩小国字段**：可选设置 `pinned: true`（同商家多篇置顶时前端每次随机抽取 1 篇置顶，其余回落常规日期流）；`/exotic/` 默认严格匹配 `src/lib/exotic.ts` 中的 44 个《奇葩小国》正篇地区代码，可通过可选 `exotic: boolean` 显式覆盖。
    - **推广披露**：含 `aff` 链接时设 `"affiliate": true`，自动追加佣金披露。
-4. **独立服务器作者评价（`## 评` 验机核心关注点，切勿套用 VPS 模板）**：
+4. **独立服务器作者评价（`## 评`、Frontmatter `verdict` 与英文 `en.verdict` / `en.verdictMarkdown`，切勿套用 VPS 模板）**：
    - **硬件交付核验**：对比商家标称与实测 `机型 / 主板`、CPU 物理颗数/核心数、系统可见内存与硬盘型号是否完全相符（若为盲盒开奖或商家免费升级内存/硬盘，在此点明代表范围）；
    - **SMBIOS 内存插槽、降频与 ECC 纠错**：核查插槽数量与通道对称性、是否存在降频运行（如额定 `3200 MT/s` 实际运行在 `2933 / 2400 MT/s`）、是否存在 **`已插未启用（disabled）` 异常槽位**，以及 **EDAC `CE` / `UE` 纠错计数是否为 0**；
    - **物理盘 SMART 健康度（新盘 vs 二手拆机/矿盘鉴定）**：重点解读每块物理盘（含硬件 RAID 卡穿透槽位）的**通电时长（`hours`）**、**累计写入量（`GB / TB / PB`）与剩余寿命损耗百分比**、**重映射/待定坏块及 SATA CRC 接口传输错误（`interface_errors`）**；
    - **NUMA / 缓存 / 烤机稳定性与多网卡链路**：双路机器点评 `memory.numa` 本地与跨插槽带宽/延迟差距；若 `STREAM` 触发 `below_rule` 点明受大容量 L3 缓存加速；结合 `HPL` 残差、`y-cruncher` 或 `Prime95` 说明满载散热与稳定性；若网卡出现 **`pcie_degraded` 插槽通道受限告警**或双网口 `Bond` 聚合，也在评价中向读者说明；
-   - **公网 IP 原生或广播真实属性**：结合下方第 5 项 RIPEstat 顶层分配账本核验结果客观说明 IPv4 / IPv6 归属、欺诈分、25 端口连通性与解锁表现。
+   - **公网 IP 原生或广播真实属性**：结合下方第 5 项 RIPEstat 顶层分配记录核验结果客观说明 IPv4 / IPv6 归属、欺诈分、25 端口连通性与解锁表现。
+   - **强制 `shuorenhua-server-review` + `shuorenhua` 双语评价审校步骤（必跑）**：
+     - 起草或改写中英文作者评价（`verdict`、`verdictParagraphs` / `## 评`、`en.verdict`、`en.verdictParagraphs` / `en.verdictMarkdown`）时，**必须同时加载并遵循 `shuorenhua-server-review`（说人话评论服务器）与 `shuorenhua`（通用去 AI 味保真审稿）两个 Skill**（本机 `~/.agents/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md` 或 OpenViking `viking://~/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md`）：
+       1. **一意一段、严禁长段堆砌（硬红线）**：按「商家与独服定位 / 主板 CPU 与内存 ECC 核验 / 物理盘 SMART 健康与 fio / IP 与解锁 / 公网带宽 / 三网回程 / IPMI、条款与选购建议」拆成 **5–8 个短自然段**；**中文单段控制在 80–220 字（硬上限 ≤ 250 字），英文单段控制在 40–100 词（硬上限 ≤ 120 词）**，严禁把多个维度挤成五六百字密文。
+       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连与商业优化及中转建议。
+       3. **平实克制用词、去 AI 八股与生硬译词/怪词**：禁用 `顶层分配账本`（改用 `RIR 顶层分配记录` / `RIR top-level allocation records`）、`GreyNoise 无噪声 / 扫描噪声`（改用 `GreyNoise 未见扫描记录` / `no mass-scanning activity recorded on GreyNoise`）、`路数`、`露头`、`直落`、`妥妥的`、`千万别碰`、`老实配中转`、`残废`、`杀手锏` 等生硬直译词、歧义词或油滑黑话，同时拆掉段首公文总结帽与 `值得注意的是`、`流媒体方面，`、`Notably,`、`standout highlight` 等 AI 路标词。英文版使用地道裸机运维表达（`bare-metal dedicated server`、`out-of-band IPMI`、`exit node`），严禁出现任何汉字或中文全角标点。
+       4. **100% 事实与解析器门禁**：完整保留硬件型号、SMBIOS/EDAC/RAID/SMART 实测数值、跑分项、ASN（`AS...`）、脱敏 IP、RIR 与原生/广播判定、欺诈评分、25 端口、解锁结果、价格/条款/IPMI/安全提醒及独立图片/Bilibili 视频行；仅使用普通段落、加粗、斜体、行内代码、显式链接、单段引用与独立图片/视频行（禁用列表与 HTML）。
 5. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：
    - **核心判定铁律（三维交叉核验 `Reg` × `DC` × `Geo`）**：
-     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配账本（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `LEGACY` / IPXO 租用子段）中客户自填的 `country:` 字段（典型反例：美籍 `/16` 拆出 `/23` 经 IPXO 租给香港独服并在 RIPE 子段填 `HK`，顶层分配国实为 `US`）。
+     1. **权威顶层注册国 `Reg`**：只能取自五大 RIR 官方 `delegated-*-extended-latest` 顶层分配记录（通过 RIPEstat `rir-stats-country` 查询父级分配块），**绝不采信**最长前缀子对象（`ASSIGNED` / `SUB-ALLOCATED` / `LEGACY` / IPXO 租用子段）中客户自填的 `country:` 字段（典型反例：美籍 `/16` 拆出 `/23` 经 IPXO 租给香港独服并在 RIPE 子段填 `HK`，顶层分配国实为 `US`）。
      2. **服务器实际物理机房国家 `DC`**：物理裸机真实上架的机房国家代码（即 Frontmatter `country`）。
      3. **多源商业地理库共识 `Geo`**：`v0.1.7+` 由 `ip.quality.geolocation` 独立列出 5 家定位源（`IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is`；旧版 `v0.1.4`–`v0.1.6` 为汇总投票字段）。
    - **`v0.1.7+` 采集端架构与导入器派生机制**：
@@ -157,14 +163,16 @@ tags:
     },
     "verdict": "Supermicro bare-metal chassis with Xeon E-2388G and 64 GB ECC RAM; 1% wear on the PM9A1 NVMe boot drive and dedicated ASPEED IPMI 2.0 (50 TB outbound-only).",
     "verdictParagraphs": [
-      "Built on a Supermicro SYS-510P-MR (X12STH-SYS board) with an 8-core / 16-thread Xeon E-2388G and dual 32 GB Micron DDR4 ECC RDIMMs reporting zero EDAC uncorrected errors.",
+      "Supermicro SYS-510P-MR (X12STH-SYS board) with an 8-core / 16-thread Xeon E-2388G and dual 32 GB Micron DDR4 ECC RDIMMs, reporting zero EDAC uncorrected errors.",
       "The Samsung PM9A1 1 TB NVMe boot drive shows ~1,420 power-on hours, 4.85 TB written, and 1% wear; dedicated ASPEED IPMI 2.0 is included and the 50 TB quota is metered outbound-only."
     ]
   }
 }
 ```
 
-### 运行导入命令
+### 运行 `shuorenhua-server-review` + `shuorenhua` 评价审校并执行导入
+
+在运行 `review:import` 前，先对照 `shuorenhua-server-review` 的真机验机视角与 `shuorenhua` 的「交付前核对」逐句复查 `editorial.json` 中的 `verdict`、`verdictParagraphs`、`en.verdict` 与 `en.verdictParagraphs`（若后续直接在 `.mdx` 中补充或修订 `## 评` 与 `en.verdictMarkdown`，落盘后同样须跑一遍双技能核对）：
 
 ```bash
 # 1) 先 dry-run 校验固定链接唯一性、独服硬件表格与缺测声明

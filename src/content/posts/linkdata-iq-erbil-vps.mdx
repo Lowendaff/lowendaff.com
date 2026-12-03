@@ -24,7 +24,7 @@ affiliate: false
 purchaseUrl: 'https://linkdata.com/shared-servers/?utm_source=lowendaff'
 price: '$12.00 / 月起（WHMCS 另有 LS 1x2 $9.00 / 月）'
 terms: '承诺 99.9% 月度在线率 SLA（补偿服务抵扣金），标称不限流量受合理使用政策（Fair Use）约束；条款规定 VPS 一旦开通交付即不支持退款，不提供默认数据备份兜底，严禁垃圾邮件、扫描与网络攻击'
-verdict: '伊拉克库尔德斯坦基建商 LinkData（英国主体 LINK Host LTD，AS210767）埃尔比勒 VMware VPS，实测 LS 2x4（$12/月，不限流量）：分配伊拉克原生商业 IPv4（25 端口全通，原生解锁伊拉克区 IQ）与英国注册广播 IPv6（直连解锁英国区 GB），双栈均为 0/100 低欺诈风险，实测吞吐达 749–823 Mbps 且至欧洲核心延迟仅 76–83 ms、79 分钟压测 CPU 争抢全程 0%，但宿主机 E5-2630L v3 单核偏弱且虚拟 SATA 磁盘限速明显。'
+verdict: '伊拉克库尔德斯坦本土基建商 LinkData（英国主体 LINK Host LTD，AS210767）少见能自助开通的埃尔比勒 VMware VPS（实测 LS 2x4，$12/月不限流量），给的是伊拉克原生商业 IPv4（25 端口全通，直出解锁伊拉克区 IQ）配英国注册广播 IPv6（直出解锁英国区 GB），双栈均 0/100 零欺诈分；公网吞吐 749–823 Mbps、到欧洲核心仅 76–83 ms，79 分钟压测宿主机 %st 全程 0%，但 Intel 款老 E5-2630L v3 单核偏弱且虚拟 SATA 磁盘限速明显，适合伊拉克稀缺 IP 落地或发信，看重性能建议选同价 AMD 款。'
 en:
   permalink: /en/reviews/linkdata-erbil-iraq-vps-benchmark-review-20261129/
   title: LinkData Erbil, Iraq VPS Benchmark Review
@@ -39,7 +39,7 @@ en:
     - Streaming Unlock
   price: From $12.00 / mo (LS 1x2 at $9.00 / mo via WHMCS)
   terms: 99.9% monthly uptime SLA (service credit); unmetered bandwidth subject to Fair Use; VPS instances are strictly non-refundable once provisioned, no default backup guarantee, and spam, scanning, and network attacks are prohibited
-  verdict: Iraqi Kurdistan infrastructure provider LinkData (UK entity LINK Host LTD, AS210767) delivers rare self-service Erbil VMware VPS plans (tested LS 2x4 at $12/mo, unmetered) with a 0/100 fraud-score Iraqi Native IPv4 (open port 25, unlocking Iraq IQ) and UK-registered Broadcast IPv6 (unlocking UK GB), 749–823 Mbps Dual-Stack throughput, 76–83 ms latency to core Europe, and 0% CPU steal (%st) across 79 minutes, offset by weak Xeon E5-2630L v3 single-core speed and throttled virtual SATA storage.
+  verdict: Iraqi Kurdistan infrastructure operator LinkData (UK entity LINK Host LTD, AS210767) offers a rare self-service Erbil VMware VPS (tested LS 2x4 at $12/mo, unmetered) pairing a 0/100 fraud-score Iraqi Native IPv4 (open port 25, direct Iraq IQ unlocks) with a UK-registered Broadcast IPv6 (direct UK GB unlocks), 749–823 Mbps Dual-Stack throughput, 76–83 ms RTT to core Europe, and 0% CPU steal (%st) over 79 minutes—held back on the Intel line by a slow low-clock Xeon E5-2630L v3 and throttled virtual SATA storage.
   buyMarkdown: |-
     | Plan    | CPU    | RAM  | Storage   | Bandwidth | Price   | Order                                                                                 |
     | ------- | ------ | ---- | --------- | --------- | ------- | ------------------------------------------------------------------------------------- |
@@ -56,15 +56,23 @@ en:
 
     Merchant Policies: [Terms of Service (ToS)](https://linkdata.com/terms-conditions/) · [Privacy Policy](https://linkdata.com/privacy-policy-3/)
   verdictMarkdown: |-
-    Founded in 2008 as part of Iraqi Kurdistan conglomerate Silver Star Holding and operated online by UK-registered entity LINK Host LTD (Company No. 12590213), LinkData (LINK) runs colocation and cloud infrastructure across Erbil, Iraq and London, UK. We benchmarked its entry public Erbil Intel plan LS 2x4 (2 vCPU / 4 GB RAM / 40 GB SSD / unmetered bandwidth at $12/mo, while the WHMCS store also retains an unlisted 1C2G tier LS 1x2 at $9/mo)—a rare self-service commercial Dual-Stack Iraqi VPS in an otherwise scarce market.
+    Founded in 2008 under Iraqi Kurdistan group Silver Star Holding and operated online by UK-registered LINK Host LTD (Company No. 12590213), LinkData (LINK) runs data centers in Erbil, Iraq and London, UK. We tested its public Erbil Intel entry plan LS 2x4 (2 vCPU / 4 GB RAM / 40 GB SSD / unmetered bandwidth at $12/mo; WHMCS also has an unlisted 1C2G LS 1x2 at $9/mo), provisioned via instant self-service without manual review.
 
-    IP reputation, mail deliverability, and split-region streaming unlocks are the standout highlights: both IPv4 (`193.161.*.*`, RIPE `IQ-LINKKR-20240115` Iraqi Native IP) and IPv6 (`2a11:fc0:*`, RIPE UK-registered `Link Host Ltd.` prefix broadcast in Erbil) are originated by proprietary AS210767 (LINK Host LTD), aggregating upstream via Kurdistan carrier Newroz Telecom (AS21277) into Tier-1 backbones including Lumen (AS3356), Cogent (AS174), Arelion (AS1299), and Tata (AS6453). All four GeoIP databases locate both commercial (Business) stacks in Erbil, Iraq (`IQ` Native IPv4 + `GB -> IQ` Broadcast IPv6) with 0/100 fraud scores on both Scamalytics and ProxyCheck, zero GreyNoise scanner noise (only 1/17 IPv4 blacklists triggered on SPFBL, 0/8 on IPv6), and outbound IPv4 port 25 returning 220 banners across all eight major mail providers (Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail). Streaming exhibits a distinctive dual-region split: Native IPv4 unlocks Iraqi (IQ) Netflix, Disney+, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, Viu, and Max (with YouTube Premium geolocated to GB), whereas the UK-registered Broadcast IPv6 directly unlocks British (GB) Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, and Max (plus US Pluto TV and Australian Binge and Kayo Sports).
+    Running on enterprise VMware, hypervisor isolation was uncontended across 79 minutes and 949 samples, logging 0.00% mean and peak host CPU steal (%st) (SoftIRQ %si peaked at 32.54% during Cloudflare bursts) in line with its zero-overselling claim. However, Intel hosts use a dated low-power Haswell-EP Xeon E5-2630L v3 (1.80 GHz, 20 MiB L3, AES-NI enabled, no nested virtualization), scoring 338 single / 863 multi in Geekbench 7.1.0, 349.10 / 1,095.71 events/s in 1T/2T Sysbench, 4,665 MIPS in 7-Zip, and 782.7 in dual-core UnixBench.
 
-    Although the guest VMXNET3 NIC negotiates at 10Gbps, public egress behaves as a clean, unmetered 1Gbps port with balanced Dual-Stack throughput: Cloudflare speedtests hit 759.2 Mbps down / 772.3 Mbps up over IPv4 (Bucharest OTP) and 749.3 Mbps down / 695.4 Mbps median up over IPv6 (Frankfurt FRA), while 4-thread Apple CDN reached 776.4 Mbps down and 822.9 Mbps up. Intercontinental Dual-Stack iperf3 achieved 496–568 Mbps down / 860–873 Mbps up to Frankfurt, 501–563 Mbps down / 732–790 Mbps up to New York, and ~331 Mbps down / 696–717 Mbps up to Los Angeles (long-haul uploads saw 48k–151k TCP retransmits). Backed by Newroz Telecom terrestrial fiber north through Istanbul and Sofia into Europe, median Dual-Stack TCP latency from Erbil to Frankfurt, London, and Amsterdam sits at just 76.1–93.9 ms, making it a responsive Middle East-to-Europe relay.
+    Attached via a VMware virtual SATA controller, disk fio 4K random R/W reached just 1,060 / 1,066 IOPS (~4.14 / 4.16 MiB/s) and ~54.8 / 58.8 MiB/s at 1M sequential. Compute and storage on this Intel line only suit proxy exits or light daemons; pick the identically priced AMD tier if you need faster CPU or disk I/O.
 
-    With no direct Asia-Pacific subsea path, China 3-Carrier Return Routes head west via Europe: China Telecom 163 transits Lumen in Sofia or Tata in Istanbul to peer in Amsterdam/Marseille, while CN2 targets hand off via Arelion in Frankfurt/Paris/London; China Unicom 4837 routes via Lumen in Sofia or Arelion/Tata in Frankfurt, and 9929 via Cogent in Frankfurt or GBL (AS3549)/CUG (AS10099) in Hong Kong; China Mobile CMNET transits Lumen in Sofia/Frankfurt to CMI (AS58453), and CMIN2 enters AS58807 directly via Arelion in Frankfurt. Domestic IPv4 median TCP latencies cluster around 233.8–333.3 ms (fastest on Shanghai Unicom 9929 at ~222.6 ms, Guangzhou Unicom 233.8 ms, Beijing Telecom 245.3 ms, Shanghai Telecom 269.2 ms), with Beijing/Shanghai/Guangzhou speedtests posting 32.5–55.1 Mbps down and 49.2–120.8 Mbps up, while IPv6 showed 10%–40% packet loss to select Telecom and northern China nodes.
+    Per RIR top-level allocation records, IPv4 (`193.161.*.*`, RIPE `IQ-LINKKR-20240115` Iraqi Native IP) and IPv6 (`2a11:fc0:*`, RIPE UK-registered `Link Host Ltd.` Broadcast IP announced in Erbil) originate from AS210767 (LINK Host LTD), single-homed via Kurdistan carrier Newroz Telecom (AS21277) into Lumen (AS3356), Cogent (AS174), Arelion (AS1299), and Tata (AS6453). All four GeoIP databases classify both stacks 4/4 as Erbil `Business` IPs (`IQ` Native IPv4 + `GB -> IQ` Broadcast IPv6) with 0/100 Scamalytics/ProxyCheck scores, no mass-scanning activity recorded on GreyNoise (1/17 IPv4 DNSBL hits on SPFBL, 0/8 IPv6), and SMTP 220 across Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail on IPv4 port 25.
 
-    Hardware and storage are a mixed bag: running on enterprise VMware virtualization, the instance recorded 0.00% mean and peak host CPU steal (%st) across 79 minutes of full-load testing (949 samples, with SoftIRQ (%si) peaking at 32.54% during Cloudflare bursts), honoring LinkData's zero-overselling pledge. However, the Intel host uses an aging low-power Haswell-EP Xeon E5-2630L v3 (1.80 GHz base clock, 20 MiB L3 cache, AES-NI enabled, nested virtualization disabled), scoring just 338 single-core / 863 multi-core in Geekbench 7.1.0, 349.10 / 1,095.71 events/s in 1T/2T Sysbench, 4,665 MIPS in 7-Zip, and 782.7 in dual-core UnixBench—suitable only for light compute. Attached via a VMware virtual SATA controller, fio 4K random I/O reached just 1,060 / 1,066 IOPS (~4.14 / 4.16 MiB/s) and 1M sequential speeds ~54.8 / 58.8 MiB/s; users sensitive to single-core or disk I/O should consider the identically priced AMD lineup. Payment options include Card, PayPal, Mail In Payment, and Gift Card; LinkData backs a 99.9% monthly uptime SLA (service credit), enforces Fair Use on unmetered bandwidth, charges extra for cloud backups, and stipulates no refunds once a VPS is provisioned—monthly billing is recommended.
+    Dual-stack region mapping lets one VM serve as two direct streaming exits without WARP or DNS unlocking, with Native IPv4 unlocking Iraqi (IQ) Netflix, Disney+, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, Viu, and Max (YouTube Premium maps to GB), while the UK-registered Broadcast IPv6 unlocks British (GB) Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, and Max (plus US Pluto TV and Australian Binge and Kayo Sports).
+
+    Although the guest VMXNET3 NIC links at 10Gbps, public egress operates as an unmetered 1Gbps Dual-Stack port, clocking 759.2 Mbps down / 772.3 Mbps up on Cloudflare IPv4 (Bucharest OTP), 749.3 Mbps down / 695.4 Mbps median up on IPv6 (Frankfurt FRA), and 776.4 Mbps down / 822.9 Mbps up on 4-thread Apple CDN.
+
+    Intercontinental Dual-Stack iperf3 reached 496–568 Mbps down / 860–873 Mbps up to Frankfurt, 501–563 / 732–790 Mbps to New York, and ~331 / 696–717 Mbps to Los Angeles (48k–151k long-haul upload TCP retransmits). Via Newroz Telecom terrestrial fiber north through Istanbul and Sofia, median Dual-Stack TCP RTT to Frankfurt, London, and Amsterdam is 76.1–93.9 ms, making European nodes natural relays.
+
+    With no direct APAC subsea path from Iraq, China's three major carriers route west via Europe: Telecom 163 transits Sofia Lumen or Istanbul Tata to Amsterdam/Marseille and CN2 via Frankfurt/Paris/London Arelion; Unicom 4837 transits Sofia Lumen or Frankfurt Arelion/Tata and 9929 via Frankfurt Cogent or HK GBL (AS3549)/CUG (AS10099); Mobile CMNET transits Sofia/Frankfurt Lumen to CMI (AS58453) and CMIN2 via Frankfurt Arelion to AS58807. Domestic IPv4 median TCP RTT is 233.8–333.3 ms (Shanghai Unicom 9929 ~222.6 ms, Guangzhou Unicom 233.8 ms, Beijing Telecom 245.3 ms, Shanghai Telecom 269.2 ms), CAICT speedtests hit 32.5–55.1 / 49.2–120.8 Mbps down/up, and IPv6 drops 10%–40% to parts of Telecom and northern China—relay via Frankfurt or London.
+
+    Checkout supports Card (Pay by card), PayPal, Mail In Payment, and Gift Card. LinkData provides a 99.9% monthly uptime SLA (service credit), applies Fair Use to unmetered bandwidth, charges extra for cloud backups, and enforces a strict no-refund policy once a VPS is provisioned, so monthly billing is recommended.
 ---
 
 ## 买
@@ -86,15 +94,27 @@ en:
 
 ## 评
 
-LinkData（LINK）创立于 2008 年，隶属于伊拉克库尔德斯坦地区 Silver Star Holding 集团，线上业务由英国注册主体 LINK Host LTD（公司注册号 12590213）运营，主营伊拉克埃尔比勒（Erbil）与英国伦敦两地数据中心托管及云服务。本次实测为其埃尔比勒 Intel 系列入门公开档 LS 2x4（2 vCPU / 4 GB 内存 / 40 GB SSD / 不限流量，月付 $12，WHMCS 商店另保留未在宣传页展示的 1C2G 档 LS 1x2 售 $9/月），在市面上极为稀缺的伊拉克本土双栈 VPS 中属于少见可直接自助开通的常规商业产品。
+LinkData（LINK）创立于 2008 年，隶属伊拉克库尔德斯坦地区 Silver Star Holding 集团，线上业务由英国主体 LINK Host LTD（注册号 12590213）运营，自营伊拉克埃尔比勒（Erbil）与英国伦敦两处机房。本次测试埃尔比勒 Intel 入门款 LS 2x4（2 vCPU / 4 GB 内存 / 40 GB SSD / 不限流量，$12/月；WHMCS 另有未公开列出的 1C2G 款 LS 1x2，$9/月），无需人工审核即可自助开通。
 
-IP 质量、邮局可用性与流媒体双区识别是本机最具辨识度的亮点：IPv4（`193.161.*.*`，RIPE `IQ-LINKKR-20240115` 伊拉克原生 IP）与 IPv6（`2a11:fc0:*`，RIPE 英国主体 `Link Host Ltd.` 注册并广播至埃尔比勒的广播 IP）均由自有自治域 AS210767（LINK Host LTD）始发宣告，BGP 全程经库尔德斯坦主力电信商 Newroz Telecom（AS21277）单线汇聚后接入 Lumen（AS3356）、Cogent（AS174）、Arelion（AS1299）与 Tata（AS6453）等国际 Tier-1 骨干。四家地理库全票将双栈定位为伊拉克埃尔比勒商业网络（Business）IP（IPv4 为 `IQ` 原生 IP，IPv6 为 `GB -> IQ` 广播 IP），Scamalytics 与 ProxyCheck 欺诈评分双双为 0/100（低风险），GreyNoise 未观测到扫描噪声（IPv4 仅命中 SPFBL 1/17 家黑名单，IPv6 为 0/8）；IPv4 出站 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全部返回 220 可投递。流媒体方面呈现出有趣的双区现象：原生 IPv4 解锁伊拉克区（IQ）Netflix、Disney+、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI、Viu 与 Max（YouTube Premium 识别为 GB）；而英国注册广播 IPv6 因流媒体平台侧仍沿用英国登记归属，直连解锁英国区（GB）Netflix、YouTube Premium、Disney+、Apple TV+、Spotify 与 Max（另解锁美区 Pluto TV 及澳区 Binge、Kayo Sports）。
+底层采用企业级 VMware 虚拟化，79 分钟压测（949 次采样）宿主机 %st 均值与峰值均为 0.00%（Cloudflare 测速时 %si 峰值 32.54%），符合官方“核心与内存零超售”描述。不过 Intel 款宿主机为低功耗老款 Haswell-EP Xeon E5-2630L v3（1.80GHz，20 MiB L3，开 AES-NI，无嵌套虚拟化），Geekbench 7.1.0 单/多核仅 338 / 863。
 
-虽然系统内 VMXNET3 虚拟网卡握手速率显示为 10Gbps，实际公网出口表现为标准 1Gbps 端口且标称不限流量（Unlimited）。双栈带宽充沛均衡：Cloudflare 测速 IPv4（罗马尼亚布加勒斯特 OTP）下行 759.2 Mbps / 上行 772.3 Mbps，IPv6（德国法兰克福 FRA）下行 749.3 Mbps / 上行中位 695.4 Mbps；Apple CDN 四线程跑出下行 776.4 Mbps、上行 822.9 Mbps；跨洲 iperf3 至法兰克福双栈达 496–568 Mbps 下行 / 860–873 Mbps 上行，至纽约双栈达 501–563 Mbps 下行 / 732–790 Mbps 上行，至洛杉矶约 331 Mbps 下行 / 696–717 Mbps 上行（长距上行伴随 4.8 万至 15.1 万次 TCP 重传）。依托 Newroz Telecom 北上土耳其伊斯坦布尔与保加利亚索非亚陆缆直通欧洲，埃尔比勒至法兰克福、伦敦、阿姆斯特丹双栈 TCP 中位延迟仅 76.1–93.9 ms，作为中东辐射欧洲跳板响应轻快。
+其余算力与存储同样偏弱，Sysbench 单/双核为 349.10 / 1095.71 events/s，7-Zip 4665 MIPS，UnixBench 双核 782.7；磁盘挂在 VMware 虚拟 SATA 控制器下，fio 4K 随机读写仅 1,060 / 1,066 IOPS（约 4.14 / 4.16 MiB/s），1M 顺序读写约 54.8 / 58.8 MiB/s，仅够代理落地或轻量服务，看重性能建议选同价 AMD 款。
 
-面向中国大陆方向无亚太直连海缆，去回程均向西绕道欧洲交接：电信 163 经保加利亚索非亚 Lumen 或土耳其伊斯坦布尔 Tata 转阿姆斯特丹/马赛入华，CN2 目标经法兰克福/巴黎/伦敦 Arelion 交接；联通 4837 经索非亚 Lumen 或法兰克福 Arelion/Tata 回国，9929 经法兰克福 Cogent 或香港 GBL（AS3549）/CUG（AS10099）回程；移动普通网经索非亚/法兰克福 Lumen 接 CMI（AS58453），CMIN2 经法兰克福 Arelion 直入 AS58807。国内常规节点 IPv4 TCP 中位延迟集中在 233.8–333.3 ms（上海联通 9929 最快约 222.6 ms，广州联通 233.8 ms，北京电信 245.3 ms，上海电信 269.2 ms），泰尔北上广三网实测下行 32.5–55.1 Mbps、上行 49.2–120.8 Mbps；IPv6 部分国内电信与北方节点存在 10%–40% 丢包，直连体验偏一般。
+按 RIR 顶层分配记录核验，IPv4（`193.161.*.*`，RIPE `IQ-LINKKR-20240115` 伊拉克原生 IP）与 IPv6（`2a11:fc0:*`，RIPE 英国 `Link Host Ltd.` 注册并在埃尔比勒宣告的广播 IP）均由 AS210767 宣告，经库尔德斯坦运营商 Newroz Telecom（AS21277）单线上联 Lumen（AS3356）、Cogent（AS174）、Arelion（AS1299）与 Tata（AS6453）。
 
-硬件与存储方面喜忧参半：实例基于企业级 VMware 虚拟化，79 分钟全量压测（949 个采样点）期间宿主机 CPU 争抢（%st）均值与峰值均为 0.00%（Cloudflare 测速期间软中断 %si 峰值 32.54%），切实兑现了官网“核心与内存零超售”承诺；但 Intel 系列宿主机搭载老款低功耗 Haswell-EP 处理器 Xeon E5-2630L v3（1.80GHz 主频，20 MiB L3 缓存，开启 AES-NI，未开放嵌套虚拟化），Geekbench 7.1.0 单核仅 338、多核 863，Sysbench 单/双核 349.10 / 1095.71 events/s，7-Zip 总分 4665 MIPS，UnixBench 双核 782.7，计算性能仅适合轻量负载。磁盘采用 VMware 虚拟 SATA 控制器，fio 实测 4K 随机读写仅 1,060 / 1,066 IOPS（约 4.14 / 4.16 MiB/s），1M 顺序读写仅约 54.8 / 58.8 MiB/s，I/O 吞吐偏弱；若对单核与磁盘敏感，可优先评估同价 AMD 系列。付款方式支持银行卡（Pay by card）、PayPal、邮寄付款（Mail In Payment）与礼品卡（Gift Card）。服务条款承诺 99.9% 月度在线率 SLA（未达标补偿服务余额），标称不限流量受合理使用政策（Fair Use）约束，云备份需额外付费订阅；需特别留意其专项退款免责条款规定 VPS 一旦完成开通交付即不支持退款，建议按月付按需选购。
+四家地理库全票将双栈识别为埃尔比勒商业（Business）IP（IPv4 为 `IQ` 原生，IPv6 为 `GB -> IQ` 广播），Scamalytics 与 ProxyCheck 均为 0/100，GreyNoise 无恶意扫描记录（DNSBL 黑名单 IPv4 仅命中 SPFBL 1/17，IPv6 为 0/8）；IPv4 出站 25 端口对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全回 220。
+
+双栈直出一机两用，原生 IPv4 解锁伊拉克区（IQ）Netflix、Disney+、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI、Viu 与 Max（YouTube Premium 识别为 GB）；英国注册广播 IPv6 沿用英国归属，解锁英国区（GB）Netflix、YouTube Premium、Disney+、Apple TV+、Spotify 与 Max（含美区 Pluto TV 及澳区 Binge、Kayo Sports）。
+
+系统内 VMXNET3 虚拟网卡握手显示 10Gbps，公网实际为 1Gbps 不限流量口，Cloudflare 测速 IPv4（罗马尼亚布加勒斯特 OTP）下行 759.2 / 上行 772.3 Mbps，IPv6（德国法兰克福 FRA）下行 749.3 / 上行中位 695.4 Mbps，Apple CDN 四线程下行 776.4 / 上行 822.9 Mbps。
+
+跨洲双栈 iperf3 到法兰克福为 496–568 / 860–873 Mbps（下/上行），到纽约 501–563 / 732–790 Mbps，到洛杉矶约 331 / 696–717 Mbps（长距离上行伴随 4.8 万至 15.1 万次 TCP 重传）。依托 Newroz Telecom 北经土耳其伊斯坦布尔、保加利亚索非亚入欧的陆缆，到法兰克福、伦敦、阿姆斯特丹双栈 TCP 中位延迟仅 76.1–93.9 ms，适合用欧洲节点前置中转。
+
+中国大陆方向无亚太直连海缆，三网统一向西绕欧洲交接，电信 163 经索非亚 Lumen 或伊斯坦布尔 Tata 转阿姆斯特丹/马赛，CN2 经法兰克福/巴黎/伦敦 Arelion；联通 4837 经索非亚 Lumen 或法兰克福 Arelion/Tata，9929 经法兰克福 Cogent 或香港 GBL（AS3549）/CUG（AS10099）；移动普通网经索非亚/法兰克福 Lumen 接 CMI（AS58453），CMIN2 经法兰克福 Arelion 进 AS58807。
+
+国内常规节点 IPv4 TCP 中位延迟在 233.8–333.3 ms（上海联通 9929 约 222.6 ms，广州联通 233.8 ms，北京电信 245.3 ms，上海电信 269.2 ms），泰尔北上广三网下行 32.5–55.1 Mbps、上行 49.2–120.8 Mbps，IPv6 到部分电信及北方节点有 10%–40% 丢包，不适合国内直连，需搭配法兰克福或伦敦中转。
+
+付款支持银行卡（Pay by card）、PayPal、邮寄付款（Mail In Payment）与礼品卡（Gift Card）。服务含 99.9% 月度在线率 SLA（未达标退服务余额），不限流量受合理使用政策（Fair Use）约束，云备份需另购；条款明确 VPS 一经开通交付概不退款，建议按月按需购买。
 
 ## 系统信息
 
@@ -310,12 +330,12 @@ CPU Mark 为 1762.46，单线程子项为 804.75。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

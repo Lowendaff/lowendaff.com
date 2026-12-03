@@ -24,7 +24,7 @@ affiliate: false
 purchaseUrl: 'https://my.kuroit.com/store/india-in-vps-servers'
 price: '£3 / 月'
 terms: '默认封禁 TCP 25 端口（正规发信须提交工单核验），严禁垃圾邮件、加密货币挖矿及发包扫描；违反服务条款或合理使用政策即刻清退且不予退款'
-verdict: '英国主机商 Kuroit 印度旁遮普邦贾朗达尔（KuroDC JAL1）双栈 KVM VPS（£3/月起），分配 APNIC 孟加拉注册广播 IPv4 + 印度原生 IPv6 双栈低风险商业 IP（GeoIP 均 4/4 定位印度），双栈直连解锁印区 Netflix、YouTube Premium、Apple TV+、Spotify 与 Max；实测宿主机 %st 均值仅 0.01%、4K 随机读写约 5.5 万 IOPS，沪粤电信 CN2 与联通 9929 经新加坡、香港回程延迟约 118–149 ms，支持银行卡、支付宝（AliPay）、iDEAL、先买后付、PayPal 与加密货币（Cryptomus）付款。'
+verdict: '英国主机商 Kuroit 印度旁遮普邦贾朗达尔（KuroDC JAL1）双栈 KVM VPS（£3/月起），给的是 APNIC 孟加拉注册广播 IPv4 + 印度原生 IPv6 双栈低风险商业 IP（GeoIP 均 4/4 定位印度），双栈可直接直出解锁印区 Netflix、YouTube Premium、Apple TV+、Spotify 与 Max；宿主机 %st 均值仅 0.01%、NVMe 4K 随机读写约 5.5 万 IOPS，沪粤电信 CN2 与联通 9929 走新加坡、香港回程约 118–149 ms，支持银行卡、支付宝（AliPay）、iDEAL、先买后付、PayPal 与加密货币（Cryptomus）付款。'
 en:
   permalink: /en/reviews/kuroit-jalandhar-india-vps-benchmark-review-20261127/
   title: Kuroit Jalandhar, India VPS Benchmark Review
@@ -39,7 +39,7 @@ en:
     - Streaming Unlock
   price: £3.00 / mo
   terms: Outbound TCP port 25 blocked by default (ticket verification required for legitimate mail); spam, crypto mining, and packet scanning strictly prohibited; ToS/AUP violations result in immediate termination without refund
-  verdict: UK host Kuroit's Jalandhar, Punjab (KuroDC JAL1) Dual-Stack KVM VPS (from £3/mo) pairs a Bangladesh-registered Broadcast IPv4 and APNIC Indian Native IPv6 (0/100 fraud risk, 4/4 GeoIP India)—unlocking Indian Netflix, YouTube Premium, Apple TV+, Spotify, and Max across Dual-Stack—with 0.01% mean CPU steal (%st), ~55,000 4K random IOPS, 118–149 ms Shanghai/Guangzhou Telecom CN2 and Unicom 9929 return latency via Singapore/Hong Kong, and card, Alipay, iDEAL, BNPL, PayPal, and Cryptomus crypto payments.
+  verdict: UK host Kuroit's Jalandhar, Punjab (KuroDC JAL1) Dual-Stack KVM VPS (from £3/mo) pairs a Bangladesh-registered Broadcast IPv4 and APNIC Indian Native IPv6 (0/100 fraud risk, 4/4 GeoIP India)—usable directly for Indian Netflix, YouTube Premium, Apple TV+, Spotify, and Max across both stacks—with 0.01% mean CPU steal (%st), ~55,000 4K random IOPS, 118–149 ms Shanghai/Guangzhou Telecom CN2 and Unicom 9929 return latency via Singapore/Hong Kong, and card, Alipay, iDEAL, BNPL, PayPal, and Cryptomus crypto checkout.
   buyMarkdown: |-
     | Plan    | CPU               | RAM      | Storage   | Bandwidth   | Price  | Order                                                         |
     | ------- | ----------------- | -------- | --------- | ----------- | ------ | ------------------------------------------------------------- |
@@ -52,13 +52,23 @@ en:
 
     Merchant Policies: [Terms of Service (ToS)](https://www.kuroit.com/terms-and-conditions/) · [Acceptable Use Policy (AUP)](https://www.kuroit.com/acceptable-use-policy/)
   verdictMarkdown: |-
-    UK-registered multi-location provider Kuroit operates its Indian node in Jalandhar, Punjab (KuroDC JAL1), with standard KVM plans starting at £3/mo. On IP origin, IPv4 (`163.52.*.*`) is an APNIC Bangladesh-registered (`BD`) prefix broadcast to India under RIR handle `KUROIT`, whereas IPv6 (`2401:8360:*`, `KUROIT-IN`) is a genuine APNIC Indian Native IP; both stacks are originated by AS152586 Kuroit, single-homed upstream to Indian backbone operator Bharti Airtel AS9498, geolocated 4/4 to Jalandhar, India, and rated 0/100 risk on both Scamalytics and ProxyCheck. IPv4 and IPv6 directly unlock Indian Netflix, YouTube Premium, Apple TV+, Spotify, Crunchyroll, and Max, while IPv4 also directly unlocks Indian DAZN, Twitch, and MUBI.
+    UK-registered multi-location host Kuroit operates its Indian node in Jalandhar, Punjab (KuroDC JAL1), with standard KVM plans starting at £3/mo for Indian streaming exits or South Asia workloads. We tested the 1C1G entry plan (1 vCPU Intel Xeon E5-2682 v4 @ 2.50 GHz / 1 GB DDR4 / 15 GiB virtio root disk on Debian 13 with bbr + fq).
 
-    On the tested 1C1G entry tier (1 vCPU Intel Xeon E5-2682 v4 @ 2.50 GHz / 1 GB DDR4 / 15 GiB virtio root disk running Debian 13 with bbr + fq), the host passes through AES-NI and Intel VT-x virtualization flags and maintained negligible contention over the 39-minute 35-second full-load benchmark (mean CPU steal (%st) of just 0.01%, P95 0%, peak 0.60%), while single-core SoftIRQ (%si) averaged 1.10% (peaking at 20.89% near gigabit Cloudflare saturation). Single-threaded CPU scores reached 1,730.2 in PassMark, 1,133.1 in UnixBench, and 4,129 MIPS in 7-Zip (Geekbench 6 did not finish due to ~929 MiB physical RAM with no default swap); disk fio 4K random read/write hit 54,947 / 55,092 IOPS (~215 MiB/s) and 512K/1M sequential speeds reached 1.87–2.00 GiB/s, matching enterprise NVMe RAID 10 performance.
+    Passing through AES-NI and Intel VT-x flags, the host node averaged 0.01% CPU steal (%st) over 39 minutes 35 seconds of full-load testing (P95 0%, max 0.60%), while single-core SoftIRQ (%si) averaged 1.10% (peaking at 20.89% near gigabit Cloudflare throughput). Single-thread CPU hit 1,730.2 in PassMark, 1,133.1 in UnixBench, and 4,129 MIPS in 7-Zip; Geekbench 6 skipped on the ~929 MiB usable RAM with no default swap, so adding a swapfile after deployment is recommended.
 
-    For public throughput and China 3-Carrier Return Routes, the 1 Gbps port achieved 839 Mbps download / 903 Mbps upload over IPv4 and ~837 Mbps bidirectional over IPv6 to Cloudflare New Delhi (DEL, 32.5 ms), with international TCP latencies of 30.0 ms to Mumbai, 72–77 ms to Singapore, 106–109 ms to Hong Kong, and 147–161 ms to Frankfurt and London. Mainland China routes showed a sharp split: Shanghai/Guangzhou Telecom CN2, Unicom 9929, and Shanghai Telecom 163 routed via Airtel through Mumbai/Chennai directly to Singapore (Lumen / Singtel / Tata) and Hong Kong, posting 117.7 ms to Guangzhou CN2, 131.8 ms to Shanghai CN2, and 149.0 ms to Shanghai 9929 (Guangzhou Telecom speedtest hit 122.7 Mbps down / 212.3 Mbps up); meanwhile, Beijing standard 163/169 and China Mobile (CMNET / CMIN2) detoured west via Airtel through London and Europe (peering with Cogent or UK CMI) at ~235–380 ms, while IPv6 returned via Hurricane Electric (AS6939) in Mumbai (~245–278 ms to China Mobile IPv6).
+    Disk I/O matches enterprise NVMe RAID 10 arrays, reaching 54,947 / 55,092 IOPS (~215 MiB/s) in fio 4K random R/W and 1.87–2.00 GiB/s in 512K/1M sequential R/W.
 
-    Supported payment methods include Debit & Credit Cards, AliPay, iDEAL, Buy Now-Pay Later, PayPal, and Bitcoin plus major altcoins via Cryptomus. Under its compliance rules, Kuroit blocks outbound TCP port 25 by default (blocked across all eight mail providers tested; legitimate mail senders can request ticket verification to unblock), strictly forbids cryptocurrency mining, bulk spam, port scanning, and DDoS attacks on VPS instances, provides manual control-panel backup slots, and immediately terminates accounts without refund for ToS or AUP violations.
+    Per RIR top-level allocation records, IPv4 (`163.52.*.*`, handle `KUROIT`) is an APNIC Bangladesh-registered (`BD`) Broadcast IP announced in India, whereas IPv6 (`2401:8360:*`, `KUROIT-IN`) is a genuine APNIC Indian Native IP. Both stacks originate from AS152586 Kuroit, single-homed upstream to Indian backbone Bharti Airtel AS9498, geolocate 4/4 to Jalandhar, India, and score 0/100 risk on Scamalytics and ProxyCheck.
+
+    Both stacks work directly as an exit without WARP or DNS unlocking for Indian Netflix, YouTube Premium, Apple TV+, Spotify, Crunchyroll, and Max, with IPv4 also unlocking Indian DAZN, Twitch, and MUBI. Outbound TCP port 25 is blocked by default across all eight tested mail providers (legitimate senders can request verification via ticket to unblock).
+
+    Against Cloudflare New Delhi (DEL, 32.5 ms), the 1 Gbps port pushed 839 Mbps down / 903 Mbps up over IPv4 and ~837 Mbps bidirectional over IPv6, with international TCP RTTs of 30.0 ms to Mumbai, 72–77 ms to Singapore, 106–109 ms to Hong Kong, and 147–161 ms to Frankfurt and London.
+
+    Return routes to mainland China's three major carriers split between southern premium lines and northern or Mobile paths. Shanghai/Guangzhou Telecom CN2, Unicom 9929, and Shanghai Telecom 163 route via Airtel through Mumbai/Chennai straight to Singapore (Lumen / Singtel / Tata) and Hong Kong at 117.7 ms to Guangzhou CN2, 131.8 ms to Shanghai CN2, and 149.0 ms to Shanghai 9929 (Guangzhou Telecom speedtest: 122.7 Mbps down / 212.3 Mbps up).
+
+    Beijing standard 163/169 and China Mobile (CMNET / CMIN2) detour via London and Europe (Cogent or UK CMI) at 235–380 ms, and IPv6 hands off to Hurricane Electric (AS6939) in Mumbai (~245–278 ms to Mobile IPv6), so Mobile and northern standard users need a Singapore or HK relay.
+
+    Checkout accepts Debit & Credit Cards, AliPay, iDEAL, Buy Now-Pay Later, PayPal, and BTC & Other Crypto Coins via Cryptomus. The panel includes manual backup slots, while ToS and AUP rules ban cryptocurrency mining, bulk spam, port scanning, and DDoS attacks—violations trigger immediate termination without refund.
 ---
 
 ## 买
@@ -76,13 +86,23 @@ en:
 
 ## 评
 
-Kuroit 为英国注册运营的多机房主机商，其印度节点部署于旁遮普邦贾朗达尔（Jalandhar, Punjab，KuroDC JAL1），常规 KVM 套餐 £3/月起。IP 归属上，实测 IPv4（`163.52.*.*`，登记标识 `KUROIT`）为 APNIC 孟加拉（`BD`）注册、广播至印度的广播 IP，IPv6（`2401:8360:*`，`KUROIT-IN`）则为 APNIC 印度原生 IP；双栈均由自有 AS152586 Kuroit 始发宣告，上游单一接入印度骨干运营商 Bharti Airtel AS9498，四家 GeoIP 库 4/4 一致定位贾朗达尔，Scamalytics 与 ProxyCheck 双栈风险评分均为 0/100。IPv4 与 IPv6 双栈直连解锁印区 Netflix、YouTube Premium、Apple TV+、Spotify、Crunchyroll 与 Max，IPv4 另直连解锁印区 DAZN、Twitch 与 MUBI。
+Kuroit 是英国注册运营的多机房主机商，印度节点设在旁遮普邦贾朗达尔（Jalandhar, Punjab，KuroDC JAL1），常规 KVM 套餐 £3/月起，主要面向印区流媒体落地或南亚业务。本次实测 1C1G 入门款（1 vCPU Intel Xeon E5-2682 v4 @ 2.50GHz / 1 GB DDR4 / 15 GiB virtio 根盘，Debian 13 开启 bbr + fq）。
 
-本次实测 1C1G 入门档（1 vCPU Intel Xeon E5-2682 v4 @ 2.50GHz / 1 GB DDR4 / 15 GiB virtio 根盘，Debian 13 开启 bbr + fq）：宿主机透传 AES-NI 与 Intel VT-x 虚拟化特征，39 分 35 秒满载测试期间宿主机 CPU 争抢极低（%st 均值仅 0.01%，P95 为 0%，峰值 0.60%），单核高吞吐测速期间软中断 %si 均值 1.10%（Cloudflare 跑满近千兆时峰值 20.89%）。处理器单线程 PassMark 1730.2、UnixBench 单核指数 1133.1、7-Zip 总评 4129 MIPS（因物理内存约 929 MiB 且默认无 swap，Geekbench 6 因内存不足未完成）；磁盘 fio 4K 随机读写达 54,947 / 55,092 IOPS（约 215 MiB/s），512K/1M 顺序读写达 1.87–2.00 GiB/s，符合企业级 NVMe RAID 10 水准。
+宿主机透传 AES-NI 与 Intel VT-x 指令集，39 分 35 秒满载压测中 CPU 抢占（%st）均值仅 0.01%、P95 为 0%、峰值 0.60%，单核测速软中断 %si 均值 1.10%（Cloudflare 近千兆时峰值 20.89%）。单核 PassMark 为 1730.2、UnixBench 1133.1、7-Zip 4129 MIPS；可用内存约 929 MiB 且默认无 swap，Geekbench 6 因内存不足跳过，建议开机先挂 swap。
 
-公网吞吐与回程路由方面，1 Gbps 端口在 Cloudflare 新德里节点（DEL，32.5 ms）实测 IPv4 下行 839 Mbps / 上行 903 Mbps、IPv6 双向约 837 Mbps；国际 TCP 延迟孟买 30.0 ms、新加坡 72–77 ms、香港 106–109 ms、法兰克福与伦敦 147–161 ms。中国大陆方向呈现显著的线路分化：沪粤电信 CN2、联通 9929 及上海电信 163 由 Airtel 经孟买/金奈直连新加坡（Lumen / Singtel / Tata）与香港入境，广州 CN2 低至 117.7 ms、上海 CN2 131.8 ms、上海 9929 149.0 ms（广州电信测速下行 122.7 Mbps / 上行 212.3 Mbps）；而北京普通 163/169 及三地移动（CMNET / CMIN2）则由 Airtel 绕行英国伦敦与欧洲（接 Cogent 或英国 CMI）回程，延迟约 235–380 ms，IPv6 回程经孟买接 Hurricane Electric（AS6939）后回传（移动 IPv6 约 245–278 ms）。
+存储达到企业级 NVMe RAID 10 水准，fio 4K 随机读写跑出 54,947 / 55,092 IOPS（约 215 MiB/s），512K/1M 顺序读写达 1.87–2.00 GiB/s，日常建站或跑轻量数据库很充裕。
 
-付款方式支持：借记卡与信用卡（Debit & Credit Cards）、支付宝（AliPay）、iDEAL、先买后付（Buy now-Pay Later）、贝宝（PayPal）以及比特币与其他主流加密货币（BTC & Other Crypto Coins，通过 Cryptomus 网关结算）。合规与服务条款方面，商家默认封禁出站 TCP 25 端口（实测八大邮局均阻断，合规发信用途可发工单验证解封），严禁在 VPS 上进行加密货币挖矿、群发垃圾邮件、端口扫描与 DDoS 发包攻击；控制面板提供手动备份槽位，违反服务条款或合理使用政策将直接停机清退且不予退款。
+按 RIR 顶层分配记录核验，IPv4（`163.52.*.*`，标识 `KUROIT`）为 APNIC 孟加拉（`BD`）注册并在印度宣告的广播 IP，IPv6（`2401:8360:*`，`KUROIT-IN`）为 APNIC 印度原生 IP；双栈均由 AS152586 Kuroit 宣告，单线上联印度骨干 Bharti Airtel AS9498，四家 GeoIP 库 4/4 定位贾朗达尔，Scamalytics 与 ProxyCheck 风险分均为 0/100。
+
+IPv4 与 IPv6 双栈均可直接直出解锁印区 Netflix、YouTube Premium、Apple TV+、Spotify、Crunchyroll 与 Max，IPv4 还额外解锁印区 DAZN、Twitch 与 MUBI。出站 TCP 25 端口默认封禁（实测八大邮局均不通，正规发信可提工单验证解封）。
+
+1 Gbps 端口在 Cloudflare 新德里节点（DEL，32.5 ms）实测 IPv4 下行 839 Mbps / 上行 903 Mbps、IPv6 双向约 837 Mbps；国际 TCP 延迟到孟买 30.0 ms、新加坡 72–77 ms、香港 106–109 ms、法兰克福与伦敦 147–161 ms。
+
+回国三网回程南北差异明显，沪粤电信 CN2、联通 9929 及上海电信 163 由 Airtel 经孟买/金奈直连新加坡（Lumen / Singtel / Tata）与香港入境，广州 CN2 低至 117.7 ms、上海 CN2 131.8 ms、上海 9929 149.0 ms，广州电信测速下行 122.7 Mbps / 上行 212.3 Mbps。
+
+北京普通 163/169 与三地移动（CMNET / CMIN2）则由 Airtel 经英国伦敦及欧洲（接 Cogent 或英国 CMI）绕行回国，延迟升至 235–380 ms；IPv6 回程同样在孟买交 Hurricane Electric（AS6939）绕路（移动 IPv6 约 245–278 ms），移动与北方普线需搭配新加坡或香港中转。
+
+付款支持借记卡与信用卡（Debit & Credit Cards）、支付宝（AliPay）、iDEAL、先买后付（Buy now-Pay Later）、贝宝（PayPal）及比特币等加密货币（BTC & Other Crypto Coins，经 Cryptomus）。面板提供手动备份槽位；AUP 严禁挖矿、垃圾邮件、端口扫描与 DDoS 攻击，违规直接停机清退且不退款。
 
 ## 系统信息
 
@@ -290,12 +310,12 @@ CPU Mark 为 1297.76，单线程子项为 1730.18。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

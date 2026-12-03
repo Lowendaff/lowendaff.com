@@ -51,15 +51,21 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://nnc.sh/tos) · [Privacy Policy](https://nnc.sh/privacy-policy)
   verdictMarkdown: |-
-    NNC segments its Tokyo data center into four distinct product lines: `LITE`, `STD`, `BBTEC`, and `PRO`. Tested here, `TYO STD` (Standard International & Japanese IX blend) aggregates NTT, PCCW, Tata, Telia (Arelion), EIE, and BBIX upstreams to deliver full domestic Japanese streaming unlocks alongside high-speed Asia-Pacific international transit. Across its six plan tiers, the entry `TYO-STD Lite` (1 vCPU / 1024MB / 10GB / 1TB) costs $7.00/mo plus a $1.00 Setup Fee, while quarterly ($21), semi-annual ($42), and annual ($84) billing waive the Setup Fee entirely; bandwidth is metered one-way based on `max(IN, OUT)` peak direction.
+    NNC splits its Tokyo data center into four product lines: `LITE`, `STD`, `BBTEC`, and `PRO`. Benchmarked here, `TYO STD` (Standard International & Japanese IX blend) aggregates NTT, PCCW, Tata, Telia (Arelion), EIE, and BBIX upstreams for domestic Japanese streaming unlocks and high-speed APAC international transit. Across six tiers, the entry `TYO-STD Lite` (1 vCPU / 1024MB / 10GB / 1TB) runs $7.00/mo plus a $1.00 Setup Fee, while quarterly ($21), semi-annual ($42), and annual ($84) billing waive the Setup Fee; bandwidth is metered one-way on `max(IN, OUT)`.
 
-    IP reputation and domestic Japanese streaming unlocks stand out cleanly: both IPv4 (`/24`, RIPE `AKARI-JP-TYO1-11`, registered in Australia `AU` and broadcast to Tokyo) and IPv6 (`/36`, APNIC `AKARI-JP-TYO1-02`, registered in Hong Kong `HK` and broadcast to Tokyo) Dual-Stack addresses are originated by Akari Networks AS38136 / AS983 (RPKI valid) and transit AS983 into NTT, PCCW, Tata, SoftBank (AS17676), GSL, BBIX, and Equinix. All four GeoIP databases consistently locate both Broadcast IP stacks in Tokyo, Japan (`4/4` JP), with Scamalytics fraud scores as low as 5/100 on IPv4 and 0/100 on IPv6 (ProxyCheck scores 66/100; 1 of 17 IPv4 DNSBLs hits SPFBL and 0 hit on IPv6; outbound TCP port 25 reaches all 8 tested mail providers including Gmail and Outlook with SMTP 220, though the ToS strictly forbids bulk or spam mail). Dual-Stack directly unlocks Japan Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, and domestic platforms U-NEXT, Lemino, and NHK+ without DNS proxies, while IPv4 additionally unlocks TVer, Niconico, radiko, DAZN, Twitch, MUBI, and Viaplay (plus Taiwan LINE TV, Korea Coupang Play, and Australia Stan).
+    Provisioned with 1 vCPU Zen 3 AMD EPYC 7B13 (AES-NI and AMD-V passthrough, 16 MiB L3 cache) and 1 GB RAM, the VM scored 3,372.38 events/s in single-core Sysbench, 5,742 MIPS in single-thread 7-Zip, 1,418.3 in UnixBench, 2,137.0 in PassMark, 42.99 GFLOP/s in HPL, and 5.09 s in y-cruncher 25M (Geekbench 6 hit OOM and was skipped as 1 GB RAM without swap falls short of its 2 GiB threshold); main-memory latency measured 36.9 ns with 28,657.6 MB/s STREAM Copy.
 
-    Single-core compute and memory latency are equally brisk: provisioned with 1 vCPU AMD EPYC 7B13 (Zen 3 architecture, AES-NI and AMD-V passthrough, 16 MiB L3 cache) and 1 GB RAM, the instance scored 3,372.38 events/s in single-core Sysbench CPU, 5,742 MIPS in single-thread 7-Zip, 1,418.3 in single-core UnixBench, 2,137.0 in single-thread PassMark, 42.99 GFLOP/s in HPL, and 5.09 s for 25M-digit pi in y-cruncher (Geekbench 6 was skipped due to OOM because 1 GB RAM without swap falls below its 2 GiB free-memory threshold); main memory latency measured just 36.9 ns with 28,657.6 MB/s STREAM Copy bandwidth. Across 32 minutes 20 seconds of benchmarking (388 telemetry samples), host CPU steal (%st) averaged just 0.03% (P95 0.20%, max 0.23%), while 10 Gbps iperf3 saturation pushed single-core SoftIRQ (%si) to a 57.46% peak. Disk I/O enforces a clean ~500 MiB/s quota, posting 2,867 / 2,864 IOPS in fio 4K random R/W and 450.7 / 480.7 MiB/s in 1M sequential R/W.
+    Across 32 minutes 20 seconds of benchmarking (388 telemetry samples), host CPU steal (%st) averaged 0.03% (P95 0.20%, max 0.23%) with virtually zero neighbor contention, while 10 Gbps iperf3 saturation pushed single-core SoftIRQ (%si) to a 57.46% peak. Disk I/O enforces a ~500 MiB/s quota, posting 2,867 / 2,864 IOPS in fio 4K random R/W and 450.7 / 480.7 MiB/s in 1M sequential R/W.
 
-    On network throughput and China 3-Carrier Return Routes, the 10 Gbps port has massive international headroom: local Tokyo Leaseweb iperf3 hit 9,352 / 9,321 Mbps on IPv4 and 9,279 Mbps on IPv6, trans-Pacific Los Angeles Dual-Stack reached 5,741–5,947 Mbps, and New York hit 3,415–3,556 Mbps; Tokyo Cloudflare (NRT) delivered 6,109.9 Mbps IPv4 down and 4,665.1 Mbps IPv6 down (Bufferbloat grade A, 0% UDP STUN packet loss, MOS 4.41), with 0.70 ms unloaded median latency to Apple CDN. Regional APAC latencies are minimal: 0.35 ms intra-Tokyo, 8.1 ms Osaka, 32.1 ms Taipei, 33.9 ms Seoul, 46.1 ms Hong Kong, and 68.2 ms Singapore. Although not a China-direct optimized tier, Shanghai/Guangdong China Mobile CAICT speedtests still hit 552–556 Mbps down / 731–747 Mbps up, and Telecom reached 89–123 Mbps down / over 700 Mbps up; on return paths, Shanghai Unicom 9929 peers via AS10099 in 34.8 ms, China Mobile CMIN2 connects directly to AS58807 in 57.9–60.4 ms (Shanghai CMNET via SoftBank ~58.8 ms), standard Unicom 4837 transits SoftBank with evening congestion queuing up to 158–212 ms (whereas IPv6 Unicom via GSL -> CUG/Zayo stays at 80–84 ms), and Telecom 163 returns via G-Core and PCCW (Shanghai/Guangzhou ~58–62 ms).
+    Per RIR top-level allocation records, both stacks use Australia/Hong Kong-registered Broadcast IPs localized 4/4 to Tokyo (`JP`). IPv4 (`/24`, RIPE `AKARI-JP-TYO1-11`, registered in Australia `AU` and broadcast to Tokyo) and IPv6 (`/36`, APNIC `AKARI-JP-TYO1-02`, registered in Hong Kong `HK` and broadcast to Tokyo) are originated by Akari Networks AS38136 / AS983 (RPKI valid), transiting AS983 into NTT, PCCW, Tata, SoftBank (AS17676), GSL, BBIX, and Equinix.
 
-    Supported payment methods include USDT TRC20 and Alipay. Under the official Terms of Service (ToS), new orders within 24 hours with under 20 GiB bandwidth usage are eligible for refunds to NNC account credit (minus gateway fees; refunds to the original payment method are not supported), and instances whose IP is blocked within 24 hours of activation with under 5 GiB usage qualify for one free IP swap ($5 per swap otherwise). Open proxies, Tor nodes, port scanning, and outbound mail abuse are strictly prohibited; maintain independent off-site backups for production data.
+    Scamalytics fraud scores sit at 5/100 on IPv4 and 0/100 on IPv6 (ProxyCheck scores 66/100; 1/17 IPv4 DNSBLs hits SPFBL and 0 hit on IPv6; outbound TCP port 25 reaches all 8 tested mail providers including Gmail and Outlook with SMTP 220, though the ToS strictly forbids bulk or spam mail). Dual-Stack directly unlocks Japan Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Max, and domestic services U-NEXT, Lemino, and NHK+, while IPv4 also unlocks TVer, Niconico, radiko, DAZN, Twitch, MUBI, and Viaplay (plus Taiwan LINE TV, Korea Coupang Play, and Australia Stan).
+
+    Headroom on the 10 Gbps port approaches line rate with tight APAC latencies. Local Tokyo Leaseweb iperf3 hit 9,352 / 9,321 Mbps on IPv4 and 9,279 Mbps on IPv6, trans-Pacific Los Angeles Dual-Stack reached 5,741–5,947 Mbps, and New York pulled 3,415–3,556 Mbps; Tokyo Cloudflare (NRT) delivered 6,109.9 Mbps IPv4 down and 4,665.1 Mbps IPv6 down (Bufferbloat grade A, 0% UDP STUN loss, MOS 4.41), with 0.70 ms idle median RTT to Apple CDN. Intra-APAC RTTs measured 0.35 ms in Tokyo, 8.1 ms to Osaka, 32.1 ms to Taipei, 33.9 ms to Seoul, 46.1 ms to Hong Kong, and 68.2 ms to Singapore.
+
+    While not a China-optimized tier, Shanghai/Guangdong Mobile CAICT speedtests still hit 552–556 Mbps down / 731–747 Mbps up, and Telecom reached 89–123 Mbps down / over 700 Mbps up. On China 3-Carrier Return Routes, Shanghai Unicom 9929 peers via AS10099 in 34.8 ms, China Mobile CMIN2 connects directly to AS58807 in 57.9–60.4 ms (Shanghai CMNET via SoftBank ~58.8 ms), standard Unicom 4837 transits SoftBank but queues to 158–212 ms during China evening peak hours (IPv6 Unicom via GSL to CUG/Zayo stays at 80–84 ms), and Telecom 163 returns via G-Core and PCCW (Shanghai/Guangzhou ~58–62 ms).
+
+    Checkout accepts USDT TRC20 and Alipay. Under the official Terms of Service (ToS), new orders within 24 hours with under 20 GiB usage qualify for refunds to NNC account credit only (minus gateway fees; original-method refunds are not supported), and instances whose IP is blocked within 24 hours under 5 GiB usage get one free IP swap ($5 per swap otherwise). Open proxies, Tor nodes, port scanning, and mail abuse are prohibited; keep independent off-site backups for production data.
 ---
 
 ## 买
@@ -77,15 +83,25 @@ en:
 
 ## 评
 
-NNC 在日本东京机房细分有 LITE、STD、BBTEC、PRO 四条产品线，本次实测的 TYO STD（标准国际与日本交换中心线）汇聚 NTT、PCCW、TATA、Telia（Arelion）、EIE 与 BBIX 等上游，主打完整的日本本土流媒体解锁与高速亚太国际互联。全系共 6 档规格，入门款 TYO-STD Lite（1 vCPU / 1024MB / 10GB / 1TB）月付 $7.00 另加 $1.00 初装费，季付 $21、半年付 $42 或年付 $84 均免除初装费；流量统一按 max(IN, OUT) 取入站或出站峰值单向计费。
+NNC 东京机房分有 LITE、STD、BBTEC、PRO 四条线，实测的 TYO STD（标准国际与日本交换中心线）接入 NTT、PCCW、TATA、Telia（Arelion）、EIE 与 BBIX，主打日本本土流媒体落地与亚太国际互联。全系共 6 档，入门款 TYO-STD Lite（1 vCPU / 1024MB / 10GB / 1TB）月付 $7.00+$1.00 初装费，季付 $21、半年付 $42 或年付 $84 免初装费，按 max(IN, OUT) 单向计费。
 
-IP 信誉与日本本土流媒体解锁表现出色：IPv4（/24，RIPE 登记 AKARI-JP-TYO1-11，根分配国为澳大利亚 `AU`、广播至日本东京）与 IPv6（/36，APNIC 登记 AKARI-JP-TYO1-02，根分配地为香港 `HK`、广播至日本东京）双栈均由 Akari Networks AS38136 / AS983 始发宣告（RPKI 有效），经上游 AS983 接入 NTT、PCCW、Tata、SoftBank（AS17676）、GSL、BBIX、Equinix 等节点。四家地理库一致将双栈广播 IP 定位至日本东京（4/4 JP），Scamalytics 欺诈评分低至 IPv4 5/100、IPv6 0/100（ProxyCheck 评 66/100，IPv4 17 项 DNSBL 仅命中 SPFBL 1 项，IPv6 0 命中；实测 IPv4 出站 25 端口对 Gmail、Outlook 等 8 家主流邮局均返回 220 可达，但受限于 ToS 严禁任何群发或垃圾邮件）。流媒体方面，双栈直连解锁日区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max 以及日本本土 U-NEXT、Lemino、NHK+；IPv4 另直连解锁 TVer、Niconico、radiko、DAZN、Twitch、MUBI、Viaplay（并附带解锁台区 LINE TV、韩区 Coupang Play 与澳区 Stan）。
+实例配 1 vCPU Zen 3 架构 AMD EPYC 7B13（透传 AES-NI 与 AMD-V，16 MiB L3）与 1 GB 内存；默认无 Swap，Geekbench 6 因需 2 GiB 可用内存触发 OOM 跳过。单核 Sysbench 跑出 3372.38 events/s、7-Zip 5742 MIPS、UnixBench 1418.3、PassMark 2137.0、HPL 42.99 GFLOP/s，y-cruncher 2500 万位仅 5.09 秒。
 
-单核处理器与内存延迟表现亮眼：实测机搭载 1 vCPU AMD EPYC 7B13（Zen 3 架构，透传 AES-NI 与 AMD-V，16 MiB L3 缓存）及 1 GB 内存，Sysbench CPU 单核跑出 3372.38 events/s，7-Zip 单线程总评 5742 MIPS，UnixBench 单核达 1418.3，PassMark 单线程 2137.0，HPL 42.99 GFLOP/s，y-cruncher 2500 万位圆周率计算仅需 5.09 秒（因 1 GB 内存未设 Swap，Geekbench 6 提示需 2 GiB 可用内存触发 OOM 跳过）；主存实测延迟低至 36.9 ns，STREAM Copy 达 28657.6 MB/s。32 分 20 秒跑分期间（388 个采样点），宿主机 %st（steal）均值仅 0.03%、P95 0.20%、最高仅 0.23%，算力几乎无争抢；万兆 iperf3 满载时单核 %si（softirq）峰值 57.46%。磁盘同样执行约 500 MiB/s 配额限速，fio 4K 随机读写为 2867 / 2864 IOPS，1M 顺序读写为 450.7 / 480.7 MiB/s。
+主存延迟低至 36.9 ns，STREAM Copy 达 28657.6 MB/s；32 分 20 秒跑分期间（388 个采样点）宿主机 CPU 抢占（%st）均值仅 0.03%、P95 0.20%、峰值 0.23%，万兆 iperf3 满载时单核软中断（%si）峰值 57.46%。磁盘执行约 500 MiB/s 配额限速，fio 4K 随机读写为 2867 / 2864 IOPS，1M 顺序读写为 450.7 / 480.7 MiB/s。
 
-网络吞吐与路由方面，10Gbps 端口在国际方向余量极高：iperf3 东京本地 Leaseweb 双栈分别跑出 9352 / 9321 Mbps（IPv4）与 9279 Mbps（IPv6）近万兆满速，跨太平洋至美西洛杉矶双栈达 5741–5947 Mbps、美东纽约 3415–3556 Mbps；东京 Cloudflare（NRT）IPv4 下行 6109.9 Mbps / IPv6 下行 4665.1 Mbps（Bufferbloat 评级 A，UDP STUN 零丢包 MOS 4.41），Apple CDN 空载中位延迟 0.70 ms。亚太各节点延迟极低：东京本地 0.35 ms、大阪 8.1 ms、台北 32.1 ms、首尔 33.9 ms、香港 46.1 ms、新加坡 68.2 ms。对华方向虽非直连优化线，但沪粤移动泰尔测速仍跑出 552–556 Mbps 下行 / 731–747 Mbps 上行，沪粤电信下行 89–123 Mbps / 上行超 700 Mbps；回程路径上，上海联通 9929 经 AS10099 对接仅 34.8 ms，移动 CMIN2 直连 AS58807 约 57.9–60.4 ms（上海移动 CMNET 经 SoftBank 回国约 58.8 ms），普通联通 4837 虽经 SoftBank 转接但晚高峰排队至 158–212 ms（IPv6 联通经 GSL 转 CUG/Zayo 反而低至 80–84 ms），电信 163 经 G-Core 与 PCCW 回国（沪穗约 58–62 ms）。
+按 RIR 顶层分配记录核验，IPv4（/24，RIPE AKARI-JP-TYO1-11，澳大利亚 `AU` 注册广播至东京）与 IPv6（/36，APNIC AKARI-JP-TYO1-02，香港 `HK` 注册广播至东京）均为广播 IP，由 Akari Networks AS38136 / AS983 始发（RPKI 有效），经 AS983 接入 NTT、PCCW、Tata、SoftBank（AS17676）、GSL、BBIX 与 Equinix。
 
-付款方式支持 USDT TRC20 与 Alipay（支付宝）。根据官网服务条款（ToS），开通 24 小时内且已用流量不超过 20 GiB 可申请退款至 NNC 账户余额（扣除手续费，不支持退回原支付方式）；新开 24 小时内若 IP 被墙且流量不超过 5 GiB 可免费更换一次 IP（其余情况更换 IP 为 $5/次），严禁运行开放代理、Tor 节点、端口扫描及发信滥用，生产环境请自行做好异地备份。
+4 家地理库全票识别为东京（4/4 JP），Scamalytics 欺诈分低至 IPv4 5/100、IPv6 0/100（ProxyCheck 评 66/100，IPv4 17 项 DNSBL 仅命中 SPFBL 1 项，IPv6 0 命中）。IPv4 出站 25 端口对 Gmail、Outlook 等 8 家主流邮局均回 220 可达，但受 ToS 约束严禁任何群发或垃圾邮件。
+
+日区及本土流媒体可直接直出，双栈直连解锁日区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Max 及日本本土 U-NEXT、Lemino、NHK+；IPv4 另直连解锁 TVer、Niconico、radiko、DAZN、Twitch、MUBI、Viaplay，并附带解锁台区 LINE TV、韩区 Coupang Play 与澳区 Stan。
+
+10Gbps 国际端口余量充足，iperf3 打东京本地 Leaseweb 跑出 IPv4 9352 / 9321 Mbps、IPv6 9279 Mbps，跨太平洋到洛杉矶双栈达 5741–5947 Mbps、纽约 3415–3556 Mbps；东京 Cloudflare（NRT）下行 IPv4 6109.9 / IPv6 4665.1 Mbps（Bufferbloat 评级 A，UDP STUN 零丢包 MOS 4.41），Apple CDN 空载中位延迟 0.70 ms。
+
+亚太周边互访延迟很低，东京本地 0.35 ms、大阪 8.1 ms、台北 32.1 ms、首尔 33.9 ms、香港 46.1 ms、新加坡 68.2 ms。回国虽非直连优化线，沪粤移动泰尔仍跑出 552–556 Mbps 下行 / 731–747 Mbps 上行，沪粤电信下行 89–123 Mbps / 上行超 700 Mbps。
+
+三网回程里，上海联通 9929 经 AS10099 对接仅 34.8 ms，移动 CMIN2 直连 AS58807 约 57.9–60.4 ms（上海移动 CMNET 经 SoftBank 约 58.8 ms），普通联通 4837 经 SoftBank 晚高峰排队至 158–212 ms（联通 IPv6 经 GSL 转 CUG/Zayo 低至 80–84 ms），电信 163 经 G-Core 与 PCCW 回国（沪穗约 58–62 ms）。
+
+付款支持 USDT TRC20 与支付宝（Alipay）。按官网服务条款（ToS），开通 24 小时内且已用流量不超过 20 GiB 可申请退至 NNC 账户余额（扣除手续费，不退回原支付方式）；新开 24 小时内若 IP 被墙且流量不超过 5 GiB 可免费换一次 IP（其余情况 $5/次），严禁运行开放代理、Tor、端口扫描及发信滥用，生产环境请做好异地备份。
 
 ## 系统信息
 
@@ -292,12 +308,12 @@ CPU Mark 为 2249.18，单线程子项为 2136.98。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 5 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 5 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

@@ -23,7 +23,7 @@ affiliate: false
 purchaseUrl: 'https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-11'
 price: '$1.59 / 月'
 terms: '受越南法律管辖，禁止垃圾邮件、发包扫描、共享资源挖矿及侵权滥用；因提供免费试用，已交付付费服务原则上不支持退款'
-verdict: 'Funom 越南河内黑五款 Sale 1.1（$1.59/月，1C1G / 20GB SSD / 300Mbps 不限流量）从 AS150862 与首跳网关特征看实为分销越南本土商 vpsttt.vn（另含稀缺芽庄机房，后续将做测评）；交付 APNIC 越南双栈真原生 IPv4/IPv6（25 端口全开、原生解锁越区 Netflix/YouTube/Max），KVM 宿主机 %st 均值仅 0.02%，300Mbps 端口双栈跑满且河内至香港仅 25.7ms、华南/北京移动及 IPv6 联通延迟出色；惟需注意据群友反馈 Funom 部分机器存在 sshd-telemetry.service 与 vpsmon-agent.service 等遥测/管控服务，入手后建议排查清理或 DD 重装纯净系统。'
+verdict: 'Funom 越南河内黑五款 Sale 1.1（$1.59/月，1C1G / 20GB SSD / 300Mbps 不限流量）从 AS150862 与首跳网关看实为分销越南本土商 vpsttt.vn（另含少见的芽庄机房，后续单独测评）；给的是 APNIC 越南双栈原生 IPv4/IPv6（25 端口全开，直出解锁越区 Netflix/YouTube/Max），KVM 母鸡 %st 均值仅 0.02%，300Mbps 双栈跑满，到香港仅 25.7ms，移动直连与联通 IPv6 延迟很低；注意据群友反馈 Funom 部分机器带 sshd-telemetry.service 与 vpsmon-agent.service 等遥测/管控服务，到手务必排查清理或直接 DD 重装纯净系统。'
 en:
   permalink: '/en/reviews/funom-hanoi-vietnam-vps-benchmark-review-20261202/'
   title: 'Funom Hanoi, Vietnam VPS Benchmark Review'
@@ -41,9 +41,69 @@ en:
     ]
   price: '$1.59 / mo'
   terms: 'Governed by Vietnamese law; spam, packet scanning, shared-resource crypto mining, and copyright abuse are prohibited; paid services are generally non-refundable once delivered since free trials are available'
-  verdict: "Funom's $1.59/mo Hanoi Black Friday Sale 1.1 VPS (1C1G / 20GB SSD / unmetered 300 Mbps)—which AS150862 WHOIS and first-hop gateways indicate resells domestic Vietnamese provider vpsttt.vn (whose rare Nha Trang facility we will also benchmark soon)—delivers genuine dual-stack APNIC Vietnam Native IPv4/IPv6 (open port 25, native VN Netflix/YouTube/Max unlocks), 0.02% mean CPU steal on KVM, full 300 Mbps wire-speed throughput, a 25.7 ms hop to Hong Kong, and standout China Mobile plus IPv6 Unicom latency; note that community members report sshd-telemetry.service and vpsmon-agent.service telemetry daemons on select Funom instances, so auditing systemd units or reinstalling a clean OS is strongly advised."
-  buyMarkdown: "| Plan | CPU | RAM | Storage | Traffic | Price | Order |\n| --- | --- | --- | --- | --- | --- | --- |\n| Sale 1.1 | 1C E5-2696v4 | 1GB ECC | 20GB SSD | Unmetered @ 300Mbps | $1.59/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-11) |\n| Sale 1.2 | 1C E5-2696v4 | 2GB ECC | 20GB SSD | Unmetered @ 300Mbps | $2.59/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-12) |\n| Sale 1 | 1C Xeon Gold | 1GB ECC | 20GB SSD | Unmetered @ 100Mbps | $1.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-1) |\n| Sale 2 | 2C Xeon Gold | 4GB ECC | 30GB SSD | Unmetered @ 100Mbps | $2.99/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-2) |\n| Sale 3 | 4C Xeon Gold | 8GB ECC | 50GB SSD | Unmetered @ 1Gbps | $6.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-3) |\n| Sale 4 | 8C Xeon Gold | 16GB ECC | 70GB SSD | Unmetered @ 1Gbps | $13.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-sale4) |\n\nPlans listed under [Funom Cloud VPS Black Friday](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday) (promotional stock was temporarily sold out at publication): `Sale 1.1` and `Sale 1.2` are Hanoi KVM dual-stack plans (Intel Xeon E5-2696 v4, 300 Mbps unmetered, 10 Gbps firewall port, dedicated IPv4/IPv6), with this review benchmarking `Sale 1.1` ($1.59/mo), while `Sale 1`–`Sale 4` are Ho Chi Minh City Xeon Gold 6133/6138 IPv4-only plans. Payment methods: Debit/Credit Card, local Vietnamese bank transfer, PayPal, and Crypto (USDT).\n\nTerms: [Terms of Service (ToS)](https://funom.com/legal.php?p=terms) · [Acceptable Use Policy (AUP)](https://funom.com/legal.php?p=aup) · [Privacy Policy](https://funom.com/legal.php?p=privacy)"
-  verdictMarkdown: "Unlike Funom's Ho Chi Minh City Black Friday lineup (`Sale 1`–`Sale 4`, built on VMware, Xeon Gold 6133, and single-stack IPv4 under AS135918), the newly added `Sale 1.1` ($1.59/mo) and `Sale 1.2` ($2.59/mo) tiers are deployed in northern Vietnam's capital, Hanoi, switching to KVM virtualization on Intel Xeon E5-2696 v4 processors with an unmetered 300 Mbps port (10 Gbps firewall port) and dual-stack dedicated IPv4 + IPv6 (promotional stock was out of stock at press time). Judging by the RIR org record (`VPSTTT COMPUTER COMPANY LIMITED`), BGP origin `AS150862`, and the first-hop Hanoi gateway, this series appears to resell upstream infrastructure from domestic Vietnamese host [vpsttt.vn](https://vpsttt.vn/)—notably, [vpsttt.vn](https://vpsttt.vn/) also operates an uncommon **Nha Trang, Vietnam** data center alongside Hanoi and Ho Chi Minh City, which we plan to benchmark in a dedicated follow-up review.\n\nCompute isolation and SSD storage are solid for a ~$1.59/mo entry KVM slice: running Debian 13 (kernel 6.12 with bbr + fq enabled by default), the VM receives 1 vCPU from an Intel Xeon E5-2696 v4 @ 2.20 GHz (exposing AES-NI, intel_vt_x nested virtualization, and a 55 MiB L3 cache), 967 MiB (0.94 GiB) of usable RAM with no swap configured (causing Geekbench to exit with OutOfMemory under its 2 GiB requirement, while PassMark skipped due to an upstream HTTP 404), and a 20 GiB VirtIO SSD. Single-core runs achieved 635.52 events/s in sysbench CPU, 928.58 in UnixBench 1-copy, 3,277 MIPS total in 7-Zip, and 24.00 GFLOPS in HPL; memory reached 7,313.51 / 6,212.58 MiB/s in sysbench and 8,358.2 MB/s STREAM Triad (cache-assisted by the 55 MiB L3) at 100.3 ns main-memory latency. Across 416 telemetry samples, host CPU steal (%st) averaged just 0.02% (P95 0.20%, max 0.23%; %si averaged 1.73%). Disk fio posted a symmetric 3,204 / 3,204 IOPS (~12.52 MiB/s, reflecting clean 3,200 IOPS QoS shaping) in 4K random R/W, 138.8 / 139.5 MiB/s at 64K, and 493.4 / 526.3 MiB/s in 1M sequential R/W.\n\nBoth protocol stacks carry authoritative APNIC Vietnam Native IPs with open port 25 and broad Vietnamese streaming unlocks: RIPEstat top-level RIR ledgers confirm both IPv4 (160.187.*.*, originated by AS150862 via AS140810 into FPT Telecom AS18403) and IPv6 (2401:2420:*, originated by AS140810 Megacore into FPT Telecom AS18403) are directly allocated to Vietnam (VN), with unanimous 5/5 VN consensus across IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is (IPinfo pinpoints Hanoi on IPv4 while three sources pinpoint Hanoi on IPv6). Scamalytics scores 0/100 Low Risk on both stacks (ProxyCheck scores 0/100 Low Risk on IPv6 and 66/100 High Risk / VPN on IPv4, with 1/19 DNSBL SPFBL listed); outbound TCP port 25 is open, returning SMTP 220 across all eight mail providers on IPv4 and on IPv6-enabled Gmail and QQ Mail. IPv4 natively unlocks Vietnamese (VN) Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, and Max (Disney+ is not launched in Vietnam), while IPv6 natively unlocks VN Netflix, Apple TV+, Spotify, Crunchyroll, and Max (YouTube IPv6 maps to CN).\n\nBoth IPv4 and IPv6 saturate the advertised 300 Mbps unmetered port, while Hanoi's northern geography yields standout regional latency: Cloudflare Hong Kong (HKG) clocked 278.52 / 297.33 Mbps on IPv4 and 272.23 / 300.29 Mbps on IPv6 with A+ (0.0 ms) bufferbloat grades on both stacks, Apple CDN hit 274.3 / 287.9 Mbps, and dual-stack iperf3 uploads to Tokyo reached 274.6–276.0 Mbps. Riding FPT Telecom (AS18403) northward, TCP latency is just 25.69 ms (25.84 ms IPv6) to Hong Kong, 42.06 ms to Singapore, and 67.49 ms to Tokyo. Toward mainland China, CAICT Taier uploads hit 199.9–266.9 Mbps across Telecom and Mobile: China Mobile leads on IPv4 with 0%-loss medians of 68.71 ms to Beijing, 72.88 ms to Guangzhou, and 95.18 ms to Wuhan on CMNET plus 91.95 / 99.48 ms to Shanghai/Guangzhou CMIN2 (AS58807); China Unicom detours via Europe/Japan on IPv4 169 (344–487 ms), but hits 134.39 / 153.15 ms (0% loss) on IPv4 9929 via AS10099 and shines on **IPv6—delivering 59.49 ms (0% loss) to Shanghai Unicom 9929 and 107.08–124.71 ms (0% loss) across standard IPv6 Unicom**; China Telecom reaches 53.15 ms to Shanghai CN2 (20% loss) and 102.24 ms (0% loss) to Guangzhou 163. Payment methods match Funom's Ho Chi Minh lineup—Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and Crypto / USDT—under Vietnamese law with paid orders generally non-refundable once delivered.\n\n**Security & Privacy Notice (Community Feedback):** Community members have reported finding `sshd-telemetry.service` (injected via `qemu-ga` `guest-exec`, masquerading as an OpenSSH telemetry daemon with SSH log/process inspection and outbound IP blocking reporting to `traffic.cloud247.vn`) and `vpsmon-agent.service` (reporting host metrics and remote command state to `billing.funom.com/.../ingest.php`), alongside periodic `qemu-guest-agent.service` file reads on select Funom instances (evidence below). Before deploying production or privacy-sensitive workloads, audit active systemd services (`sshd-telemetry.service`, `vpsmon-agent.service`, `qemu-guest-agent.service`) or perform a clean minimal OS / DD reinstall.\n\n![Community-Reported Funom Guest Telemetry and Monitoring Services](/archive-assets/funom-vn-hanoi-vps/funom-telemetry-evidence.jpg)"
+  verdict: "Funom's $1.59/mo Hanoi Black Friday Sale 1.1 VPS (1C1G / 20GB SSD / unmetered 300 Mbps)—which AS150862 WHOIS and first-hop gateways show resells domestic Vietnamese host vpsttt.vn (whose uncommon Nha Trang location we will also review soon)—provides dual-stack APNIC Vietnam Native IPv4/IPv6 (open port 25, native VN Netflix/YouTube/Max unlocks), 0.02% mean KVM host CPU steal, full 300 Mbps throughput, a 25.7 ms hop to Hong Kong, and low China Mobile plus IPv6 Unicom latency; community members report sshd-telemetry.service and vpsmon-agent.service telemetry daemons on some Funom VMs, so audit systemd units or run a clean OS / DD reinstall before use."
+  buyMarkdown: '| Plan | CPU | RAM | Storage | Traffic | Price | Order |
+
+    | --- | --- | --- | --- | --- | --- | --- |
+
+    | Sale 1.1 | 1C E5-2696v4 | 1GB ECC | 20GB SSD | Unmetered @ 300Mbps | $1.59/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-11) |
+
+    | Sale 1.2 | 1C E5-2696v4 | 2GB ECC | 20GB SSD | Unmetered @ 300Mbps | $2.59/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-12) |
+
+    | Sale 1 | 1C Xeon Gold | 1GB ECC | 20GB SSD | Unmetered @ 100Mbps | $1.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-1) |
+
+    | Sale 2 | 2C Xeon Gold | 4GB ECC | 30GB SSD | Unmetered @ 100Mbps | $2.99/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-2) |
+
+    | Sale 3 | 4C Xeon Gold | 8GB ECC | 50GB SSD | Unmetered @ 1Gbps | $6.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-3) |
+
+    | Sale 4 | 8C Xeon Gold | 16GB ECC | 70GB SSD | Unmetered @ 1Gbps | $13.49/mo | [Order Now](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday/sale-sale4) |
+
+
+    Plans listed under [Funom Cloud VPS Black Friday](https://billing.funom.com/index.php?rp=/store/cloud-vps-black-friday) (promotional stock was temporarily sold out at publication): `Sale 1.1` and `Sale 1.2` are Hanoi KVM dual-stack plans (Intel Xeon E5-2696 v4, 300 Mbps unmetered, 10 Gbps firewall port, dedicated IPv4/IPv6), with this review benchmarking `Sale 1.1` ($1.59/mo), while `Sale 1`–`Sale 4` are Ho Chi Minh City Xeon Gold 6133/6138 IPv4-only plans. Payment methods: Debit/Credit Card, local Vietnamese bank transfer, PayPal, and Crypto (USDT).
+
+
+    Terms: [Terms of Service (ToS)](https://funom.com/legal.php?p=terms) · [Acceptable Use Policy (AUP)](https://funom.com/legal.php?p=aup) · [Privacy Policy](https://funom.com/legal.php?p=privacy)'
+  verdictMarkdown:
+    "Unlike Funom's Ho Chi Minh City Black Friday plans (`Sale 1`–`Sale 4`, running VMware on Xeon Gold 6133 with single-stack IPv4 under AS135918), the newer `Sale 1.1` ($1.59/mo) and `Sale 1.2` ($2.59/mo) tiers land in Hanoi, moving to KVM on Intel Xeon E5-2696 v4 host nodes with an unmetered 300 Mbps port (10 Gbps firewall port) and dedicated dual-stack IPv4 + IPv6 (promo stock was sold out at press time).
+
+
+    Based on the RIR org record (`VPSTTT COMPUTER COMPANY LIMITED`), BGP origin `AS150862`, and first-hop Hanoi gateway, these plans resell upstream capacity from domestic Vietnamese provider [vpsttt.vn](https://vpsttt.vn/); [vpsttt.vn](https://vpsttt.vn/) also runs an uncommon **Nha Trang, Vietnam** data center alongside Hanoi and Ho Chi Minh City, which we will test in a separate review.
+
+
+    Running Debian 13 (kernel 6.12 with bbr + fq enabled by default), the VM gets 1 vCPU on an Intel Xeon E5-2696 v4 @ 2.20 GHz (passing through AES-NI, intel_vt_x nested virtualization, and a 55 MiB L3 cache), 967 MiB (0.94 GiB) usable RAM, and a 20 GiB VirtIO SSD. Because no swap is configured, Geekbench exited on OutOfMemory under its 2 GiB requirement, while PassMark skipped on an upstream HTTP 404.
+
+
+    Single-core runs posted 635.52 events/s in sysbench CPU, 928.58 in UnixBench 1-copy, 3,277 MIPS total in 7-Zip, and 24.00 GFLOPS in HPL; memory reached 7,313.51 / 6,212.58 MiB/s in sysbench and 8,358.2 MB/s STREAM Triad at 100.3 ns latency. Across 416 samples, host CPU steal (%st) averaged 0.02% (P95 0.20%, max 0.23%; %si averaged 1.73%).
+
+
+    Disk fio locked symmetrically at 3,204 / 3,204 IOPS (~12.52 MiB/s, capped by a 3,200 IOPS QoS limit) in 4K random R/W, 138.8 / 139.5 MiB/s at 64K, and 493.4 / 526.3 MiB/s in 1M sequential R/W—plenty for light web hosting or proxy forwarding.
+
+
+    RIR top-level allocation records (via RIPEstat) confirm both IPv4 (160.187.*.*, originated by AS150862 via AS140810 into FPT Telecom AS18403) and IPv6 (2401:2420:*, originated by AS140810 Megacore into FPT Telecom AS18403) are APNIC Vietnam Native IPs registered to Vietnam (VN), with 5/5 VN consensus across IPinfo, Cloudflare, IPWHOIS, DB-IP, and ipapi.is (IPinfo locates IPv4 in Hanoi while three databases locate IPv6 in Hanoi).
+
+
+    Scamalytics rates both stacks 0/100 Low Risk (ProxyCheck rates IPv6 0/100 Low Risk and IPv4 66/100 High Risk / VPN, with 1/19 SPFBL DNSBL listed). Outbound TCP port 25 is open, returning SMTP 220 across all eight mail providers on IPv4 plus IPv6-capable Gmail and QQ Mail.
+
+
+    Both stacks work directly as a Vietnamese exit node: IPv4 natively unlocks Vietnam (VN) Netflix, YouTube Premium, Prime Video, Apple TV+, Spotify, DAZN, Crunchyroll, Twitch, MUBI, and Max (Disney+ has not launched in Vietnam), while IPv6 natively unlocks VN Netflix, Apple TV+, Spotify, Crunchyroll, and Max, except YouTube over IPv6 is GeoIP-misclassified to China (CN).
+
+
+    Both IPv4 and IPv6 fill the 300 Mbps unmetered port, reaching 278.52 / 297.33 Mbps on IPv4 and 272.23 / 300.29 Mbps on IPv6 to Cloudflare Hong Kong (HKG) with A+ (0.0 ms) bufferbloat on both stacks, 274.3 / 287.9 Mbps to Apple CDN, and 274.6–276.0 Mbps on dual-stack iperf3 uploads to Tokyo. Sitting just south of Guangxi and Hong Kong, FPT Telecom (AS18403) reaches Hong Kong in 25.69 ms TCP (25.84 ms IPv6), Singapore in 42.06 ms, and Tokyo in 67.49 ms.
+
+
+    To mainland China, CAICT Taier uploads hit 199.9–266.9 Mbps across Telecom and Mobile (181.5–207.3 Mbps Mobile download in Shanghai/Guangzhou). China Mobile is the steadiest direct IPv4 carrier with 0% loss at 68.71 ms to Beijing, 72.88 ms to Guangzhou, and 95.18 ms to Wuhan on CMNET plus 91.95 / 99.48 ms to Shanghai/Guangzhou CMIN2 (AS58807); Telecom posts 53.15 ms to Shanghai CN2 (20% loss), 102.24 ms (0% loss) to Guangzhou 163, and 40% evening loss on Beijing/Shanghai/Wuhan 163.
+
+
+    China Unicom detours via Europe/Japan on IPv4 169 (344–487 ms), runs 134.39 / 153.15 ms (0% loss) on IPv4 9929 via AS10099, and works best over **IPv6 at 59.49 ms (0% loss) to Shanghai Unicom 9929 and 107.08–124.71 ms (0% loss) on standard Unicom**. Checkout matches Funom's Ho Chi Minh line—Debit or Credit Card, local Vietnamese bank transfer (Chuyển Khoản Ngân Hàng - Việt Nam), PayPal, and Crypto / USDT—under Vietnamese law, with paid orders generally non-refundable.
+
+
+    **Security & Privacy Notice (Community Feedback):** Community members report finding `sshd-telemetry.service` (injected via host `qemu-ga` `guest-exec`, disguised as an OpenSSH telemetry daemon inspecting SSH logs/processes and pushing outbound IP blocks to `traffic.cloud247.vn`) and `vpsmon-agent.service` (reporting metrics and remote command state to `billing.funom.com/.../ingest.php`).
+
+
+    In addition, `qemu-guest-agent.service` periodically reads SSH keys and configuration on affected Funom VMs (evidence below). Audit systemd units (`sshd-telemetry.service`, `vpsmon-agent.service`, `qemu-guest-agent.service`) immediately after provisioning, or perform a clean OS / DD reinstall before putting the VM into use.
+
+
+    ![Community-Reported Funom Guest Telemetry and Monitoring Services](/archive-assets/funom-vn-hanoi-vps/funom-telemetry-evidence.jpg)"
 ---
 
 ## 买
@@ -63,15 +123,31 @@ en:
 
 ## 评
 
-与本站此前测过的 Funom 胡志明市黑五线（Sale 1–Sale 4，VMware 虚拟化、Xeon Gold 6133、AS135918 单栈 IPv4）不同，Funom 在黑五专区新增的 `Sale 1.1`（$1.59/月）与 `Sale 1.2`（$2.59/月）落地越南北部首都河内（Hanoi），底层改用 KVM 虚拟化搭配 Intel Xeon E5-2696 v4，并升级为 300 Mbps 不限流量端口（标称 10 Gbps 防火墙端口）与独立 IPv4 + IPv6 双栈地址（发稿时活动档位暂缺货）。从 RIR 网段登记主体 `VPSTTT COMPUTER COMPANY LIMITED`、BGP 始发 `AS150862` 以及出站第一跳河内网关特征判断，该系列应当是分销越南本土服务商 [vpsttt.vn](https://vpsttt.vn/) 的上游机器；值得一提的是，[vpsttt.vn](https://vpsttt.vn/) 除河内与胡志明市外还提供市面上较少见的**越南芽庄（Nha Trang）**数据中心，本站后续也会对芽庄节点单独展开测评。
+和本站之前测过的 Funom 胡志明市黑五线（Sale 1–Sale 4，VMware 虚拟化、Xeon Gold 6133、AS135918 单栈 IPv4）不同，黑五专区新增的 `Sale 1.1`（$1.59/月）与 `Sale 1.2`（$2.59/月）落在越南首都河内（Hanoi），换为 KVM 配 Intel Xeon E5-2696 v4，给 300 Mbps 不限流量口（10 Gbps 防火墙口）与独立 IPv4 + IPv6 双栈（发稿时缺货）。
 
-硬件隔离与存储表现稳健，符合一美元级入门 KVM 预期：本机运行 Debian 13（6.12 内核，默认已启用 bbr + fq），分配 1 颗 Broadwell-EP 旗舰 Intel Xeon E5-2696 v4 @ 2.20GHz 核心（透传 AES-NI 与 intel_vt_x 嵌套虚拟化，可见 55 MiB 大容量 L3 缓存）、967 MiB（0.94 GiB）可用内存（未配置 Swap，因此需 2 GiB 内存的 Geekbench 触发 OutOfMemory 未完赛，PassMark 因上游下载 404 跳过）及 20 GiB VirtIO SSD。单核基准中，sysbench CPU 跑出 635.52 events/s，UnixBench 单核 928.58，7-Zip 压缩/解压总评 3,277 MIPS，HPL 浮点 24.00 GFLOPS；内存读写为 7,313.51 / 6,212.58 MiB/s，STREAM Triad 达 8,358.2 MB/s（受大 L3 缓存增益），主存延迟 100.3 ns。全程 416 个采样点宿主机 CPU 抢占（%st）均值仅 0.02%、P95 0.20%、峰值 0.23%（%si 均值 1.73%），几乎无邻居争抢。磁盘 fio 4K 随机读写对称锁定在 3,204 / 3,204 IOPS（约 12.52 MiB/s，存在规整的 3,200 IOPS 限速策略），64K 达 138.8 / 139.5 MiB/s，1M 顺序读写达 493.4 / 526.3 MiB/s，日常建站与代理游刃有余。
+从 RIR 登记主体 `VPSTTT COMPUTER COMPANY LIMITED`、BGP 始发 `AS150862` 和出站首跳河内网关来看，该系列实际分销自越南本土商 [vpsttt.vn](https://vpsttt.vn/)；[vpsttt.vn](https://vpsttt.vn/) 除河内与胡志明市外，还运营少见的**越南芽庄（Nha Trang）**机房，本站后续也将单独测试芽庄节点。
 
-双栈均为权威核验的 APNIC 越南真·原生 IP，且邮局连通与流媒体解锁完整：经 RIPEstat 顶层分配账本核验，本机 IPv4（160.187._._，AS150862 宣告并经 AS140810 汇入越南骨干 FPT Telecom AS18403）与 IPv6（2401:2420:\*，AS140810 Megacore 宣告并直连 FPT Telecom AS18403）顶层注册国均为越南（VN），IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五源均 5/5 全票识别为越南（IPv4 上 IPinfo 定位河内、其余三源标胡志明市；IPv6 上三源定位河内、IPinfo 标胡志明市），双栈同属正统越南原生 IP。Scamalytics 在双栈均给出 0/100 低风险（ProxyCheck 对 IPv6 评 0/100 低风险，对 IPv4 评 66/100 高风险并标 VPN，19 家 DNSBL 仅 SPFBL 1 家命中）；出站 TCP 25 端口完全开放，IPv4 对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局全数返回 SMTP 220，IPv6 对支持 v6 的 Gmail 与 QQ 邮箱同样 220 可达。流媒体方面，IPv4 原生直连解锁越南区（VN）Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI 与 Max（Disney+ 在越南未开服），IPv6 亦同步原生解锁越区 Netflix、Apple TV+、Spotify、Crunchyroll 与 Max（仅 YouTube IPv6 被识别为 CN）。
+本机运行 Debian 13（6.12 内核，默认开启 bbr + fq），分到 1 核 Xeon E5-2696 v4 @ 2.20GHz（透传 AES-NI 与 intel_vt_x，55 MiB L3 缓存）、967 MiB（0.94 GiB）内存与 20 GiB VirtIO SSD；默认无 Swap，Geekbench 因需 2 GiB 内存报 OutOfMemory 退出，PassMark 因下载 404 跳过。
 
-网络吞吐扎扎实实跑满 300 Mbps 标称端口，且河内地理区位对中国与亚太延迟极其友好：香港 Cloudflare 测速在 IPv4（278.52 / 297.33 Mbps）与 IPv6（272.23 / 300.29 Mbps）双栈均贴顶跑满且缓冲膨胀双双获评 A+（0.0 ms），Apple CDN 同样稳定在 274.3 / 287.9 Mbps，东京双栈 iperf3 上行达 274.6–276.0 Mbps。得益于河内紧邻华南与香港，经 FPT Telecom（AS18403）出境至香港 TCP 延迟仅 25.69 ms（IPv6 25.84 ms）、新加坡 42.06 ms、东京 67.49 ms。对华方向，泰尔测速电信与移动上行高达 199.9–266.9 Mbps（沪穗移动下行 181.5–207.3 Mbps）：移动表现最为稳健，IPv4 普通移动北京 68.71 ms、广州 72.88 ms、武汉 95.18 ms 全零丢包，移动 CMIN2（AS58807）上海 91.95 ms、广州 99.48 ms 零丢包；联通虽在 IPv4 169 绕欧/日（344–487 ms），但 IPv4 联通 9929 直走 AS10099（上海 134.39 ms、北京 153.15 ms 零丢包），且 **IPv6 联通堪称隐藏彩蛋——上海联通 9929 IPv6 低至 59.49 ms（零丢包），北上广汉普通联通 IPv6 也仅 107.08–124.71 ms 零丢包**；电信上海 CN2 低至 53.15 ms（20% 丢包），广州电信 163 为 102.24 ms 零丢包（京沪汉 163 晚间有 40% 丢包）。付款方式同胡志明线，支持借记卡/信用卡、越南本地银行转账、PayPal 与加密货币（Crypto / USDT）；受越南法律管辖，因部分常规机型提供试用，付费交付后原则上不支持无理由退款。
+单核 sysbench 为 635.52 events/s、UnixBench 928.58、7-Zip 3,277 MIPS、HPL 24.00 GFLOPS；内存读写 7,313.51 / 6,212.58 MiB/s，STREAM Triad 达 8,358.2 MB/s（主存延迟 100.3 ns）。全程 416 次采样母鸡 `%st` 均值仅 0.02%、P95 0.20%、峰值 0.23%（`%si` 均值 1.73%），几乎无邻居争抢。
 
-**安全与隐私提示（群友实测反馈）**：据群友排查反馈，Funom 交付的部分机器内存在 `sshd-telemetry.service`（经宿主机 `qemu-ga` `guest-exec` 注入、伪装为 OpenSSH 遥测服务并外联 `traffic.cloud247.vn`，含 SSH 日志/进程扫描及出站封锁逻辑）与 `vpsmon-agent.service`（外联 `billing.funom.com/.../ingest.php` 上报监控指标并含下发命令处理结构）等遥测/管控服务，且 `qemu-guest-agent.service` 存在定时读取 SSH 公钥与配置的行为（排查证据见下图）。建议入手后第一时间检查并清理相关 systemd 服务与 `qemu-ga` 通道，或直接通过 DD 重装纯净系统后再投入使用。
+磁盘 fio 4K 随机读写对称停在 3,204 / 3,204 IOPS（约 12.52 MiB/s，存在 3,200 IOPS 限速），64K 为 138.8 / 139.5 MiB/s，1M 顺序读写达 493.4 / 526.3 MiB/s，跑轻量建站或代理转发足够使用。
+
+按 RIR 顶层分配记录核验，IPv4（160.187._._，AS150862 经 AS140810 接 FPT Telecom AS18403）与 IPv6（2401:2420:\*，AS140810 Megacore 直连 AS18403）均为 APNIC 越南原生 IP；IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五库 5/5 识别越南（IPv4 上 IPinfo 标河内、三家标胡志明市，IPv6 上三家标河内、IPinfo 标胡志明市）。
+
+Scamalytics 双栈均为 0/100 低风险（ProxyCheck 评 IPv6 0/100、IPv4 66/100 高风险标 VPN，19 家 DNSBL 仅命中 SPFBL 1 家）。出站 TCP 25 端口全开，IPv4 对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局均返回 SMTP 220，IPv6 对 Gmail 与 QQ 亦返回 220。
+
+越区流媒体可直接直出，IPv4 原生解锁越南区（VN）Netflix、YouTube Premium、Prime Video、Apple TV+、Spotify、DAZN、Crunchyroll、Twitch、MUBI 与 Max（Disney+ 未在越开服）；IPv6 原生解锁越区 Netflix、Apple TV+、Spotify、Crunchyroll 与 Max，仅 YouTube 走 IPv6 会送中识别为 CN。
+
+300 Mbps 口双栈均可跑满，香港 Cloudflare 测出 IPv4 278.52 / 297.33 Mbps、IPv6 272.23 / 300.29 Mbps（缓冲膨胀均 A+ 0.0 ms），Apple CDN 274.3 / 287.9 Mbps，东京双栈 iperf3 上行 274.6–276.0 Mbps；河内紧邻华南，经 FPT（AS18403）到香港 TCP 仅 25.69 ms（IPv6 25.84 ms）、新加坡 42.06 ms、东京 67.49 ms。
+
+回国泰尔电信与移动上行达 199.9–266.9 Mbps（沪穗移动下行 181.5–207.3 Mbps）。IPv4 移动直连最稳，京穗汉普通移动 68.71 / 72.88 / 95.18 ms 及沪穗 CMIN2（AS58807）91.95 / 99.48 ms 均零丢包；电信上海 CN2 为 53.15 ms（20% 丢包），广州 163 为 102.24 ms 零丢包，京沪汉 163 晚间有 40% 丢包。
+
+联通 IPv4 普通 169 绕欧/日（344–487 ms）不宜直连，IPv4 9929 经 AS10099 为沪 134.39 / 京 153.15 ms 零丢包；**联通直连建议走 IPv6，上海 9929 低至 59.49 ms 零丢包，北上广汉普通联通也仅 107.08–124.71 ms 零丢包**。支持借记卡/信用卡、越南本地银行转账、PayPal 与 Crypto / USDT 付款，受越南法律管辖，付费开通后原则上不支持无理由退款。
+
+**安全与隐私提醒（群友实测反馈）**：据群友排查反馈，Funom 交付的部分机器带有 `sshd-telemetry.service`（经宿主机 `qemu-ga` `guest-exec` 注入，伪装成 OpenSSH 遥测服务外联 `traffic.cloud247.vn`，含 SSH 日志/进程扫描及出站封锁逻辑）和 `vpsmon-agent.service`（外联 `billing.funom.com/.../ingest.php` 上报监控指标并带远程命令下发结构）。
+
+此外 `qemu-guest-agent.service` 还存在定时读取 SSH 公钥与配置的行为（排查证据见下图）。入手后务必第一时间排查清理上述 systemd 服务与 `qemu-ga` 通道，或直接 DD 重装纯净系统后再投入使用。
 
 ![群友反馈的 Funom 机器后台遥测与监控服务排查记录](/archive-assets/funom-vn-hanoi-vps/funom-telemetry-evidence.jpg)
 
@@ -261,12 +337,12 @@ STREAM 5.10，每个数组 16 百万个元素；以下是各内核的最佳带�
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

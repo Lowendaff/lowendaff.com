@@ -52,15 +52,21 @@ en:
 
     Merchant Policies: [Terms of Service (ToS)](https://nnc.sh/tos) · [Privacy Policy](https://nnc.sh/privacy-policy)
   verdictMarkdown: |-
-    NNC's Singapore SG LITE series targets cost-effective APAC international connectivity and reliable Singaporean streaming unlocks (best-effort routing with no mainland China direct-link guarantee). Spanning 7 tiers, the entry SG-LITE Light plan (1 vCPU / 1024MB / 10GB / 1TB) is $4.00/mo plus a $1.00 one-time setup fee, whereas quarterly ($12), semi-annual ($24), and annual ($48) billing waive the setup fee—and from the second tier SG-LITE Lite (2TB, $7/mo) upward, every billing cycle is setup-free. Bandwidth is metered on `max(IN, OUT)` (the higher of inbound or outbound traffic), effectively doubling usable transfer for balanced relay workloads.
+    NNC's Singapore SG LITE line targets APAC international transit and Singaporean streaming exits (best-effort routing with no mainland China direct-link guarantee). Across 7 tiers, the entry SG-LITE Light plan (1 vCPU / 1024MB / 10GB / 1TB) runs $4.00/mo plus a $1.00 one-time setup fee, while quarterly ($12), semi-annual ($24), and annual ($48) billing waive the setup fee—and from SG-LITE Lite (2TB, $7/mo) upward, every cycle is setup-free. Bandwidth is metered on `max(IN, OUT)`, doubling effective transfer for balanced relays.
 
-    IP quality and streaming unlocks anchor the series: both IPv4 (/24, RIPE handle AKARI-SG-SGP1-02, registered in Australia `AU` and broadcast to Singapore) and IPv6 (/36, APNIC handle AKARI-SG-SGP-02, registered in Hong Kong `HK` and broadcast to Singapore) are originated by Akari Networks AS38136 / AS983 (RPKI valid), aggregating NTT, PCCW, Tata, Arelion, GTT, Lumen, Cogent, GSL, RETN, and Equinix via upstream AS983. All four GeoIP databases consistently locate both Broadcast IP stacks in Singapore (`4/4` SG) with Scamalytics fraud scores of 5/100 on IPv4 and 0/100 on IPv6 (ProxyCheck rates 66/100 due to neighboring datacenter ranges, and outbound IPv4 port 25 is blocked by default). Dual-Stack directly unlocks Singaporean Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, and Max without DNS proxies, while IPv4 also directly unlocks Singaporean Prime Video, DAZN, Twitch, MUBI, Viu, and CATCHPLAY+ (plus Korean Coupang Play and Australian Stan).
+    Powered by 1 vCPU Zen 3 AMD EPYC 7R43 (AES-NI and AMD-V passthrough, 16 MiB L3 cache) and 1 GB RAM, the VM scored 3,252.05 events/s in single-core Sysbench, 5,210 MIPS in single-threaded 7-Zip, 1,300.1 in UnixBench, 1,883.3 in PassMark, 39.69 GFLOP/s in HPL, and 5.52 s in y-cruncher 25M (Geekbench 6 was skipped because 1 GB RAM without swap falls below its 2 GiB threshold).
 
-    On compute and host load, our instance pairs 1 vCPU AMD EPYC 7R43 (Zen 3, AES-NI and AMD-V passthrough, 16 MiB L3 cache) with 1 GB RAM, posting 3,252.05 events/s in single-core Sysbench, 5,210 MIPS in single-threaded 7-Zip, 1,300.1 in UnixBench, 1,883.3 in PassMark, 39.69 GFLOP/s in HPL, and 5.52 s in y-cruncher 25M (Geekbench 6 was skipped due to 1 GB RAM with no swap falling short of its 2 GiB threshold). Throughout the 37-minute 51-second benchmark, host CPU steal (%st) averaged just 0.04% (P95 0.20%, max 0.43%) for steady compute delivery, while single-core SoftIRQ (%si) peaked at 75.21% under multi-gigabit iperf3 load. Storage enforces conservative QoS limits at ~2,510 / 2,520 IOPS in fio 4K random I/O and 467.1 / 498.2 MiB/s in 1M sequential—ample for proxy exits and lightweight containers.
+    Throughout the 37-minute 51-second run, host CPU steal (%st) averaged 0.04% (P95 0.20%, max 0.43%) for steady compute delivery, while single-core SoftIRQ (%si) peaked at 75.21% under multi-gigabit iperf3 load. Storage enforces conservative QoS caps at ~2,510 / 2,520 IOPS in fio 4K random I/O and 467.1 / 498.2 MiB/s in 1M sequential—ample for proxy exits and lightweight containers.
 
-    International and APAC bandwidth is abundant: local Cloudflare Singapore (SIN) delivered 4,037.8 / 4,151.9 Mbps Dual-Stack download (Bufferbloat Grade A, 0% UDP STUN loss, MOS 4.41), Apple CDN hit 0.35 ms idle median latency with 4,957.3 Mbps 4-thread download and 4,823.9 Mbps single-thread upload, and inter-region iperf3 reached 3,905 / 4,521 Mbps to Tokyo and a steady 2.2–3.8 Gbps Dual-Stack to Los Angeles and Frankfurt (TCP latency ~32–36 ms to Hong Kong, 53–71 ms to Taipei, and 66.5 ms to Tokyo). Despite no mainland China direct guarantee, China Unicom and China Mobile performed strongly on China 3-Carrier Return Routes: Beijing/Shanghai/Guangzhou Unicom hit 360–583 Mbps down (4837 direct ~48–79 ms, 9929 via CUG AS10099 ~48–100 ms) and Mobile achieved 356–726 Mbps bidirectional (CMNET via Cogent/GSL/PCCW/Lumen into HK CMI, CMIN2 via RETN/GSL into AS58807 at ~41–86 ms, and Mobile IPv6 at just 44–86 ms), while standard Telecom 163 evening downloads slowed to 10.5–27.1 Mbps (CN2 probes routed via CTCSCI AS9886 into AS4809/CTGNet at ~45–84 ms).
+    Checked against RIR top-level allocation records, both stacks use Broadcast IPs localized 4/4 to Singapore (`SG`). IPv4 (/24, RIPE handle AKARI-SG-SGP1-02, registered in Australia `AU` and broadcast to Singapore) and IPv6 (/36, APNIC handle AKARI-SG-SGP-02, registered in Hong Kong `HK` and broadcast to Singapore) are originated by Akari Networks AS38136 / AS983 (RPKI valid), aggregating NTT, PCCW, Tata, Arelion, GTT, Lumen, Cogent, GSL, RETN, and Equinix via AS983.
 
-    Supported payment methods include USDT TRC20 and Alipay. Under NNC's Terms of Service (ToS), new orders within 24 hours and under 20 GiB bandwidth usage can request a refund via ticket to NNC account credit only (minus payment gateway fees; no original-method refunds, and abused or attacked instances are excluded). Newly provisioned instances whose IP is blocked by firewall within 24 hours and under 5 GiB usage qualify for one free IP swap ($5 per swap outside those limits); open proxies, Tor nodes, port scanning, and spam are strictly prohibited, and users are responsible for their own backups.
+    Scamalytics fraud scores sit at 5/100 on IPv4 and 0/100 on IPv6 (ProxyCheck rates 66/100 due to neighboring datacenter ranges, and outbound IPv4 port 25 is blocked by default). Regional streaming works directly without DNS unlocking: Dual-Stack unlocks Singaporean Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, and Max, while IPv4 also unlocks Singaporean Prime Video, DAZN, Twitch, MUBI, Viu, and CATCHPLAY+ (plus Korean Coupang Play and Australian Stan).
+
+    Local Cloudflare Singapore (SIN) hit 4,037.8 / 4,151.9 Mbps Dual-Stack download (Bufferbloat Grade A, 0% UDP STUN loss, MOS 4.41), Apple CDN posted 0.35 ms idle median RTT with 4,957.3 Mbps 4-thread download and 4,823.9 Mbps single-thread upload, and iperf3 reached 3,905 / 4,521 Mbps to Tokyo and 2.2–3.8 Gbps Dual-Stack to Los Angeles and Frankfurt (TCP latency ~32–36 ms to Hong Kong, 53–71 ms to Taipei, and 66.5 ms to Tokyo).
+
+    Toward mainland China, Unicom and Mobile performed well despite no direct-route guarantee, while standard Telecom 163 slowed down during China evening peak hours. Beijing/Shanghai/Guangzhou Unicom pulled 360–583 Mbps down (4837 direct ~48–79 ms, 9929 via CUG AS10099 ~48–100 ms) and Mobile hit 356–726 Mbps bidirectional (CMNET via Cogent/GSL/PCCW/Lumen into HK CMI, CMIN2 via RETN/GSL into AS58807 at ~41–86 ms, and Mobile IPv6 at 44–86 ms), whereas standard Telecom 163 evening downloads dropped to 10.5–27.1 Mbps (CN2 probes routed via CTCSCI AS9886 into AS4809/CTGNet at ~45–84 ms).
+
+    Checkout accepts USDT TRC20 and Alipay. Under NNC's Terms of Service (ToS), new orders within 24 hours and under 20 GiB usage can request a ticket refund to NNC account credit only (minus gateway fees; no original-method refunds, and abused or attacked instances are excluded). Newly activated instances whose IP is blocked within 24 hours and under 5 GiB usage get one free IP swap ($5 per swap otherwise); open proxies, Tor nodes, port scanning, and spam are prohibited, and users must maintain their own backups.
 ---
 
 ## 买
@@ -79,15 +85,23 @@ en:
 
 ## 评
 
-NNC 新加坡 SG LITE 系列定位于高性价比亚太国际互联与稳定新加坡流媒体解锁（Best efforts，不做中国大陆直连保证）。全系共 7 档阶梯配置，入门款 SG-LITE Light（1 vCPU / 1024MB / 10GB / 1TB）月付 $4.00 另加 $1.00 一次性初装费，选择季付 $12、半年付 $24 或年付 $48 则直接免除初装费；自第二档 SG-LITE Lite（2TB，$7/月）起所有周期均免初装费。流量统一按 max(IN, OUT) 取入站与出站较大值单向计费，对均衡双向转发场景相当于双倍流量额度。
+NNC 新加坡 SG LITE 主打亚太国际互联与新加坡流媒体落地（官方标明 Best efforts，不保证中国大陆直连）。全系共 7 档，入门款 SG-LITE Light（1 vCPU / 1024MB / 10GB / 1TB）月付 $4.00 另收 $1.00 初装费，季付 $12、半年付 $24 或年付 $48 免初装费；第二档 SG-LITE Lite（2TB，$7/月）起所有周期均免初装费。流量按 max(IN, OUT) 单向计费，均衡中转相当于流量翻倍。
 
-IP 质量与流媒体解锁是该系列的核心卖点：IPv4（/24，RIPE 登记 AKARI-SG-SGP1-02，根分配国为澳大利亚 `AU`、广播至新加坡）与 IPv6（/36，APNIC 登记 AKARI-SG-SGP-02，根分配地为香港 `HK`、广播至新加坡）双栈均由 Akari Networks AS38136 / AS983 始发宣告（RPKI 有效），经上游 AS983 汇聚 NTT、PCCW、Tata、Arelion、GTT、Lumen、Cogent、GSL、RETN、Equinix 等骨干节点。四家地理库全票将双栈广播 IP 定位至新加坡（4/4 SG），Scamalytics 欺诈评分低至 IPv4 5/100、IPv6 0/100（ProxyCheck 因数据中心邻段标记评 66/100，IPv4 出站 25 端口默认封锁）。实测双栈直连解锁新加坡区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll 与 Max，IPv4 另直连解锁新加坡区 Prime Video、DAZN、Twitch、MUBI、Viu、CATCHPLAY+（以及韩区 Coupang Play、澳区 Stan）。
+实例配 1 vCPU Zen 3 架构 AMD EPYC 7R43（透传 AES-NI 与 AMD-V，16 MiB L3）与 1 GB 内存；默认无 Swap，Geekbench 6 因需 2 GiB 可用内存触发 OOM 跳过。单核 Sysbench 跑出 3252.05 events/s、7-Zip 5210 MIPS、UnixBench 1300.1、PassMark 1883.3、HPL 39.69 GFLOP/s，y-cruncher 2500 万位 5.52 秒。
 
-算力与宿主机负载方面，实测机搭载 1 vCPU AMD EPYC 7R43（Zen 3 架构，透传 AES-NI 与 AMD-V，16 MiB L3 缓存）及 1 GB 内存：Sysbench CPU 单核达 3252.05 events/s，7-Zip 单线程总评 5210 MIPS，UnixBench 单核 1300.1，PassMark 单线程 1883.3，HPL 39.69 GFLOP/s，y-cruncher 2500 万位圆周率计算耗时 5.52 秒（因 1 GB 内存未设 Swap，Geekbench 6 因需 2 GiB 可用内存触发 OOM 跳过）。长达 37 分 51 秒的全量测试中，宿主机 %st（steal）均值仅 0.04%、P95 0.20%、峰值 0.43%，算力释放稳定；高并发 iperf3 测速时单核 %si（softirq）最高达 75.21%。存储采用稳健的配额限速策略，fio 4K 随机读写约 2510 / 2520 IOPS，1M 顺序读写分别为 467.1 / 498.2 MiB/s，足以支撑代理落地与轻量容器运行。
+37 分 51 秒压测期间，宿主机 CPU 抢占（%st）均值仅 0.04%、P95 0.20%、峰值 0.43%，算力释放很稳；多吉比特 iperf3 并发时单核软中断（%si）峰值达 75.21%。存储采用常规配额限速，fio 4K 随机读写约 2510 / 2520 IOPS，1M 顺序读写为 467.1 / 498.2 MiB/s，运行代理落地与轻量容器够用。
 
-网络表现上，国际与亚太互联十分充沛：新加坡本地 Cloudflare（SIN）双栈下行达 4037.8 / 4151.9 Mbps（Bufferbloat 评级 A，UDP STUN 零丢包 MOS 4.41），Apple CDN 空载中位延迟仅 0.35 ms、四线程下行 4957.3 Mbps / 单线程上行 4823.9 Mbps；iperf3 跨区至东京达 3905 / 4521 Mbps，美西洛杉矶与欧洲法兰克福双栈均稳定在 2.2–3.8 Gbps，TCP 延迟至香港约 32–36 ms、台北 53–71 ms、东京 66.5 ms。对华方向虽无直连承诺，但实测联通与移动泰尔测速表现不俗——京沪穗联通下行 360–583 Mbps（4837 直联约 48–79 ms，9929 经 CUG AS10099 约 48–100 ms），京沪穗移动双向达 356–726 Mbps（CMNET 经 Cogent/GSL/PCCW/Lumen 转香港 CMI，CMIN2 经 RETN/GSL 对接 AS58807 约 41–86 ms，IPv6 移动仅 44–86 ms）；电信普通 163 晚高峰下行受限在 10.5–27.1 Mbps（CN2 探测点经 CTCSCI AS9886 接 AS4809/CTGNet 延迟约 45–84 ms）。
+按 RIR 顶层分配记录核验，IPv4（/24，RIPE AKARI-SG-SGP1-02，澳大利亚 `AU` 注册广播至新加坡）与 IPv6（/36，APNIC AKARI-SG-SGP-02，香港 `HK` 注册广播至新加坡）均为广播 IP，由 Akari Networks AS38136 / AS983 始发（RPKI 有效），经 AS983 汇聚 NTT、PCCW、Tata、Arelion、GTT、Lumen、Cogent、GSL、RETN 与 Equinix。
 
-付款方式支持 USDT TRC20 与 Alipay（支付宝）。根据官网服务条款（ToS），新购 24 小时内且已用流量不超过 20 GiB 可提交工单申请退款，但仅退回 NNC 账户余额（扣除支付手续费，不支持原路退回且滥用或被攻击机器除外）；实例开通 24 小时内若发现 IP 被防火墙阻断且流量不超过 5 GiB 可免费更换一次 IP（超出时限或额度换 IP 收费 $5/次），平台严禁开放式代理、Tor 节点、端口扫描与垃圾邮件，重要数据需用户自行备份。
+4/4 库定位新加坡（SG），Scamalytics 欺诈分 IPv4 5/100、IPv6 0/100（ProxyCheck 66/100，出站 25 端口封锁）。双栈直连解锁新加坡区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll、Max，IPv4 另解锁新加坡区 Prime Video、DAZN、Twitch、MUBI、Viu、CATCHPLAY+ 与韩区 Coupang Play、澳区 Stan。
+
+新加坡本地 Cloudflare（SIN）双栈下行达 4037.8 / 4151.9 Mbps（Bufferbloat 评级 A，UDP STUN 零丢包 MOS 4.41），Apple CDN 空载延迟仅 0.35 ms、4 线程下行 4957.3 / 单线程上行 4823.9 Mbps；iperf3 拉东京达 3905 / 4521 Mbps，洛杉矶与法兰克福双栈稳在 2.2–3.8 Gbps，到香港延迟 32–36 ms、台北 53–71 ms、东京 66.5 ms。
+
+对华虽无直连承诺，但联通与移动实测跑得不错。京沪穗联通泰尔下行达 360–583 Mbps（4837 直连 48–79 ms，9929 经 CUG AS10099 约 48–100 ms）；京沪穗移动双向达 356–726 Mbps（CMNET 经 Cogent/GSL/PCCW/Lumen 转香港 CMI，CMIN2 经 RETN/GSL 接 AS58807 约 41–86 ms，移动 IPv6 为 44–86 ms）。
+
+相比之下，电信普通 163 晚高峰受限明显，泰尔下行仅 10.5–27.1 Mbps（CN2 探测点经 CTCSCI AS9886 接 AS4809 / CTGNet 延迟约 45–84 ms），电信用户建议搭配中转使用。
+
+付款支持 USDT TRC20 与支付宝（Alipay）。按官网服务条款（ToS），新购 24 小时内且已用流量不超过 20 GiB 可工单申请退至 NNC 账户余额（扣除支付手续费，不支持原路退回，滥用或被攻击实例除外）；开通 24 小时内若 IP 被墙且流量不超过 5 GiB 可免费换一次 IP（超限收费 $5/次），严禁开放代理、Tor、端口扫描与垃圾邮件，重要数据需自行备份。
 
 ## 系统信息
 
@@ -294,12 +308,12 @@ CPU Mark 为 2057.59，单线程子项为 1883.30。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 5 / 100（低风险）                       |
-| ProxyCheck  | 66 / 100（高风险）                      |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 5 / 100（低风险）                    |
+| ProxyCheck  | 66 / 100（高风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

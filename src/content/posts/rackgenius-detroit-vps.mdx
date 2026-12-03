@@ -24,7 +24,7 @@ affiliate: false
 purchaseUrl: 'https://my.rackgenius.com/store/value-kvm-vps-michigan'
 price: '$4.00 / 月起（年付 $33.60 / 年，折合 $2.80 / 月）'
 terms: '流量以双向计算；支持工单申请免费解封 SMTP 25 端口，支持加 $25 一次性开通 AS32002 BGP Session；共享 CPU 连续 15 分钟上限 50%，滥用通知须 48 小时内响应'
-verdict: '美国密歇根本土主机商 RackGenius 底特律 2GB Value KVM VPS（2C2G / Xeon Gold 6150 / 25GB NVMe / 2TB 双向流量，月付 $4.00、年付 $33.60），ARIN 原生双栈商业 IP 欺诈 0 分、DNSBL 0 命中且实测 25 端口直通 8 大主流邮局；10Gbps 节点双栈突发达 8.5–9.1 Gbps、顺序读写超 3.3 GiB/s、%st 均值仅 0.003%，支持 $25 一次性附加 BGP Session 与 Stripe、ACH、PayPal 付款。'
+verdict: '美国密歇根本土主机商 RackGenius 的底特律 2GB Value KVM VPS（2C2G / Xeon Gold 6150 / 25GB NVMe / 2TB 双向流量，月付 $4.00、年付 $33.60），给的是 ARIN 原生双栈商业 IP，欺诈 0 分、DNSBL 0 命中，25 端口实测直通 8 大主流邮局；10Gbps 节点双栈突发跑到 8.5–9.1 Gbps，顺序读写超 3.3 GiB/s，母鸡 %st 均值只有 0.003%，还能花 $25 一次性开 BGP Session，支持 Stripe、ACH、PayPal 付款，适合建站、自建邮局或接入 BGP。'
 en:
   permalink: /en/reviews/rackgenius-detroit-michigan-vps-benchmark-review-20261127/
   title: RackGenius Detroit Michigan VPS Benchmark Review
@@ -39,7 +39,7 @@ en:
     - Port 25 Open
   price: From $4.00 / mo ($33.60 / yr, ~$2.80 / mo)
   terms: Bidirectional bandwidth metering; free SMTP port 25 unblock via support ticket and optional $25 one-time AS32002 BGP session; 50% shared CPU cap over 15 minutes; abuse notices require response within 48 hours
-  verdict: Michigan host RackGenius delivers standout value in Detroit with its 2GB Value KVM VPS (2C2G / Xeon Gold 6150 / 25GB NVMe / 2TB bidirectional bandwidth at $4.00/mo or $33.60/yr), combining zero-fraud ARIN Dual-Stack Native IPs (0 DNSBL hits and verified port 25 delivery to 8 major mail providers) with 8.5–9.1 Gbps Dual-Stack bursts, 3.3+ GiB/s sequential NVMe speeds, 0.003% mean CPU steal (%st), optional $25 one-time BGP sessions, and Stripe, ACH, and PayPal payments.
+  verdict: Michigan host RackGenius offers strong value in Detroit with its 2GB Value KVM VPS (2C2G / Xeon Gold 6150 / 25GB NVMe / 2TB bidirectional bandwidth at $4.00/mo or $33.60/yr), pairing zero-fraud ARIN Dual-Stack Native IPs (0 DNSBL hits and verified port 25 delivery to 8 major mail providers) with 8.5–9.1 Gbps Dual-Stack bursts, 3.3+ GiB/s sequential NVMe throughput, 0.003% mean CPU steal (%st), optional $25 one-time BGP sessions, and Stripe, ACH, and PayPal billing.
   buyMarkdown: |-
     | Plan | CPU | RAM | Storage | Bandwidth | Price | Order |
     | --- | --- | --- | --- | --- | --- | --- |
@@ -56,15 +56,21 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://my.rackgenius.com/knowledgebase/16/Terms-Of-Service.html) · [Acceptable Use Policy (AUP)](https://my.rackgenius.com/knowledgebase/56/Acceptable-Use-Policy.html)
   verdictMarkdown: |-
-    RackGenius (operated by Michigan-based Snakecraft Hosting LLC under AS32002) runs data centers in both Grand Rapids and Detroit, allowing Value KVM VPS buyers to pick `Detroit, Michigan` at no extra cost during checkout. Tiered billing discounts knock 10% off quarterly, 20% off semi-annual, and 30% off annual terms—putting the entry 2GB plan at $4.00/mo, $10.80/qtr, $19.20/6-mo, or just $33.60/yr ($2.80/mo effective), with combined inbound + outbound bandwidth metering. Self-hosters and network hobbyists get two standout perks: free ticket-verified SMTP (TCP port 25) unblocking, plus an optional $25.00 one-time AS32002 BGP session add-on supporting full tables, default routes, or both.
+    RackGenius (operated by Michigan-based Snakecraft Hosting LLC under AS32002) runs data centers in both Grand Rapids and Detroit, letting Value KVM VPS buyers select `Detroit, Michigan` at no extra cost during checkout. Tiered billing discounts take 10% off quarterly, 20% off semi-annual, and 30% off annual terms—putting the 2GB plan at $4.00/mo, $10.80/qtr, $19.20/6-mo, or $33.60/yr ($2.80/mo effective) with inbound + outbound combined bandwidth metering. RackGenius also unblocks outbound SMTP (TCP port 25) free via ticket and offers a $25.00 one-time AS32002 BGP session add-on (full tables, default routes, or both).
 
-    IP reputation and mail deliverability are pristine: both IPv4 (`/23`, `RG-IPV4-2`) and IPv6 (`/48`) are announced by AS32002 (RPKI valid, directly upstreaming to Michigan backbone 123.Net AS12129, GTT AS3257, and Hurricane Electric AS6939) and classify as Detroit, US business Native IPs. Scamalytics and ProxyCheck report 0/100 fraud risk across Dual-Stack with zero proxy/VPN/Tor/abuse flags and 0 hits across 21 IPv4 and 7 IPv6 DNSBL blacklists. With port 25 unblocked on our test VM, outbound IPv4 connections returned SMTP 220 across all 8 tested mail providers—Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail (IPv6 also returned 220 on IPv6-enabled Gmail and QQ Mail MX hosts). Dual-Stack natively unlocks US Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, Max, ESPN+, and Pluto TV, while IPv4 additionally unlocks DAZN, Twitch, MUBI, Starz, and Sling TV.
+    The Detroit VM received 2 vCPU Intel Xeon Gold 6150 cores (2.70 GHz, passing through AES-NI, Intel VT-x, and AVX-512) and 2 GB ECC RAM. Integer tests posted Sysbench 1,033.40 single-core / 2,082.91 dual-core, 7-Zip 3,925 / 8,416 MIPS, UnixBench 928.0 / 1,929.3, and PassMark 3,276.8 total (1,987.8 single-thread), while AVX-512 pushed floating-point HPL to 64.41 GFLOP/s and y-cruncher 100M-digit pi to 11.40 s.
 
-    On hardware and storage, the Detroit instance drew 2 vCPU Intel Xeon Gold 6150 cores (2.70 GHz, passing through AES-NI, Intel VT-x, and AVX-512) paired with 2 GB ECC RAM: integer runs posted Sysbench 1,033.40 single-core / 2,082.91 dual-core, 7-Zip 3,925 / 8,416 MIPS, UnixBench 928.0 / 1,929.3, and PassMark 3,276.8 total (1,987.8 single-thread), while AVX-512 propelled floating-point HPL to 64.41 GFLOP/s and y-cruncher 100M-digit pi to just 11.40 s (Geekbench 6 was skipped due to 2 GB RAM with no swap). Over 49 minutes 27 seconds of continuous load, host CPU steal (%st) averaged an imperceptible 0.003% (P95 0.00%, peak 0.14%). Backed by a fast U.2 NVMe array, fio achieved 48,418 / 48,546 IOPS (~189 MiB/s) in 4K random R/W and 2.93–3.45 GiB/s in 64K–1M sequential throughput.
+    With no default swap on 2 GB RAM, Geekbench 6 was skipped due to insufficient memory; across 49 minutes 27 seconds of continuous stress, host CPU steal (%st) averaged just 0.003% (P95 0.00%, peak 0.14%) with practically zero neighbor contention. Storage runs on a fast U.2 NVMe array, reaching 48,418 / 48,546 IOPS (~189 MiB/s) in fio 4K random R/W and 2.93–3.45 GiB/s in 64K–1M sequential throughput.
 
-    Network throughput proved even faster than Grand Rapids: on the shared 10 Gbps uplink, local Detroit Cloudflare (DTW) exceeded 3,035 Mbps down on both IPv4 and IPv6, while Apple CDN clocked 0.62 ms unloaded median latency and 5,212.8 Mbps down / 5,934.7 Mbps up across four threads; iperf3 to New York (15.7 ms) hit 5,602 Mbps down / 9,141 Mbps up on IPv4 and 8,556 / 8,420 Mbps on IPv6, Los Angeles (47.0 ms) reached 6,925 / 7,987 Mbps, and transoceanic runs to Tokyo and Frankfurt sustained 4.9–7.2 Gbps Dual-Stack, with 100% reachability across all 229 Dual-Stack TCP latency targets (20.4 ms New York, 24.3 ms Ashburn). China 3-Carrier Return Routes transit GTT or 123.Net into international carrier gateways: Shanghai Unicom 9929 averages ~199.9 ms TCP latency with 0% packet loss, Beijing/Shanghai/Guangzhou Telecom and Mobile sustain 104–145 Mbps bidirectional throughput, and China Mobile CMIN2 returns via GTT -> Los Angeles AS58807 (~223–226 ms to Shanghai/Guangdong, 0% loss).
+    Both IPv4 (`/23`, `RG-IPV4-2`) and IPv6 (`/48`) are Detroit, US business Native IPs originated by AS32002 (RPKI valid, directly upstreaming to Michigan backbone 123.Net AS12129, GTT AS3257, and Hurricane Electric AS6939). Scamalytics and ProxyCheck report 0/100 fraud risk across Dual-Stack with zero proxy/VPN/Tor/abuse flags and 0 hits across 21 IPv4 and 7 IPv6 DNSBL blacklists.
 
-    Payment options include Stripe (credit/debit cards), ACH US bank transfer, and PayPal. Per the Terms of Service (ToS) and Acceptable Use Policy (AUP), shared-CPU plans may not exceed 50% CPU utilization for more than 15 consecutive minutes; RackGenius enforces zero tolerance for spam, adult content, commercial VPN/proxy resale, and unauthorized mining (after unblocking port 25, a first accidental blacklist listing gets free delisting assistance, subsequent cleanups cost $20 each, and high-risk mail setups may require a $15 deposit). Abuse tickets require a response within 48 hours, risk triggers may request Stripe Identity KYC verification, and users should maintain off-site backups.
+    With port 25 unblocked on our test VM, outbound IPv4 connections returned SMTP 220 across all 8 tested mail providers—Gmail, Outlook, Yahoo, iCloud, Proton Mail, Fastmail, QQ Mail, and 163 Mail—and IPv6 returned 220 on IPv6-capable Gmail and QQ Mail MX hosts. Dual-Stack natively unlocks US Netflix, YouTube Premium, Disney+, Apple TV+, Spotify, Crunchyroll, Max, ESPN+, and Pluto TV, while IPv4 also unlocks DAZN, Twitch, MUBI, Starz, and Sling TV, usable directly as an exit without WARP or DNS unlocking.
+
+    Throughput on the shared 10 Gbps uplink exceeded RackGenius's Grand Rapids node in our runs: local Detroit Cloudflare (DTW) passed 3,035 Mbps down on Dual-Stack, and Apple CDN hit 0.62 ms unloaded median latency with 5,212.8 Mbps down / 5,934.7 Mbps up over four threads. Over iperf3, New York (15.7 ms) reached 5,602 / 9,141 Mbps on IPv4 and 8,556 / 8,420 Mbps on IPv6, Los Angeles (47.0 ms) hit 6,925 / 7,987 Mbps, and Tokyo/Frankfurt sustained 4.9–7.2 Gbps Dual-Stack.
+
+    All 229 Dual-Stack TCP latency probes succeeded at 100% reachability (20.4 ms New York, 24.3 ms Ashburn). Return routes to mainland China transit GTT or 123.Net into international carrier gateways without premium China-optimized links: Shanghai Unicom 9929 averages ~199.9 ms TCP latency at 0% loss, Beijing/Shanghai/Guangzhou Telecom and Mobile sustain 104–145 Mbps bidirectional throughput, and China Mobile CMIN2 returns via GTT to Los Angeles AS58807 (~223–226 ms to Shanghai/Guangdong, 0% loss).
+
+    Payment options include Stripe (credit/debit cards), ACH US bank transfer, and PayPal. Under the ToS and AUP, shared-CPU plans may not exceed 50% CPU usage for more than 15 consecutive minutes, with zero tolerance for spam, adult content, commercial VPN/proxy resale, and unauthorized mining (a first accidental blocklist hit after unblocking port 25 gets free delisting help, subsequent cleanups cost $20 each, and high-risk mail setups may require a $15 deposit). Abuse tickets require a reply within 48 hours, risk checks may request Stripe Identity KYC, and off-site backups are recommended.
 ---
 
 ## 买
@@ -86,15 +92,21 @@ en:
 
 ## 评
 
-RackGenius（母公司 Snakecraft Hosting LLC，自有 AS32002）在密歇根州同时运营大急流城与底特律两处数据中心，购买 Value KVM VPS 时可在下单页免费自选 Detroit, Michigan 机房。全系设四档周期阶梯折扣：季付 9 折、半年付 8 折、年付 7 折，首档 2GB 机型月付 $4.00、季付 $10.80、半年付 $19.20、年付仅 $33.60（折合 $2.80/月），流量以入站 + 出站双向合计计算。面向建站自建邮局与网络玩家提供两项实用权益：支持工单免费申请开启 SMTP（25 端口），并支持额外支付 $25.00（一次性费用）与网关建立 AS32002 BGP Session（可选全表、默认路由或双表）。
+RackGenius（母公司 Snakecraft Hosting LLC，自有 AS32002）在密歇根运营大急流城与底特律两处机房，下单可免费选 Detroit, Michigan。Value KVM 季付 9 折、半年 8 折、年付 7 折，2GB 款月付 $4.00、季付 $10.80、半年 $19.20、年付 $33.60（折 $2.80/月，入站+出站双向计流量）；可免费工单开 25 端口，或加 $25.00 一次性开 BGP Session（全表/默认路由/双表）。
 
-IP 信誉与邮局连通性表现极佳：IPv4（/23，RG-IPV4-2）与 IPv6（/48）均宣告于自有 AS32002（RPKI 有效，直接上游为密歇根骨干 123.Net AS12129、GTT AS3257 与 Hurricane Electric AS6939），识别为美国底特律原生商业网络（Business）IP；Scamalytics 与 ProxyCheck 双栈欺诈评分均为 0/100（低风险），零代理/VPN/Tor/滥用标记，21 家 IPv4 与 7 家 IPv6 DNSBL 黑名单全部 0 命中。本台实测机已解封 25 端口，IPv4 对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163 Mail 全部 8 家邮局实测返回 220 可投递（IPv6 对支持 IPv6 MX 的 Gmail 与 QQ Mail 亦返回 220）。流媒体方面，双栈原生解锁美区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll、Max、ESPN+ 与 Pluto TV，IPv4 另原生解锁 DAZN、Twitch、MUBI、Starz 与 Sling TV。
+实例分到 2 vCPU Intel Xeon Gold 6150（2.70GHz，透传 AES-NI、Intel VT-x 与 AVX-512）及 2 GB ECC 内存。Sysbench 单双核 1033.40 / 2082.91、7-Zip 3925 / 8416 MIPS、UnixBench 928.0 / 1929.3、PassMark 3276.8（单线程 1987.8），浮点 HPL 达 64.41 GFLOP/s、y-cruncher 1 亿位圆周率 11.40 秒。
 
-硬件与磁盘方面，底特律测试机分配 2 vCPU Intel Xeon Gold 6150（2.70GHz，透传 AES-NI、Intel VT-x 与 AVX-512 指令集）及 2 GB ECC 内存：整数性能上 Sysbench 单核 1033.40 / 双核 2082.91、7-Zip 总评 3925 / 8416 MIPS、UnixBench 928.0 / 1929.3、PassMark 总分 3276.8（单线程 1987.8），而在 AVX-512 加持下浮点 HPL 达 64.41 GFLOP/s、y-cruncher 1 亿位圆周率仅需 11.40 秒（因 2 GB 内存无 swap，Geekbench 6 因内存不足跳过）。49 分 27 秒全量跑分期间宿主机 %st（steal）均值仅 0.003%、P95 为 0.00%、最高仅 0.14%，几乎无邻居争抢。磁盘落在高速 U.2 NVMe 阵列上，fio 4K 随机读写 48,418 / 48,546 IOPS（约 189 MiB/s），64K–1M 顺序读写高达 2.93–3.45 GiB/s。
+2 GB 机型默认无 swap，Geekbench 6 因内存不足跳过；连续压测 49 分 27 秒期间，宿主机 %st（steal）均值仅 0.003%、P95 0.00%、最高 0.14%，几乎无邻居争抢。磁盘落在高速 U.2 NVMe 阵列上，fio 4K 随机读写 48,418 / 48,546 IOPS（约 189 MiB/s），64K–1M 顺序读写达 2.93–3.45 GiB/s。
 
-网络吞吐比大急流城节点更为凶猛：10Gbps 共享端口对底特律本地 Cloudflare（DTW）双栈下行均超 3035 Mbps，Apple CDN 空载中位延迟仅 0.62 ms、四线程下行 5212.8 Mbps / 上行 5934.7 Mbps；iperf3 美东纽约（15.7 ms）IPv4 跑出 5602 Mbps 下行 / 9141 Mbps 上行、IPv6 跑出 8556 Mbps 下行 / 8420 Mbps 上行，美西洛杉矶（47.0 ms）达 6925 / 7987 Mbps，跨洋至东京与法兰克福双栈亦稳定在 4.9–7.2 Gbps，且全量 229 项双栈 TCP 延迟探测 100% 连通（纽约 20.4 ms、阿什本 24.3 ms）。对华方向经 GTT 或 123.Net 转接三大运营商国际入口：上海联通 9929 TCP 延迟约 199.9 ms（0% 丢包），京沪穗电信与移动实测双向带宽普遍在 104–145 Mbps 之间，移动 CMIN2 经 GTT 接洛杉矶 AS58807 回国（沪粤约 223–226 ms，0% 丢包）。
+双栈均为美国底特律原生商业（Business）IP：IPv4（/23，RG-IPV4-2）与 IPv6（/48）由 AS32002 始发宣告（RPKI 有效），上游直连密歇根骨干 123.Net AS12129、GTT AS3257 与 Hurricane Electric AS6939。Scamalytics 与 ProxyCheck 双栈欺诈分均为 0/100（低风险），零代理/VPN/Tor/滥用标记，21 家 IPv4 与 7 家 IPv6 DNSBL 均 0 命中。
 
-付款方式支持：Stripe（信用卡/借记卡）、ACH（美国银行转账）以及 PayPal。服务条款（ToS）与合理使用政策（AUP）方面，共享 CPU 机型不可连续 15 分钟占用超过 50% CPU；零容忍垃圾邮件、成人内容、商业代理/VPN 出售及未授权挖矿（开启 25 端口后若首次误入黑名单可免费协助除名，后续每次收取 $20 清理费，高风险发信场景可能收取 $15 押金）；收到滥用通知须在 48 小时内响应处理，风控触发时可能要求 Stripe Identity KYC 验证，重要数据需用户自行异地备份。
+本机已解封 25 端口，IPv4 对 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ、163 八大邮局均回 220（IPv6 对 Gmail、QQ 同回 220）。双栈原生解锁美区 Netflix、YouTube Premium、Disney+、Apple TV+、Spotify、Crunchyroll、Max、ESPN+、Pluto TV，IPv4 另解锁 DAZN、Twitch、MUBI、Starz、Sling TV，可直接直出。
+
+共享 10Gbps 口吞吐高于同家大急流城节点：底特律 Cloudflare（DTW）双栈下行超 3035 Mbps，Apple CDN 空载延迟 0.62 ms、四线程下行 5212.8 / 上行 5934.7 Mbps；iperf3 到纽约（15.7 ms）IPv4 跑出 5602 / 9141、IPv6 8556 / 8420 Mbps，到洛杉矶（47.0 ms）6925 / 7987 Mbps，跨洋去东京与法兰克福双栈稳在 4.9–7.2 Gbps。
+
+全量 229 项双栈 TCP 探测 100% 连通（纽约 20.4 ms、阿什本 24.3 ms）。中国大陆方向经 GTT 或 123.Net 转接三大运营商国际入口，无精品回国优化：上海联通 9929 TCP 延迟约 199.9 ms（0% 丢包），京沪穗电信与移动双向普遍在 104–145 Mbps，移动 CMIN2 经 GTT 在洛杉矶接 AS58807 回国（沪粤约 223–226 ms，0% 丢包）。
+
+付款支持 Stripe（信用卡/借记卡）、ACH（美国银行转账）与 PayPal。按 ToS 与 AUP，共享 CPU 不可连续 15 分钟占用超 50% CPU，对垃圾邮件、成人内容、商业代理/VPN 出售及未授权挖矿零容忍（开 25 端口后首次误入黑名单免费协助除名，后续每次收 $20 清理费，高风险发信或收 $15 押金）；滥用通知须 48 小时内响应，风控或触发 Stripe Identity KYC，重要数据请自行异地备份。
 
 ## 系统信息
 
@@ -307,12 +319,12 @@ CPU Mark 为 3276.82，单线程子项为 1987.81。各子项不相加。
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 

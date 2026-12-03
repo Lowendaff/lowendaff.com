@@ -49,13 +49,13 @@ en:
 
     Vendor Terms: [Terms of Service (ToS)](https://www.viafacil.com/terms-of-service.php) · [Acceptable Use Policy (AUP)](https://www.viafacil.com/acceptable-usage-policy.php)
   verdictMarkdown: |-
-    A rare Buenos Aires, Argentina VPS—paying tribute to the internet’s favorite "cyber homeland" of regional subscriptions from a few years back. Provisioned with a LACNIC Argentina business Native IP (RIR-registered to Grupo Viafacil SAS, BGP-originated by AS20207 Gigared), it natively unlocks Argentine Netflix, YouTube Premium, Prime Video, Apple TV+, Crunchyroll, Max, and Paramount+.
+    A rare Buenos Aires, Argentina VPS—paying tribute to the internet’s favorite "cyber homeland" of regional subscriptions from a few years back. Provisioned with a LACNIC Argentina business Native IP (RIR-registered to Grupo Viafacil SAS, BGP-originated by AS20207 Gigared), it works directly as an exit to natively unlock Argentine Netflix, YouTube Premium, Prime Video, Apple TV+, Crunchyroll, Max, and Paramount+.
 
-    Tested on the entry `VPS 1 v26` tier (1 vCPU / 1 GB RAM / 10 GB SSD), KVM host contention stayed low with 0.08% mean CPU steal (%st), though AES instruction passthrough is disabled and Geekbench failed to complete due to OOM on 1 GB RAM even with a 2 GiB temporary swap file attached; public throughput measured ~12–21 Mbps outbound with inbound capped around 3.3 Mbps, suiting lightweight Argentine regional endpoint workloads.
+    Tested on the entry `VPS 1 v26` plan (1 vCPU / 1 GB RAM / 10 GB SSD), KVM host contention stayed low at 0.08% mean CPU steal (%st), though AES-NI passthrough is disabled and Geekbench failed with OOM on 1 GB RAM even with a 2 GiB temporary swap file attached; public speeds measured ~12–21 Mbps outbound with inbound throttled to ~3.3 Mbps, making it suitable for light-traffic Argentine exit-node use.
 
     VIAFACIL is currently running a 25% Black Friday discount on annual billing. Supported payment methods include local Argentine bank transfer (`Transferencia bancaria, solo Argentina`), credit/debit cards (`Tarjeta crédito / débito`), QR and local cash networks (`QR / Pago fácil / Rapipago`), MercadoPago, PayPal, and automatic debit (`Débito automático`).
 
-    On usage restrictions, the Terms of Service (ToS) and Acceptable Use Policy (AUP) explicitly prohibit game servers, cryptocurrency mining, and bulk emailing (even though outbound TCP port 25 tested reachable, do not send bulk mail).
+    The Terms of Service (ToS) and Acceptable Use Policy (AUP) explicitly prohibit game servers, cryptocurrency mining, and bulk emailing—even though outbound TCP port 25 tested open, do not send bulk mail.
 
     [Surprise Attacks Could Not Save Argentina (Exotic Nations Ep. 17)](https://www.bilibili.com/video/BV1ro4y1f7x4/)
 ---
@@ -75,13 +75,13 @@ en:
 
 ## 评
 
-稀有的阿根廷布宜诺斯艾利斯 VPS，致敬前几年的“赛博故乡”。实测分配 LACNIC 阿根廷原生商业 IP（RIR 登记为 Grupo Viafacil SAS，BGP 起源 AS20207 Gigared），原生解锁阿区 Netflix、YouTube Premium、Prime Video、Apple TV+、Crunchyroll、Max 与 Paramount+。
+稀有的阿根廷布宜诺斯艾利斯 VPS，致敬前几年的“赛博故乡”。实测分配 LACNIC 阿根廷原生商业 IP（RIR 登记为 Grupo Viafacil SAS，BGP 起源 AS20207 Gigared），直出即可原生解锁阿区 Netflix、YouTube Premium、Prime Video、Apple TV+、Crunchyroll、Max 与 Paramount+。
 
-本次实测入门款 VPS 1 v26（1 vCPU / 1 GB 内存 / 10 GB SSD）：KVM 宿主机 CPU 争抢较低（%st 均值 0.08%），但未开启 AES 指令集，1 GB 内存下 Geekbench 即使挂载 2 GiB 临时 swap 仍因 OOM 未能跑完；公网实测出方向约 12–21 Mbps、入方向限速约 3.3 Mbps，适合轻量级阿区落地需求。
+这次测的是入门款 VPS 1 v26（1 vCPU / 1 GB 内存 / 10 GB SSD），KVM 母鸡很空（%st 均值 0.08%），但没开 AES 指令集，1 GB 内存下就算挂上 2 GiB 临时 swap，Geekbench 还是因为 OOM 没跑完；公网实测出方向约 12–21 Mbps、入方向被限在约 3.3 Mbps，适合拿来做轻量阿区落地机。
 
-目前有黑色星期五活动，年付优惠 25%。付款方式支持：阿根廷本地银行转账（Transferencia bancaria, solo Argentina）、信用卡 / 借记卡（Tarjeta crédito / débito）、二维码与线下便民支付（QR / Pago fácil / Rapipago）、美客多支付（MercadoPago）、贝宝（PayPal）以及自动扣款（Débito automático）。
+目前有黑色星期五活动，年付优惠 25%。付款支持阿根廷本地银行转账（Transferencia bancaria, solo Argentina）、信用卡 / 借记卡（Tarjeta crédito / débito）、二维码与线下便民支付（QR / Pago fácil / Rapipago）、美客多支付（MercadoPago）、贝宝（PayPal）以及自动扣款（Débito automático）。
 
-使用限制方面，商家服务条款（ToS）与合理使用政策（AUP）明确禁止运行游戏服务器、加密货币挖矿和群发邮件（尽管实测 25 端口连通，切勿触碰发信红线）。
+商家服务条款（ToS）与合理使用政策（AUP）明确禁止运行游戏服务器、加密货币挖矿和群发邮件；虽然实测 25 端口处于放行状态，但请勿用于群发邮件，以免违反条款被停机。
 
 [偷袭救不了阿根廷老铁【奇葩小国17】](https://www.bilibili.com/video/BV1ro4y1f7x4/)
 
@@ -280,12 +280,12 @@ CPU Mark 为 800.39，单线程子项为 1261.78。各子项不相加。
 
 ### 风险评分与安全情报
 
-| 数据源      | 评估结果                                |
-| ----------- | --------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                       |
-| ProxyCheck  | 0 / 100（低风险）                       |
-| GreyNoise   | 未观测到扫描噪声（Noise: 否，RIOT: 否） |
-| Shodan      | 开放端口 1，已知漏洞 0（未标记风险）    |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 0 / 100（低风险）                    |
+| ProxyCheck  | 0 / 100（低风险）                    |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 

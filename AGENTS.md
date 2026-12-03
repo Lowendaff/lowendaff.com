@@ -35,8 +35,10 @@ GitHub `Content validation`（检查名 `Article format and build`，Node 24）�
 
 ## Skills Reference
 
-| Skill 路径                                           | 调用时机                                                                                                                                                  |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.agents/skills/lowendaff-vps-review/SKILL.md`       | 仓库内置：VPS / 云主机 / 容器 `lowendaff-bench` JSON 导入、6 列套餐表、`%st/%si` 与发布验收（同步 `viking://~/skills/lowendaff-vps-review`）              |
-| `.agents/skills/lowendaff-dedicated-review/SKILL.md` | 仓库内置：独立服务器 / 物理裸机 `lowendaff-bench` JSON 导入、SMBIOS/EDAC/RAID/SMART 验机与发布验收（同步 `viking://~/skills/lowendaff-dedicated-review`） |
-| 本机可选设计/Figma Skills（`.gitignore` 忽略）       | 界面审查或 Figma 协作时按本机挂载读取 `apple-design-skill`、`web-design-guidelines`、`impeccable`、`unslop`、`figma-*`                                    |
+| Skill 路径                                           | 调用时机                                                                                                                                                                                                          |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.agents/skills/lowendaff-vps-review/SKILL.md`       | 仓库内置：VPS / 云主机 / 容器 `lowendaff-bench` JSON 导入、6 列套餐表、`%st/%si`、`shuorenhua-server-review` + `shuorenhua` 双语评价审校与发布验收（同步 `viking://~/skills/lowendaff-vps-review`）               |
+| `.agents/skills/lowendaff-dedicated-review/SKILL.md` | 仓库内置：独立服务器 / 物理裸机 `lowendaff-bench` JSON 导入、SMBIOS/EDAC/RAID/SMART 验机、`shuorenhua-server-review` + `shuorenhua` 双语评价审校与发布验收（同步 `viking://~/skills/lowendaff-dedicated-review`） |
+| `~/.agents/skills/shuorenhua-server-review/SKILL.md` | 本机全局与 OpenViking 同步（`viking://~/skills/shuorenhua-server-review`）：说人话评论服务器（定位先行、三网直连/中转判断、IP 直出与行业术语中英对照）                                                            |
+| `~/.agents/skills/shuorenhua/SKILL.md`               | 本机全局与 OpenViking 同步（`viking://~/skills/shuorenhua`）：测评 `verdict` / `## 评` / `en.verdict` / `en.verdictMarkdown` 双语去 AI 味与事实保真审校                                                           |
+| 本机可选设计/Figma Skills（`.gitignore` 忽略）       | 界面审查或 Figma 协作时按本机挂载读取 `apple-design-skill`、`web-design-guidelines`、`impeccable`、`unslop`、`figma-*`                                                                                            |
