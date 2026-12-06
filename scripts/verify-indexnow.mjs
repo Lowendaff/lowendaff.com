@@ -66,11 +66,13 @@ test('Chinese review URL migration retains old deletions and rejects ambiguous e
 test('strict configuration and canonical URL boundaries', () => {
   assert.deepEqual(validateConfig(config), config);
   for (const hubUrl of [
+    `${home}ip/`,
     `${home}vps/`,
     `${home}dedicated/`,
     `${home}countries/hk/`,
     `${home}vendors/gomami/`,
     `${home}en/`,
+    `${home}en/ip/`,
     `${home}en/vps/`,
     `${home}en/exotic/`,
     `${home}en/countries/hk/`,

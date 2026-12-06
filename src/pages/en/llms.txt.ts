@@ -24,6 +24,7 @@ export const GET: APIRoute = async ({ site }) => {
           `- [Exotic Atlas](${url('/en/exotic/')}): Offbeat countries, submarine cables, and rare ASN benchmarks.`,
           `- [Globe Map](${url('/en/map/')}): Interactive 3D city-level benchmark locator.`,
           `- [Tag Cloud](${url('/en/tags/')}): Cross-filter benchmarks by provider, country, and server category.`,
+          `- [IP Quality](${url('/en/ip/')}): Check dual-stack IPv4 and IPv6 exit IPs across RIR allocation records, ISP/datacenter usage, fraud scores, and DNSBLs.`,
           ...allHubs.map(
             (hub) =>
               `- [${markdownText(hub.title)}](${url(hub.path)}): ${markdownText(hub.lead)}`,

@@ -1,0 +1,597 @@
+/* Dual-stack visitor IP quality check page (/ip/ and /en/ip/). */
+
+:root {
+  --ip-ok-soft: #e9f7ec;
+  --ip-danger-soft: #fdecec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --ip-ok-soft: #182e1e;
+    --ip-danger-soft: #381d1c;
+  }
+}
+
+:root[data-theme='dark'] {
+  --ip-ok-soft: #182e1e;
+  --ip-danger-soft: #381d1c;
+}
+
+.ip-check-page {
+  padding-block: 36px 48px;
+}
+
+.ip-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.ip-page-header h1 {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.22;
+}
+
+.ip-page-header p {
+  color: var(--muted);
+  margin-top: 8px;
+  font-size: 15.5px;
+  max-width: 68ch;
+}
+
+.ip-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ip-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: var(--transition-ui);
+}
+
+.ip-tool-btn:hover:not(:disabled) {
+  background: var(--subtle);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.ip-tool-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ip-tool-btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.ip-tool-btn-primary:hover:not(:disabled) {
+  background: var(--accent-active);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+/* Primary Dual-Stack Panel */
+.ip-overview-panel {
+  overflow: hidden;
+}
+
+.ip-stack-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 18px 0;
+  box-shadow: inset 0 -1px 0 var(--border);
+  background: var(--surface);
+}
+
+.ip-stack-tabs {
+  box-shadow: none;
+}
+
+.ip-stack-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ip-stack-tabs > button[aria-selected='true'] .ip-stack-chip {
+  background: var(--sticker-blue-bg);
+  color: var(--sticker-blue-fg);
+}
+
+.ip-stack-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ip-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  display: inline-block;
+  background: var(--faint);
+}
+
+.ip-dot-ok {
+  background: var(--success);
+}
+
+.ip-dot-warn {
+  background: var(--warning);
+}
+
+.ip-dot-loading {
+  background: var(--accent);
+}
+
+/* Inline Status / Protection Notice Banner */
+.ip-state-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 22px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+
+.ip-banner-info {
+  background: var(--sticker-blue-bg);
+  color: var(--sticker-blue-fg);
+}
+
+.ip-banner-warn {
+  background: var(--sticker-orange-bg);
+  color: var(--sticker-orange-fg);
+}
+
+.ip-banner-danger {
+  background: var(--ip-danger-soft);
+  color: var(--danger);
+}
+
+.ip-banner-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+/* Identity Row */
+.ip-identity-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ip-address-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ip-address-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ip-address {
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.ip-copy-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ip-copy-inline:hover {
+  background: var(--subtle-hover);
+  color: var(--text);
+}
+
+.ip-subline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Sticker Pills */
+.ip-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.ip-pill-ok {
+  background: var(--ip-ok-soft);
+  color: var(--success);
+}
+
+.ip-pill-warn {
+  background: var(--sticker-orange-bg);
+  color: var(--sticker-orange-fg);
+}
+
+.ip-pill-danger {
+  background: var(--ip-danger-soft);
+  color: var(--danger);
+}
+
+.ip-pill-blue {
+  background: var(--sticker-blue-bg);
+  color: var(--sticker-blue-fg);
+}
+
+.ip-pill-teal {
+  background: var(--sticker-teal-bg);
+  color: var(--sticker-teal-fg);
+}
+
+.ip-pill-neutral {
+  background: var(--subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  font-weight: 500;
+}
+
+/* 4-Column Flat Notion Properties Sheet */
+.ip-props-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ip-prop-cell {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ip-prop-cell:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.ip-prop-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ip-prop-main {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ip-prop-note {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.ip-dual-isp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ip-dual-isp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ip-dual-isp-key {
+  color: var(--muted);
+}
+
+.ip-signal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+/* Sections & Tables */
+.ip-section {
+  margin-top: 32px;
+}
+
+.ip-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ip-section-head h2 {
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.ip-section-sub {
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.ip-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.ip-filter-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+  background: transparent;
+}
+
+.ip-filter-pill:hover {
+  color: var(--text);
+}
+
+.ip-filter-pill[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ip-check-page .data-table {
+  margin-top: 0;
+}
+
+.ip-source-name {
+  font-family:
+    'Inter Variable',
+    -apple-system,
+    BlinkMacSystemFont,
+    'PingFang SC',
+    'Noto Sans SC Variable',
+    sans-serif;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ip-score-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ip-score-track {
+  width: 52px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--subtle);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ip-score-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+}
+
+/* Shodan & DNSBL Split Panels */
+.ip-split-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  gap: 18px;
+}
+
+.ip-sub-panel {
+  padding: 20px 22px;
+}
+
+.ip-sub-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.ip-sub-panel-head h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.ip-kv-list {
+  display: grid;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.ip-kv-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ip-kv-key {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.ip-kv-val {
+  text-align: right;
+  word-break: break-word;
+  color: var(--text-secondary);
+}
+
+.ip-dnsbl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ip-dnsbl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  font-size: 12px;
+  min-width: 0;
+}
+
+.ip-dnsbl-zone {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.ip-empty-box {
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ip-empty-box h3 {
+  font-size: 17px;
+  margin-bottom: 6px;
+  color: var(--text);
+}
+
+.ip-empty-box p {
+  font-size: 14px;
+  max-width: 54ch;
+  margin-inline: auto;
+}
+
+@media (max-width: 1100px) {
+  .ip-props-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ip-prop-cell:nth-child(2) {
+    border-right: 0;
+  }
+  .ip-prop-cell:nth-child(1),
+  .ip-prop-cell:nth-child(2) {
+    border-bottom: 1px solid var(--border);
+  }
+  .ip-split-panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .ip-check-page {
+    padding-block: 24px 36px;
+  }
+  .ip-identity-row {
+    padding: 18px;
+  }
+  .ip-prop-cell {
+    padding: 16px 18px;
+  }
+  .ip-sub-panel {
+    padding: 16px 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ip-props-grid {
+    grid-template-columns: 1fr;
+  }
+  .ip-prop-cell {
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--border);
+  }
+  .ip-prop-cell:last-child {
+    border-bottom: 0;
+  }
+  .ip-dnsbl-grid {
+    grid-template-columns: 1fr;
+  }
+}

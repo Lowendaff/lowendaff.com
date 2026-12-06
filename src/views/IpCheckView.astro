@@ -1,0 +1,400 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import '../styles/ip-check.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const homeHref = localePath('/', locale);
+const ipHref = localePath('/ip/', locale);
+
+const v4Endpoint = (
+  import.meta.env.PUBLIC_IP_API_V4 || 'https://v4.ip.lowendaff.com'
+).replace(/\/+$/, '');
+const v6Endpoint = (
+  import.meta.env.PUBLIC_IP_API_V6 || 'https://v6.ip.lowendaff.com'
+).replace(/\/+$/, '');
+
+const pageTitle = isEn ? 'IP Quality Check' : 'IP 质量检测';
+const pageDesc = isEn
+  ? 'Check your current IPv4 and IPv6 exit IPs across 27 databases: RIR top-level allocation records, ISP vs. datacenter usage, fraud scores, open ports, and mail blacklists.'
+  : '查看当前浏览器的 IPv4 / IPv6 出口 IP，对照 27 家数据库核验 RIR 顶层分配记录、家宽/机房属性、欺诈评分、开放端口与邮局黑名单。';
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  active="ip"
+  description={pageDesc}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navIp, path: ipHref },
+  ]}
+>
+  <div
+    class="shell ip-check-page"
+    data-ip-check-root
+    data-locale={locale}
+    data-v4-endpoint={v4Endpoint}
+    data-v6-endpoint={v6Endpoint}
+  >
+    <header class="ip-page-header">
+      <div>
+        <h1>{pageTitle}</h1>
+        <p>{pageDesc}</p>
+      </div>
+      <div class="ip-toolbar">
+        <button
+          type="button"
+          class="ip-tool-btn"
+          data-ip-mask-toggle
+          aria-pressed="false"
+        >
+          <Icon name="eye-close-line" size={15} />
+          <span data-ip-mask-label>{isEn ? 'Mask IP' : 'IP 打码'}</span>
+        </button>
+        <button type="button" class="ip-tool-btn" data-ip-copy-report disabled>
+          <Icon name="copy-2-line" size={15} />
+          <span data-ip-copy-report-label>
+            {isEn ? 'Copy Report' : '复制结果'}
+          </span>
+        </button>
+        <button
+          type="button"
+          class="ip-tool-btn ip-tool-btn-primary"
+          data-ip-retest
+        >
+          <Icon name="refresh-2-line" size={15} />
+          <span>{isEn ? 'Retest' : '重新检测'}</span>
+        </button>
+      </div>
+    </header>
+
+    <section
+      class="panel ip-overview-panel"
+      aria-label={isEn ? 'Current exit IP summary' : '当前出口 IP 概览'}
+    >
+      <div class="ip-stack-header">
+        <div
+          class="notion-view-tabs ip-stack-tabs"
+          role="tablist"
+          aria-label={isEn ? 'IPv4 and IPv6 tabs' : 'IPv4 与 IPv6 切换'}
+        >
+          <button
+            type="button"
+            role="tab"
+            id="ip-tab-v4"
+            data-ip-stack-tab="v4"
+            aria-selected="true"
+            aria-controls="ip-stack-panel"
+          >
+            <span class="ip-status-dot ip-dot-loading" data-ip-dot="v4"></span>
+            <span translate="no">IPv4</span>
+            <span class="ip-stack-chip mono" data-ip-tab-chip="v4">
+              {isEn ? 'Checking…' : '检测中…'}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="ip-tab-v6"
+            data-ip-stack-tab="v6"
+            aria-selected="false"
+            aria-controls="ip-stack-panel"
+          >
+            <span class="ip-status-dot ip-dot-loading" data-ip-dot="v6"></span>
+            <span translate="no">IPv6</span>
+            <span class="ip-stack-chip mono" data-ip-tab-chip="v6">
+              {isEn ? 'Checking…' : '检测中…'}
+            </span>
+          </button>
+        </div>
+        <div class="ip-stack-meta mono" data-ip-probe-meta>
+          {isEn ? 'Probing IPv4 and IPv6…' : '正在连接双栈测试节点…'}
+        </div>
+      </div>
+
+      <div
+        class="ip-state-banner ip-banner-info"
+        data-ip-banner
+        role="status"
+        aria-live="polite"
+      >
+        <div class="ip-banner-inner">
+          <Icon name="information-line" size={16} />
+          <span data-ip-banner-text>
+            {isEn
+              ? 'Verifying request locally, loading results…'
+              : '正在本地完成防刷校验，马上加载检测结果…'}
+          </span>
+        </div>
+      </div>
+
+      <div id="ip-stack-panel" role="tabpanel" aria-labelledby="ip-tab-v4">
+        <div data-ip-content-wrap>
+          <div class="ip-identity-row">
+            <div class="ip-address-group">
+              <div class="ip-address-line">
+                <span class="ip-address mono" data-ip-hero-addr>
+                  -
+                </span>
+                <button
+                  type="button"
+                  class="ip-copy-inline"
+                  data-ip-copy-addr
+                  hidden
+                >
+                  <Icon name="copy-2-line" size={13} />
+                  <span data-ip-copy-addr-label>
+                    {isEn ? 'Copy IP' : '复制 IP'}
+                  </span>
+                </button>
+                <span class="ip-pill ip-pill-neutral" data-ip-country-pill>
+                  {isEn ? 'Loading…' : '等待数据…'}
+                </span>
+                <span
+                  class="ip-pill ip-pill-neutral"
+                  data-ip-verdict-pill
+                  hidden
+                ></span>
+              </div>
+              <div class="ip-subline mono" data-ip-subline></div>
+            </div>
+          </div>
+
+          <div class="ip-props-grid">
+            <div class="ip-prop-cell">
+              <div class="ip-prop-label">
+                <span>{isEn ? 'ASN & Prefix' : 'AS 与网段'}</span>
+                <span class="mono" translate="no">
+                  BGP / RIR
+                </span>
+              </div>
+              <div class="ip-prop-main mono" data-ip-prop-asn>
+                -
+              </div>
+              <p class="ip-prop-note" data-ip-prop-asn-note>
+                {isEn
+                  ? 'Waiting for routing and registration records.'
+                  : '等待路由与注册记录返回。'}
+              </p>
+            </div>
+
+            <div class="ip-prop-cell">
+              <div class="ip-prop-label">
+                <span>{isEn ? 'ISP vs. Datacenter' : '家宽 / 机房属性'}</span>
+                <span class="mono" translate="no">
+                  ASN / Org
+                </span>
+              </div>
+              <div class="ip-dual-isp-rows" data-ip-prop-isp-rows>
+                <div class="ip-dual-isp-row">
+                  <span class="ip-dual-isp-key">
+                    {isEn ? 'ASN Type' : 'ASN 归属'}
+                  </span>
+                  <span class="ip-pill ip-pill-neutral mono">-</span>
+                </div>
+                <div class="ip-dual-isp-row">
+                  <span class="ip-dual-isp-key">
+                    {isEn ? 'Block Holder' : '网段持有人'}
+                  </span>
+                  <span class="ip-pill ip-pill-neutral mono">-</span>
+                </div>
+              </div>
+              <p class="ip-prop-note" data-ip-prop-isp-note></p>
+            </div>
+
+            <div class="ip-prop-cell">
+              <div class="ip-prop-label">
+                <span>{isEn ? 'Native vs. Broadcast' : '原生 / 广播核验'}</span>
+                <span class="mono" translate="no">
+                  RIPEstat / RDAP
+                </span>
+              </div>
+              <div class="ip-prop-main" data-ip-prop-native>
+                <span class="ip-pill ip-pill-neutral">-</span>
+              </div>
+              <p class="ip-prop-note" data-ip-prop-native-note></p>
+            </div>
+
+            <div class="ip-prop-cell">
+              <div class="ip-prop-label">
+                <span>{isEn ? 'Fraud Score & Flags' : '欺诈分与风险项'}</span>
+                <span class="mono" data-ip-prop-risk-range>
+                  -
+                </span>
+              </div>
+              <div class="ip-signal-tags" data-ip-prop-risk-tags></div>
+              <p class="ip-prop-note" data-ip-prop-risk-note></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ip-empty-box" data-ip-empty-box hidden>
+          <h3 data-ip-empty-title></h3>
+          <p data-ip-empty-desc></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ip-section" aria-labelledby="ip-geo-heading">
+      <div class="ip-section-head">
+        <div>
+          <h2 id="ip-geo-heading">
+            {isEn
+              ? 'Geolocation & RIR Allocation Records'
+              : '归属地与 RIR 分配记录对照'}
+          </h2>
+          <p class="ip-section-sub">
+            {isEn
+              ? 'Compare RIR top-level allocation country, WHOIS registration, and GeoIP databases to spot broadcast subnets or GeoIP mismatches.'
+              : '对比 RIR 顶层分配国、WHOIS 注册信息与各家 GeoIP 定位结果，看清是原生段还是跨国广播段，也能排查“送中”或定位分歧。'}
+          </p>
+        </div>
+        <span
+          class="ip-pill ip-pill-neutral mono"
+          data-ip-geo-consensus
+          hidden
+        ></span>
+      </div>
+
+      <div class="data-table">
+        <table>
+          <thead>
+            <tr>
+              <th>{isEn ? 'Database' : '数据库'}</th>
+              <th>{isEn ? 'RIR / Reg Country' : 'RIR 顶层 / 注册国'}</th>
+              <th>{isEn ? 'GeoIP Location' : 'GeoIP 定位'}</th>
+              <th>{isEn ? 'ASN Type' : 'ASN 类型'}</th>
+              <th>{isEn ? 'Holder / Org' : '网段持有人'}</th>
+            </tr>
+          </thead>
+          <tbody data-ip-geo-tbody>
+            <tr>
+              <td colspan="5" class="data-missing">
+                {isEn ? 'Waiting for test results…' : '正在加载检测数据…'}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ip-section" aria-labelledby="ip-risk-heading">
+      <div class="ip-section-head">
+        <div>
+          <h2 id="ip-risk-heading">
+            {isEn ? 'Fraud Scores & Risk Flags' : '欺诈评分与风险标记对照'}
+          </h2>
+          <p class="ip-section-sub">
+            {isEn
+              ? 'Fraud scores, proxy/VPN/datacenter classification, and recent abuse records across intelligence databases.'
+              : '汇总各家风控库与威胁情报源的欺诈分、代理/VPN/机房判定及近期恶意行为记录。'}
+          </p>
+        </div>
+        <div
+          class="ip-filter-pills"
+          role="group"
+          aria-label={isEn ? 'Filter risk rows' : '筛选风险记录'}
+        >
+          <button
+            type="button"
+            class="ip-filter-pill"
+            data-ip-risk-filter="all"
+            aria-pressed="true"
+          >
+            <span data-ip-filter-all-label>{isEn ? 'All' : '全部'}</span>
+          </button>
+          <button
+            type="button"
+            class="ip-filter-pill"
+            data-ip-risk-filter="flagged"
+            aria-pressed="false"
+          >
+            <span data-ip-filter-flagged-label>
+              {isEn ? 'Flagged Only' : '仅看命中项'}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <div class="data-table">
+        <table>
+          <thead>
+            <tr>
+              <th>{isEn ? 'Database' : '数据库'}</th>
+              <th>{isEn ? 'Score / Tier' : '评分 / 等级'}</th>
+              <th>{isEn ? 'Proxy' : '代理'}</th>
+              <th translate="no">VPN</th>
+              <th translate="no">Tor</th>
+              <th>{isEn ? 'Datacenter' : '机房'}</th>
+              <th>{isEn ? 'Recent Abuse' : '近期滥用'}</th>
+            </tr>
+          </thead>
+          <tbody data-ip-risk-tbody>
+            <tr>
+              <td colspan="7" class="data-missing">
+                {isEn ? 'Waiting for test results…' : '正在加载检测数据…'}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="ip-section" aria-labelledby="ip-exp-heading">
+      <div class="ip-section-head">
+        <div>
+          <h2 id="ip-exp-heading">
+            {isEn
+              ? 'Open Ports & Mail Blacklists (DNSBL)'
+              : '开放端口与邮局黑名单（DNSBL）'}
+          </h2>
+          <p class="ip-section-sub">
+            {isEn
+              ? 'Passive open-port records from Shodan InternetDB alongside live checks against 25 mail blacklists.'
+              : '左侧为 Shodan InternetDB 记录的公网开放端口与历史漏洞，右侧实时反查 25 家常用反垃圾邮件黑名单（建站发信重点关注）。'}
+          </p>
+        </div>
+      </div>
+
+      <div class="ip-split-panels">
+        <div class="panel ip-sub-panel">
+          <div class="ip-sub-panel-head">
+            <h3>{isEn ? 'Shodan Open Ports' : 'Shodan 开放端口记录'}</h3>
+            <span class="ip-pill ip-pill-neutral mono" data-ip-shodan-badge>
+              -
+            </span>
+          </div>
+          <div class="ip-kv-list" data-ip-shodan-kv>
+            <div class="ip-kv-row">
+              <span class="ip-kv-key">{isEn ? 'Open Ports' : '开放端口'}</span>
+              <span class="ip-kv-val mono">-</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel ip-sub-panel">
+          <div class="ip-sub-panel-head">
+            <h3>{isEn ? '25-Zone DNSBL Check' : '25 家 DNSBL 邮局黑名单'}</h3>
+            <span class="ip-pill ip-pill-neutral mono" data-ip-dnsbl-badge>
+              -
+            </span>
+          </div>
+          <div class="ip-dnsbl-grid mono" data-ip-dnsbl-grid></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  import '../scripts/ip-check';
+</script>

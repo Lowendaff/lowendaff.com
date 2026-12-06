@@ -27,6 +27,7 @@ export const GET: APIRoute = async ({ site }) => {
                 `- [标签云](${url('/tags/')}): 按商家、国家与测评类型筛选。`,
               ]
             : []),
+          `- [IP 质量检测](${url('/ip/')}): 查看当前出口 IP 的 RIR 分配记录、家宽/机房属性、欺诈评分与邮局黑名单。`,
           ...allHubs.map(
             (hub) =>
               `- [${markdownText(hub.title)}](${url(hub.path)}): ${markdownText(hub.lead)}`,
