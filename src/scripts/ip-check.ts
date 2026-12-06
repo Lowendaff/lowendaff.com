@@ -1,7 +1,8 @@
 /**
- * Dual-stack visitor IP quality probe (/ip/ and /en/ip/).
- * Solves one-time SHA-256 PoW challenges off the main thread when available,
- * fetches IPv4 and IPv6 /v1/self payloads concurrently, and renders normalized tables.
+ * Dual-stack & arbitrary-target IP quality probe (/ip/ and /en/ip/).
+ * Supports automatic dual-stack exit probing (/v1/self), arbitrary public IP or
+ * domain lookup (/v1/lookup/{ip} + DoH A/AAAA), dual-ISP horizontal matrix,
+ * ASN bot ratio, threat feeds, JSON export, and auto-masked 2x PNG card export.
  */
 
 interface ScoreReport {
@@ -101,6 +102,18 @@ const CURATED_DNSBL_ZONES: ReadonlyArray<{
   { zone: 'spam.spamrats.com', v4: true, v6: false },
 ];
 
+const DUAL_ISP_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'ipinfo', label: 'IPinfo' },
+  { id: 'ipregistry', label: 'ipregistry' },
+  { id: 'ipapi_is', label: 'ipapi.is' },
+  { id: 'ip2location', label: 'IP2Location' },
+  { id: 'ipdata', label: 'ipdata.co' },
+  { id: 'abuseipdb', label: 'AbuseIPDB' },
+  { id: 'dbip', label: 'DB-IP' },
+  { id: 'iplocate', label: 'IPLocate' },
+  { id: 'ipwhois', label: 'IPWHOIS' },
+];
+
 const GEO_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'ripestat', label: 'RIPEstat' },
   { id: 'rdap', label: 'RDAP' },
@@ -127,9 +140,11 @@ const RISK_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'iphub', label: 'IPHub' },
   { id: 'vpnapi', label: 'vpnapi.io' },
   { id: 'getipintel', label: 'GetIPIntel' },
+  { id: 'ip2location', label: 'IP2Location' },
   { id: 'crowdsec', label: 'CrowdSec CTI' },
   { id: 'greynoise', label: 'GreyNoise' },
   { id: 'ipdata', label: 'ipdata.co' },
+  { id: 'iplocate', label: 'IPLocate' },
   { id: 'ip2proxy', label: 'IP2Proxy LITE' },
   { id: 'cidr_feeds', label: 'CIDR Blocklists' },
 ];
@@ -184,12 +199,15 @@ function normalizeUsageUpper(raw: UsageRaw | undefined | null): string {
     case 'isp/mob':
     case 'fixed line isp':
     case 'consumer':
+    case 'cable/dsl':
       return 'ISP';
     case 'hosting':
     case 'datacenter':
     case 'data center':
+    case 'data center/web hosting/transit':
     case 'dch':
     case 'web hosting':
+    case 'ses':
       return 'HOSTING';
     case 'business':
     case 'commercial':
@@ -199,10 +217,13 @@ function normalizeUsageUpper(raw: UsageRaw | undefined | null): string {
       return 'BUSINESS';
     case 'mobile':
     case 'mob':
+    case 'mobile isp':
     case 'cellular':
       return 'MOBILE';
     case 'education':
     case 'edu':
+    case 'college':
+    case 'university':
       return 'EDUCATION';
     case 'government':
     case 'gov':
@@ -217,32 +238,17 @@ function normalizeUsageUpper(raw: UsageRaw | undefined | null): string {
   }
 }
 
-function usageFriendlyPill(
-  upper: string,
-  isEn: boolean,
-): { tone: string; text: string } {
-  if (upper === '-') return { tone: 'ip-pill-neutral', text: '-' };
-  if (upper === 'ISP' || upper === 'MOBILE') {
-    const suffix =
-      upper === 'ISP'
-        ? isEn
-          ? 'ISP (Residential)'
-          : 'ISP 家宽'
-        : isEn
-          ? 'MOBILE'
-          : 'MOBILE 移动网络';
-    return { tone: 'ip-pill-ok', text: suffix };
-  }
-  if (upper === 'HOSTING' || upper === 'CDN') {
-    const suffix =
-      upper === 'HOSTING'
-        ? isEn
-          ? 'HOSTING (Datacenter)'
-          : 'HOSTING 机房'
-        : 'CDN';
-    return { tone: 'ip-pill-warn', text: suffix };
-  }
-  return { tone: 'ip-pill-blue', text: upper };
+function usageToneClass(upper: string): string {
+  if (upper === '-') return 'ip-pill-neutral';
+  if (upper === 'ISP' || upper === 'MOBILE') return 'ip-pill-ok';
+  if (upper === 'HOSTING' || upper === 'CDN') return 'ip-pill-warn';
+  if (upper === 'EDUCATION' || upper === 'GOVERNMENT') return 'ip-pill-teal';
+  return 'ip-pill-blue';
+}
+
+function renderUsageBadge(upper: string): string {
+  if (upper === '-') return '<span class="data-missing mono">-</span>';
+  return `<span class="ip-pill ${usageToneClass(upper)} mono">${esc(upper)}</span>`;
 }
 
 function maskIpAddress(ip: string): string {
@@ -257,10 +263,141 @@ function maskIpAddress(ip: string): string {
   return ip;
 }
 
-function maskHostname(host: string): string {
-  return host
+function maskPrefix(cidr: string): string {
+  if (!cidr || cidr === '-') return '-';
+  const [addr, len] = cidr.split('/');
+  if (!addr) return cidr;
+  return len ? `${maskIpAddress(addr)}/${len}` : maskIpAddress(addr);
+}
+
+function maskHostname(host: string, rawIp?: string): string {
+  let out = host;
+  if (rawIp && rawIp.includes('.')) {
+    const o = rawIp.split('.');
+    if (o.length === 4) {
+      const variants = [
+        o.join('.'),
+        o.join('-'),
+        [...o].reverse().join('.'),
+        [...o].reverse().join('-'),
+        o.join(''),
+      ];
+      for (const v of variants) {
+        if (v.length >= 7) out = out.split(v).join('*.*');
+      }
+    }
+  }
+  return out
     .replace(/\b\d{1,3}(?:[-.]\d{1,3}){2,3}\b/g, '*.*')
     .replace(/\b[0-9a-f]{4}(?::[0-9a-f]{1,4}){2,}\b/gi, '*:*');
+}
+
+function formatDms(deg: number, posHem: string, negHem: string): string {
+  const abs = Math.abs(deg);
+  const d = Math.floor(abs);
+  const mFloat = (abs - d) * 60;
+  const m = Math.floor(mFloat);
+  const s = Math.round((mFloat - m) * 60);
+  return `${d}°${m}′${s}″${deg >= 0 ? posHem : negHem}`;
+}
+
+function isValidIpv4(raw: string): boolean {
+  if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(raw)) return false;
+  return raw.split('.').every((part) => {
+    const n = Number(part);
+    return Number.isInteger(n) && n >= 0 && n <= 255;
+  });
+}
+
+function isNonGlobalIpv4(raw: string): boolean {
+  const [a, b, c, d] = raw.split('.').map(Number);
+  if (a === 0 || a === 10 || a === 127 || a >= 224) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a === 255 && b === 255 && c === 255 && d === 255) return true;
+  return false;
+}
+
+function isPlausibleIpv6(raw: string): boolean {
+  if (!raw.includes(':')) return false;
+  return /^[0-9a-fA-F:.]{2,45}$/.test(raw);
+}
+
+function isNonGlobalIpv6(raw: string): boolean {
+  const low = raw.trim().toLowerCase();
+  if (low === '::' || low === '::1') return true;
+  if (
+    low.startsWith('fe8') ||
+    low.startsWith('fe9') ||
+    low.startsWith('fea') ||
+    low.startsWith('feb')
+  ) {
+    return true;
+  }
+  if (low.startsWith('fc') || low.startsWith('fd') || low.startsWith('ff')) {
+    return true;
+  }
+  if (low.startsWith('2001:db8:') || low.startsWith('100::')) return true;
+  return false;
+}
+
+function isDomainName(raw: string): boolean {
+  if (raw.includes(':') || isValidIpv4(raw)) return false;
+  return /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/.test(
+    raw,
+  );
+}
+
+async function resolveDomainDoh(
+  domain: string,
+): Promise<{ v4?: string; v6?: string }> {
+  const queryType = async (
+    rrType: 'A' | 'AAAA',
+  ): Promise<string | undefined> => {
+    const code = rrType === 'A' ? 1 : 28;
+    const endpoints = [
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=${rrType}`,
+      `https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${rrType}`,
+    ];
+    for (const url of endpoints) {
+      try {
+        const res = await fetchWithTimeout(
+          url,
+          { headers: { Accept: 'application/dns-json' } },
+          4500,
+        );
+        if (!res.ok) continue;
+        const body = (await res.json()) as {
+          Answer?: Array<{ type: number; data: string }>;
+        };
+        for (const ans of body.Answer || []) {
+          const data = String(ans.data || '').trim();
+          if (ans.type === code && data) {
+            if (rrType === 'A' && isValidIpv4(data) && !isNonGlobalIpv4(data)) {
+              return data;
+            }
+            if (
+              rrType === 'AAAA' &&
+              isPlausibleIpv6(data) &&
+              !isNonGlobalIpv6(data)
+            ) {
+              return data;
+            }
+          }
+        }
+      } catch {}
+    }
+    return undefined;
+  };
+
+  const [v4, v6] = await Promise.all([queryType('A'), queryType('AAAA')]);
+  return { v4, v6 };
 }
 
 async function solvePowMainThread(
@@ -343,7 +480,10 @@ async function fetchWithTimeout(
   }
 }
 
-async function probeEndpoint(baseUrl: string): Promise<StackState> {
+async function probeEndpoint(
+  baseUrl: string,
+  targetIp?: string,
+): Promise<StackState> {
   const t0 = performance.now();
   try {
     const chRes = await fetchWithTimeout(
@@ -374,8 +514,11 @@ async function probeEndpoint(baseUrl: string): Promise<StackState> {
       };
     }
 
+    const path = targetIp
+      ? `${baseUrl}/v1/lookup/${encodeURIComponent(targetIp)}`
+      : `${baseUrl}/v1/self`;
     const selfRes = await fetchWithTimeout(
-      `${baseUrl}/v1/self`,
+      path,
       {
         method: 'GET',
         headers,
@@ -389,7 +532,13 @@ async function probeEndpoint(baseUrl: string): Promise<StackState> {
       return { status: 'rate_limited', retryAfterSecs: retry };
     }
     if (!selfRes.ok) {
-      return { status: 'error', errorMessage: `HTTP ${selfRes.status}` };
+      const errBody = (await selfRes.json().catch(() => null)) as {
+        message?: string;
+      } | null;
+      return {
+        status: 'error',
+        errorMessage: errBody?.message || `HTTP ${selfRes.status}`,
+      };
     }
     const payload = (await selfRes.json()) as SelfPayload;
     return {
@@ -400,6 +549,17 @@ async function probeEndpoint(baseUrl: string): Promise<StackState> {
   } catch {
     return { status: 'unreachable' };
   }
+}
+
+function triggerDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1200);
 }
 
 function initIpCheckPage(): void {
@@ -427,6 +587,9 @@ function initIpCheckPage(): void {
   let masked = false;
   let riskFilter: 'all' | 'flagged' = 'all';
   let runSeq = 0;
+  let queryMode: 'self' | 'custom' = 'self';
+  let customTargetLabel = '';
+  let customTargets: { v4?: string; v6?: string } = {};
 
   const states: Record<StackKey, StackState> = {
     v4: { status: 'loading' },
@@ -437,6 +600,15 @@ function initIpCheckPage(): void {
     '[data-ip-mask-toggle]',
   )!;
   const maskLabel = root.querySelector<HTMLElement>('[data-ip-mask-label]')!;
+  const exportPngBtn = root.querySelector<HTMLButtonElement>(
+    '[data-ip-export-png]',
+  )!;
+  const exportPngLabel = root.querySelector<HTMLElement>(
+    '[data-ip-export-png-label]',
+  )!;
+  const exportJsonBtn = root.querySelector<HTMLButtonElement>(
+    '[data-ip-export-json]',
+  )!;
   const copyReportBtn = root.querySelector<HTMLButtonElement>(
     '[data-ip-copy-report]',
   )!;
@@ -451,6 +623,19 @@ function initIpCheckPage(): void {
     '[data-ip-copy-addr-label]',
   )!;
 
+  const queryForm = root.querySelector<HTMLFormElement>(
+    '[data-ip-query-form]',
+  )!;
+  const queryInput = root.querySelector<HTMLInputElement>(
+    '[data-ip-query-input]',
+  )!;
+  const backSelfBtn = root.querySelector<HTMLButtonElement>(
+    '[data-ip-back-self]',
+  )!;
+  const queryStatus = root.querySelector<HTMLElement>(
+    '[data-ip-query-status]',
+  )!;
+
   const banner = root.querySelector<HTMLElement>('[data-ip-banner]')!;
   const bannerText = root.querySelector<HTMLElement>('[data-ip-banner-text]')!;
   const probeMeta = root.querySelector<HTMLElement>('[data-ip-probe-meta]')!;
@@ -462,42 +647,35 @@ function initIpCheckPage(): void {
   const emptyDesc = root.querySelector<HTMLElement>('[data-ip-empty-desc]')!;
 
   const heroAddr = root.querySelector<HTMLElement>('[data-ip-hero-addr]')!;
+  const modePill = root.querySelector<HTMLElement>('[data-ip-mode-pill]')!;
   const countryPill = root.querySelector<HTMLElement>(
     '[data-ip-country-pill]',
   )!;
   const verdictPill = root.querySelector<HTMLElement>(
     '[data-ip-verdict-pill]',
   )!;
+  const ispPill = root.querySelector<HTMLElement>('[data-ip-isp-pill]')!;
   const sublineEl = root.querySelector<HTMLElement>('[data-ip-subline]')!;
 
-  const propAsn = root.querySelector<HTMLElement>('[data-ip-prop-asn]')!;
-  const propAsnNote = root.querySelector<HTMLElement>(
-    '[data-ip-prop-asn-note]',
+  const basicDl = root.querySelector<HTMLElement>('[data-ip-basic-dl]')!;
+  const routingDl = root.querySelector<HTMLElement>('[data-ip-routing-dl]')!;
+
+  const dualIspSummary = root.querySelector<HTMLElement>(
+    '[data-ip-dual-isp-summary]',
   )!;
-  const propIspRows = root.querySelector<HTMLElement>(
-    '[data-ip-prop-isp-rows]',
-  )!;
-  const propIspNote = root.querySelector<HTMLElement>(
-    '[data-ip-prop-isp-note]',
-  )!;
-  const propNative = root.querySelector<HTMLElement>('[data-ip-prop-native]')!;
-  const propNativeNote = root.querySelector<HTMLElement>(
-    '[data-ip-prop-native-note]',
-  )!;
-  const propRiskRange = root.querySelector<HTMLElement>(
-    '[data-ip-prop-risk-range]',
-  )!;
-  const propRiskTags = root.querySelector<HTMLElement>(
-    '[data-ip-prop-risk-tags]',
-  )!;
-  const propRiskNote = root.querySelector<HTMLElement>(
-    '[data-ip-prop-risk-note]',
-  )!;
+  const usageTbody = root.querySelector<HTMLElement>('[data-ip-usage-tbody]')!;
 
   const geoConsensus = root.querySelector<HTMLElement>(
     '[data-ip-geo-consensus]',
   )!;
   const geoTbody = root.querySelector<HTMLElement>('[data-ip-geo-tbody]')!;
+
+  const scoreBarsWrap = root.querySelector<HTMLElement>(
+    '[data-ip-score-bars-wrap]',
+  )!;
+  const scoreBarsGrid = root.querySelector<HTMLElement>(
+    '[data-ip-score-bars]',
+  )!;
   const riskTbody = root.querySelector<HTMLElement>('[data-ip-risk-tbody]')!;
   const filterAllLabel = root.querySelector<HTMLElement>(
     '[data-ip-filter-all-label]',
@@ -512,6 +690,18 @@ function initIpCheckPage(): void {
   const shodanKv = root.querySelector<HTMLElement>('[data-ip-shodan-kv]')!;
   const dnsblBadge = root.querySelector<HTMLElement>('[data-ip-dnsbl-badge]')!;
   const dnsblGrid = root.querySelector<HTMLElement>('[data-ip-dnsbl-grid]')!;
+
+  function showQueryHint(msg: string, isError = false): void {
+    if (!msg) {
+      queryStatus.hidden = true;
+      queryStatus.textContent = '';
+      delete queryStatus.dataset.error;
+      return;
+    }
+    queryStatus.hidden = false;
+    queryStatus.textContent = msg;
+    queryStatus.dataset.error = String(isError);
+  }
 
   function deriveSummary(payload: SelfPayload) {
     const s = payload.sources || {};
@@ -530,22 +720,85 @@ function initIpCheckPage(): void {
     let asn: number | undefined;
     let org: string | undefined;
     let hostname: string | undefined;
+    let timezone: string | undefined;
     for (const id of primaryOrder) {
       const rec = s[id];
       if (!rec) continue;
       if (!asn && rec.asn) asn = rec.asn;
       if (!org && rec.org) org = rec.org;
       if (!hostname && rec.hostname) hostname = rec.hostname;
+      if (!timezone && rec.timezone) timezone = rec.timezone;
     }
     if (!hostname && s.shodan_internetdb?.hostname) {
       hostname = s.shodan_internetdb.hostname;
     }
 
     const bgpPrefix =
-      typeof s.ripestat?.metadata?.bgp_prefix === 'string'
-        ? s.ripestat.metadata.bgp_prefix
+      (typeof s.ripestat?.metadata?.bgp_prefix === 'string' &&
+        s.ripestat.metadata.bgp_prefix) ||
+      (typeof s.ipapi_is?.metadata?.bgp_prefix === 'string' &&
+        s.ipapi_is.metadata.bgp_prefix) ||
+      (typeof s.rdap?.metadata?.cidr === 'string' && s.rdap.metadata.cidr) ||
+      undefined;
+
+    const moas = s.ripestat?.metadata?.moas === true;
+    const originAsns = Array.isArray(s.ripestat?.metadata?.origin_asns)
+      ? (s.ripestat!.metadata!.origin_asns as number[])
+      : [];
+    const rdapHandle =
+      typeof s.rdap?.metadata?.handle === 'string'
+        ? s.rdap.metadata.handle
         : undefined;
-    const rirName = s.ripestat?.rir || s.rdap?.rir;
+
+    const rirName =
+      s.ripestat?.rir || s.rdap?.rir || s.ipapi_is?.rir || s.iplocate?.rir;
+
+    // AS domain & ASN created date
+    let asDomain: string | undefined;
+    for (const id of [
+      'ipapi_is',
+      'ipinfo',
+      'ipinfo_lite',
+      'ip2location',
+      'ipdata',
+    ]) {
+      const d = s[id]?.metadata?.as_domain;
+      if (typeof d === 'string' && d.trim()) {
+        asDomain = d.trim();
+        break;
+      }
+    }
+    const asnCreated =
+      typeof s.ipapi_is?.metadata?.asn_created === 'string'
+        ? s.ipapi_is.metadata.asn_created
+        : undefined;
+
+    // Anycast multi-source check
+    const anycastHits: string[] = [];
+    let anycastObservedFalse = false;
+    for (const [id, name] of [
+      ['ipinfo', 'IPinfo'],
+      ['iplocate', 'IPLocate'],
+      ['ip2location', 'IP2Location'],
+    ] as const) {
+      const v = s[id]?.metadata?.anycast;
+      if (v === true) anycastHits.push(name);
+      else if (v === false) anycastObservedFalse = true;
+    }
+
+    // Coordinates & Continent & Postal from MaxMind / DB-IP MMDB
+    const mmMeta = s.maxmind?.metadata || s.dbip_lite?.metadata || {};
+    const lat = typeof mmMeta.lat === 'number' ? mmMeta.lat : undefined;
+    const lon = typeof mmMeta.lon === 'number' ? mmMeta.lon : undefined;
+    const accuracyKm =
+      typeof mmMeta.accuracy_km === 'number' ? mmMeta.accuracy_km : undefined;
+    const continent =
+      (typeof mmMeta.continent === 'string' && mmMeta.continent) ||
+      (typeof s.ipinfo_lite?.metadata?.continent === 'string' &&
+        s.ipinfo_lite.metadata.continent) ||
+      undefined;
+    const postal =
+      typeof mmMeta.postal === 'string' ? mmMeta.postal : undefined;
 
     // Consensus GeoIP country
     const geoVotes = new Map<string, number>();
@@ -571,6 +824,7 @@ function initIpCheckPage(): void {
     const rirCountry = (
       s.ripestat?.registered_country ||
       s.rdap?.registered_country ||
+      s.ipapi_is?.registered_country ||
       s.maxmind?.registered_country
     )?.toUpperCase();
 
@@ -581,13 +835,43 @@ function initIpCheckPage(): void {
         s.ipregistry?.asn_usage ||
         s.ip2location?.asn_usage ||
         s.ipdata?.asn_usage ||
-        s.abuseipdb?.asn_usage,
+        s.abuseipdb?.asn_usage ||
+        s.dbip?.asn_usage,
     );
     const companyUsage = normalizeUsageUpper(
       s.ipapi_is?.company_usage ||
         s.ipinfo?.company_usage ||
-        s.ipregistry?.company_usage,
+        s.ipregistry?.company_usage ||
+        s.ip2location?.company_usage ||
+        s.iplocate?.company_usage,
     );
+
+    // Mobile carrier multi-source votes
+    const mobileVotes: Array<{ label: string; isMobile: boolean }> = [];
+    for (const { id, label } of DUAL_ISP_SOURCES) {
+      const rec = s[id];
+      if (!rec) continue;
+      const metaMob = rec.metadata?.is_mobile;
+      if (typeof metaMob === 'boolean') {
+        mobileVotes.push({ label, isMobile: metaMob });
+      } else {
+        const u = normalizeUsageUpper(rec.asn_usage || rec.company_usage);
+        if (u !== '-') {
+          mobileVotes.push({ label, isMobile: u === 'MOBILE' });
+        }
+      }
+    }
+
+    // Cloudflare Radar ASN bot/human ratio
+    const radarMeta = s.cloudflare_radar?.metadata;
+    const botPct =
+      typeof radarMeta?.bot_pct === 'number' ? radarMeta.bot_pct : undefined;
+    const humanPct =
+      typeof radarMeta?.human_pct === 'number'
+        ? radarMeta.human_pct
+        : undefined;
+    const radarRange =
+      typeof radarMeta?.date_range === 'string' ? radarMeta.date_range : '7d';
 
     // Scores & aggregated boolean flags
     const scores: number[] = [];
@@ -597,6 +881,8 @@ function initIpCheckPage(): void {
       tor: 0,
       datacenter: 0,
       abuser: 0,
+      robot: 0,
+      relay: 0,
     };
     for (const { id } of RISK_SOURCES) {
       const rec = s[id];
@@ -604,10 +890,22 @@ function initIpCheckPage(): void {
       if (rec.score && rec.score.max > 0) {
         scores.push(Math.round((rec.score.score / rec.score.max) * 100));
       }
-      for (const k of Object.keys(flagHits)) {
-        if (rec.flags?.[k as keyof NonNullable<SourceData['flags']>] === true) {
-          flagHits[k] += 1;
-        }
+      for (const k of [
+        'proxy',
+        'vpn',
+        'tor',
+        'datacenter',
+        'abuser',
+        'robot',
+      ] as const) {
+        if (rec.flags?.[k] === true) flagHits[k] += 1;
+      }
+      if (
+        rec.metadata?.relay === true ||
+        rec.metadata?.residential_proxy === true ||
+        Boolean(rec.metadata?.privacy_service)
+      ) {
+        flagHits.relay += 1;
       }
     }
 
@@ -622,8 +920,21 @@ function initIpCheckPage(): void {
       asn,
       org,
       hostname,
+      timezone,
       bgpPrefix,
+      moas,
+      originAsns,
+      rdapHandle,
       rirName,
+      asDomain,
+      asnCreated,
+      anycastHits,
+      anycastObservedFalse,
+      lat,
+      lon,
+      accuracyKm,
+      continent,
+      postal,
       rirCountry,
       topGeoCountry,
       topGeoCount,
@@ -633,6 +944,10 @@ function initIpCheckPage(): void {
       bestRegion,
       asnUsage,
       companyUsage,
+      mobileVotes,
+      botPct,
+      humanPct,
+      radarRange,
       scores,
       flagHits,
       isNativeMatch,
@@ -650,8 +965,10 @@ function initIpCheckPage(): void {
         `[data-ip-tab-chip="${key}"]`,
       )!;
       const st = states[key];
+      const isSelected = activeStack === key;
 
-      tab.setAttribute('aria-selected', String(activeStack === key));
+      tab.setAttribute('aria-selected', String(isSelected));
+      tab.setAttribute('tabindex', isSelected ? '0' : '-1');
       dot.className = 'ip-status-dot';
       if (st.status === 'loading') {
         dot.classList.add('ip-dot-loading');
@@ -663,360 +980,347 @@ function initIpCheckPage(): void {
         dot.classList.add('ip-dot-warn');
         chip.textContent = isEn ? 'Rate limited' : '请求过快';
       } else {
-        chip.textContent = isEn ? 'Not connected' : '未连接';
+        chip.textContent =
+          queryMode === 'custom'
+            ? isEn
+              ? 'No record'
+              : '无此栈记录'
+            : isEn
+              ? 'Not connected'
+              : '未连接';
       }
     });
 
+    backSelfBtn.hidden = queryMode === 'self';
     const cur = states[activeStack];
     if (cur.status === 'ready' && cur.data) {
       const count = Object.keys(cur.data.sources || {}).length;
       probeMeta.textContent = isEn
-        ? `${count} databases returned · ${cur.elapsedMs ?? 0} ms`
-        : `已返回 ${count} 家数据库 · 耗时 ${cur.elapsedMs ?? 0} ms`;
+        ? `${count} sources returned · ${cur.elapsedMs ?? 0} ms`
+        : `已返回 ${count} 项数据源 · 耗时 ${cur.elapsedMs ?? 0} ms`;
     } else if (cur.status === 'loading') {
-      probeMeta.textContent = isEn ? 'Probing exit IP…' : '正在连接测试节点…';
+      probeMeta.textContent = isEn ? 'Probing target…' : '正在连接测试节点…';
     } else {
-      probeMeta.textContent = isEn ? 'Unavailable' : '未连接';
+      probeMeta.textContent = isEn ? 'Unavailable' : '未就绪';
     }
 
+    const curReady = cur.status === 'ready' && Boolean(cur.data);
     const anyReady =
       states.v4.status === 'ready' || states.v6.status === 'ready';
+    exportPngBtn.disabled = !curReady;
+    exportJsonBtn.disabled = !anyReady;
     copyReportBtn.disabled = !anyReady;
   }
 
-  function renderActiveStack(): void {
-    renderTabsAndMeta();
-    const panel = root!.querySelector<HTMLElement>('#ip-stack-panel')!;
-    panel.setAttribute(
-      'aria-labelledby',
-      activeStack === 'v4' ? 'ip-tab-v4' : 'ip-tab-v6',
-    );
+  function renderProfileColumns(
+    payload: SelfPayload,
+    sum: ReturnType<typeof deriveSummary>,
+  ): void {
+    const regDisplay = sum.rirCountry
+      ? `[${sum.rirCountry}] ${countryName(sum.rirCountry)}${sum.rirName ? ` · ${sum.rirName}` : ''}`
+      : sum.rirName || '-';
 
-    const st = states[activeStack];
-
-    if (st.status === 'loading') {
-      banner.hidden = false;
-      banner.className = 'ip-state-banner ip-banner-info';
-      bannerText.textContent = isEn
-        ? 'Verifying request locally, loading results…'
-        : '正在本地完成防刷校验，马上加载检测结果…';
-      contentWrap.hidden = false;
-      emptyBox.hidden = true;
-      return;
-    }
-
-    if (st.status !== 'ready' || !st.data) {
-      banner.hidden = true;
-      contentWrap.hidden = true;
-      emptyBox.hidden = false;
-      if (st.status === 'rate_limited') {
-        emptyTitle.textContent = isEn
-          ? 'Too Many Requests'
-          : '短时间内检测次数过多';
-        emptyDesc.textContent = isEn
-          ? `Rate limit reached. Please wait ${st.retryAfterSecs ?? 30} seconds and click Retest.`
-          : `触发频率限制，请等待 ${st.retryAfterSecs ?? 30} 秒后再点「重新检测」。`;
-      } else if (activeStack === 'v6' && states.v4.status === 'ready') {
-        emptyTitle.textContent = isEn
-          ? 'No IPv6 Connectivity Detected'
-          : '未检测到 IPv6 连接';
-        emptyDesc.textContent = isEn
-          ? `Could not reach the IPv6-only test endpoint (${v6Url}). Your current network or proxy route is IPv4-only.`
-          : `无法连接纯 IPv6 测试节点（${v6Url}），当前本地网络或代理分流规则仅走 IPv4。`;
-      } else if (activeStack === 'v4' && states.v6.status === 'ready') {
-        emptyTitle.textContent = isEn
-          ? 'No IPv4 Connectivity Detected'
-          : '未检测到 IPv4 连接';
-        emptyDesc.textContent = isEn
-          ? `Could not reach the IPv4-only test endpoint (${v4Url}). Your current network is IPv6-only.`
-          : `无法连接纯 IPv4 测试节点（${v4Url}），当前网络仅走 IPv6。`;
-      } else {
-        emptyTitle.textContent = isEn
-          ? 'Could Not Reach Test Gateway'
-          : '暂时无法连接检测节点';
-        emptyDesc.textContent = isEn
-          ? 'Check your network or proxy settings and click Retest to try again.'
-          : '请检查当前网络连接或代理规则，稍后点击右上角「重新检测」重试。';
-      }
-      geoConsensus.hidden = true;
-      geoTbody.innerHTML = `<tr><td colspan="5" class="data-missing">-</td></tr>`;
-      riskTbody.innerHTML = `<tr><td colspan="7" class="data-missing">-</td></tr>`;
-      shodanBadge.textContent = '-';
-      shodanKv.innerHTML = `<div class="ip-kv-row"><span class="ip-kv-key">${isEn ? 'Open Ports' : '开放端口'}</span><span class="ip-kv-val mono">-</span></div>`;
-      dnsblBadge.textContent = '-';
-      dnsblGrid.innerHTML = '';
-      return;
-    }
-
-    contentWrap.hidden = false;
-    emptyBox.hidden = true;
-
-    const payload = st.data;
-    const degraded = payload.degraded || {};
-    const hasBudgetSkip = Object.values(degraded).includes('budget_exceeded');
-    if (hasBudgetSkip) {
-      banner.hidden = false;
-      banner.className = 'ip-state-banner ip-banner-warn';
-      bannerText.textContent = isEn
-        ? 'Uncached paid databases were temporarily skipped due to high query volume from this ASN; RIR records, offline databases, and cached results are shown below.'
-        : '当前网段短时间内新查询较多，未命中缓存的付费库已暂时跳过；RIR 分配记录、离线库与已缓存结果照常显示。';
-    } else {
-      banner.hidden = true;
-    }
-
-    const sum = deriveSummary(payload);
-    const shownIp = masked ? maskIpAddress(payload.ip) : payload.ip;
-    heroAddr.textContent = shownIp;
-    copyAddrBtn.hidden = false;
-
-    // Country pill
-    if (sum.topGeoCountry) {
-      const locParts = [
-        sum.topGeoCountry,
-        countryName(sum.topGeoCountry),
-        sum.bestRegion,
-        sum.bestCity,
-      ].filter(Boolean);
-      const divergent = sum.sortedVotes.length > 1;
-      countryPill.className = `ip-pill ${divergent ? 'ip-pill-warn' : 'ip-pill-blue'}`;
-      countryPill.textContent = locParts.join(' · ');
-    } else {
-      countryPill.className = 'ip-pill ip-pill-neutral';
-      countryPill.textContent = '-';
-    }
-
-    // Verdict pill
-    verdictPill.hidden = false;
-    const dualIsp =
-      sum.asnUsage === 'ISP' &&
-      (sum.companyUsage === 'ISP' || sum.companyUsage === '-');
-    if (sum.isBroadcast) {
-      verdictPill.className = 'ip-pill ip-pill-warn';
-      verdictPill.textContent = isEn
-        ? `Broadcast IP (${sum.rirCountry} -> ${sum.topGeoCountry})`
-        : `广播 IP（注册国 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`;
-    } else if (dualIsp && sum.isNativeMatch) {
-      verdictPill.className = 'ip-pill ip-pill-ok';
-      verdictPill.textContent = isEn
-        ? 'Dual-ISP Residential · RIR Matches GeoIP'
-        : '双 ISP 家宽 · RIR 与定位一致';
-    } else if (sum.isNativeMatch) {
-      verdictPill.className = 'ip-pill ip-pill-ok';
-      verdictPill.textContent = isEn
-        ? `RIR Matches GeoIP (${sum.rirCountry})`
-        : `RIR 与定位一致（${sum.rirCountry}）`;
-    } else {
-      verdictPill.className = 'ip-pill ip-pill-neutral';
-      verdictPill.textContent =
-        sum.asnUsage !== '-' ? sum.asnUsage : payload.family.toUpperCase();
-    }
-
-    // Subline
-    const subParts: string[] = [];
-    if (sum.asn) {
-      subParts.push(`AS${sum.asn}${sum.org ? ` · ${sum.org}` : ''}`);
-    } else if (sum.org) {
-      subParts.push(sum.org);
-    }
-    if (sum.bgpPrefix) {
-      subParts.push(isEn ? `Prefix ${sum.bgpPrefix}` : `网段 ${sum.bgpPrefix}`);
-    }
-    if (sum.hostname) {
-      const shownHost = masked ? maskHostname(sum.hostname) : sum.hostname;
-      subParts.push(`PTR ${shownHost}`);
-    }
-    sublineEl.innerHTML = subParts
-      .map((item) => `<span>${esc(item)}</span>`)
-      .join('');
-
-    // Prop 1: ASN & Prefix
-    propAsn.textContent = sum.asn
-      ? `AS${sum.asn}${sum.rirName ? ` · ${sum.rirName}` : ''}`
+    const geoDisplay = sum.topGeoCountry
+      ? `[${sum.topGeoCountry}] ${countryName(sum.topGeoCountry)}${sum.continent ? `, ${sum.continent}` : ''} (${sum.topGeoCount}/${sum.totalGeoVoters})`
       : '-';
-    propAsnNote.textContent = sum.org
-      ? `${sum.org}${sum.bgpPrefix ? ` (${sum.bgpPrefix})` : ''}`
-      : isEn
-        ? 'No autonomous system holder returned.'
-        : '未查到自治系统持有人名称。';
 
-    // Prop 2: ISP vs Datacenter
-    const asnPill = usageFriendlyPill(sum.asnUsage, isEn);
-    const compPill = usageFriendlyPill(sum.companyUsage, isEn);
-    propIspRows.innerHTML = `
-      <div class="ip-dual-isp-row">
-        <span class="ip-dual-isp-key">${isEn ? 'ASN Type' : 'ASN 归属'}</span>
-        <span class="ip-pill ${asnPill.tone} mono">${esc(asnPill.text)}</span>
+    const cityParts = [sum.bestCity, sum.bestRegion, sum.postal].filter(
+      Boolean,
+    );
+    const cityDisplay = cityParts.length > 0 ? cityParts.join(', ') : '-';
+
+    let coordHtml = '<span class="data-missing mono">-</span>';
+    if (sum.lat !== undefined && sum.lon !== undefined) {
+      if (masked) {
+        coordHtml = `<span class="data-missing">${esc(isEn ? 'Hidden while IP mask is active' : '已随 IP 打码隐藏精确坐标')}</span>`;
+      } else {
+        const dms = `${formatDms(sum.lat, 'N', 'S')}, ${formatDms(sum.lon, 'E', 'W')}`;
+        const acc =
+          sum.accuracyKm !== undefined ? ` (±${sum.accuracyKm} km)` : '';
+        const zoom = sum.accuracyKm && sum.accuracyKm > 200 ? 6 : 11;
+        const mapHref = `https://www.google.com/maps/@${sum.lat},${sum.lon},${zoom}z`;
+        coordHtml = `<span class="mono">${esc(dms + acc)}</span> <a class="ip-ext-link mono" href="${esc(mapHref)}" target="_blank" rel="noopener noreferrer">${esc(isEn ? 'Map ↗' : '地图 ↗')}</a>`;
+      }
+    }
+
+    let allocBadge = '<span class="data-missing mono">-</span>';
+    if (sum.isBroadcast) {
+      allocBadge = `<span class="ip-pill ip-pill-warn">${esc(
+        isEn
+          ? `Broadcast IP (${sum.rirCountry} -> ${sum.topGeoCountry})`
+          : `广播 IP（注册地 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`,
+      )}</span>`;
+    } else if (sum.isNativeMatch) {
+      allocBadge = `<span class="ip-pill ip-pill-ok">${esc(
+        isEn
+          ? `Native IP (${sum.rirCountry} matches GeoIP)`
+          : `原生 IP（注册地与定位均为 ${sum.rirCountry}）`,
+      )}</span>`;
+    }
+
+    basicDl.innerHTML = `
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'ASN & Org' : '自治系统与组织')}</dt>
+        <dd class="mono">${sum.asn ? `<strong>AS${sum.asn}</strong>` : '-'}${sum.org ? ` · ${esc(sum.org)}` : ''}</dd>
       </div>
-      <div class="ip-dual-isp-row">
-        <span class="ip-dual-isp-key">${isEn ? 'Block Holder' : '网段持有人'}</span>
-        <span class="ip-pill ${compPill.tone} mono">${esc(compPill.text)}</span>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'RIR Registration' : 'RIR 注册地')}</dt>
+        <dd>${esc(regDisplay)}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'GeoIP Consensus' : '定位共识')}</dt>
+        <dd>${esc(geoDisplay)}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'City / Region' : '城市与州省')}</dt>
+        <dd>${esc(cityDisplay)}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Timezone' : '时区')}</dt>
+        <dd class="mono">${esc(sum.timezone || '-')}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Coordinates' : '坐标与精度半径')}</dt>
+        <dd>${coordHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Allocation Type' : '原生 / 广播判定')}</dt>
+        <dd>${allocBadge}</dd>
       </div>
     `;
-    if (sum.asnUsage === 'ISP' && sum.companyUsage === 'ISP') {
-      propIspNote.textContent = isEn
-        ? 'Both routing ASN and block holder belong to a broadband ISP.'
-        : '宣告 ASN 与网段持有人均为宽带运营商，属双 ISP 家宽。';
-    } else if (sum.asnUsage === 'HOSTING' || sum.companyUsage === 'HOSTING') {
-      propIspNote.textContent = isEn
-        ? 'Classified as datacenter or IP-leasing range.'
-        : '标记为机房或 IP 租赁网段，部分流媒体与网站会按机房出口对待。';
-    } else {
-      propIspNote.textContent = '';
-    }
 
-    // Prop 3: Native vs Broadcast
-    if (sum.isBroadcast) {
-      propNative.innerHTML = `<span class="ip-pill ip-pill-warn">${esc(
+    const ptrDisplay = sum.hostname
+      ? masked
+        ? maskHostname(sum.hostname, payload.ip)
+        : sum.hostname
+      : '-';
+
+    const prefixDisplay = sum.bgpPrefix
+      ? masked
+        ? maskPrefix(sum.bgpPrefix)
+        : sum.bgpPrefix
+      : '-';
+
+    const moasHtml = sum.moas
+      ? ` <span class="ip-pill ip-pill-warn mono">${esc(
+          isEn
+            ? `MOAS (${sum.originAsns.map((n) => `AS${n}`).join(', ')})`
+            : `多源宣告冲突 (${sum.originAsns.map((n) => `AS${n}`).join(', ')})`,
+        )}</span>`
+      : '';
+
+    const handleHtml = sum.rdapHandle
+      ? ` <span class="data-missing mono">(${esc(sum.rdapHandle)})</span>`
+      : '';
+
+    const asnCreatedStr = sum.asnCreated
+      ? `${sum.asnCreated}${sum.rirName ? ` · ${sum.rirName}` : ''}`
+      : '-';
+
+    let anycastHtml = '<span class="data-missing mono">-</span>';
+    if (sum.anycastHits.length > 0) {
+      anycastHtml = `<span class="ip-pill ip-pill-teal">${esc(
         isEn
-          ? `Broadcast (${sum.rirCountry} -> ${sum.topGeoCountry})`
-          : `广播 IP（注册国 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`,
+          ? `Yes (${sum.anycastHits.join(', ')})`
+          : `是（${sum.anycastHits.join('、')}）`,
       )}</span>`;
-      propNativeNote.textContent = isEn
-        ? `RIR top-level allocation is ${sum.rirCountry}, while most GeoIP databases localize to ${sum.topGeoCountry}.`
-        : `RIR 顶层分配记录为 ${sum.rirCountry}，主流定位库显示在 ${sum.topGeoCountry}。`;
-    } else if (sum.isNativeMatch) {
-      propNative.innerHTML = `<span class="ip-pill ip-pill-ok">${esc(
-        isEn
-          ? `RIR & GeoIP Both ${sum.rirCountry}`
-          : `RIR 顶层与定位均为 ${sum.rirCountry}`,
-      )}</span>`;
-      propNativeNote.textContent = isEn
-        ? `RIR top-level allocation matches GeoIP consensus (${sum.topGeoCount}/${sum.totalGeoVoters}); verify physical location with latency.`
-        : `RIR 顶层分配国与 ${sum.topGeoCount}/${sum.totalGeoVoters} 家定位库一致；实际物理机房仍需结合延迟判断。`;
-    } else {
-      propNative.innerHTML = `<span class="ip-pill ip-pill-neutral">${esc(
-        sum.topGeoCountry || sum.rirCountry || '-',
-      )}</span>`;
-      propNativeNote.textContent = '';
+    } else if (sum.anycastObservedFalse) {
+      anycastHtml = esc(isEn ? 'No (Unicast)' : '否（单播 Unicast）');
     }
 
-    // Prop 4: Fraud score & flags
-    if (sum.scores.length > 0) {
-      const minS = Math.min(...sum.scores);
-      const maxS = Math.max(...sum.scores);
-      propRiskRange.textContent =
-        minS === maxS ? `${minS} / 100` : `${minS}–${maxS} / 100`;
-    } else {
-      propRiskRange.textContent = '-';
+    let mobileHtml = '<span class="data-missing mono">-</span>';
+    if (sum.mobileVotes.length > 0) {
+      const yesCount = sum.mobileVotes.filter((v) => v.isMobile).length;
+      const dots = sum.mobileVotes
+        .map(
+          (v) =>
+            `<span class="ip-vote-seg ${v.isMobile ? 'ip-vote-seg-yes' : 'ip-vote-seg-no'}" title="${esc(`${v.label}: ${v.isMobile ? 'MOBILE' : 'Non-mobile'}`)}"></span>`,
+        )
+        .join('');
+      mobileHtml = `<span class="ip-vote-dots">${dots}</span> <span class="mono">${yesCount} / ${sum.mobileVotes.length} ${esc(isEn ? 'databases' : '家判移动网')}</span>`;
     }
 
-    const tagSpecs: Array<[string, string, string]> = [
-      ['proxy', 'Proxy', '代理'],
-      ['vpn', 'VPN', 'VPN'],
-      ['tor', 'Tor', 'Tor'],
-      ['datacenter', 'DC', '机房'],
-      ['abuser', 'Abuse', '滥用'],
-    ];
-    propRiskTags.innerHTML = tagSpecs
-      .map(([key, enLbl, zhLbl]) => {
-        const hits = sum.flagHits[key] || 0;
-        const hit = hits > 0;
-        const tone = hit
-          ? key === 'datacenter'
+    let radarHtml = '<span class="data-missing mono">-</span>';
+    if (sum.botPct !== undefined && sum.humanPct !== undefined) {
+      const bW = Math.max(0, Math.min(100, sum.botPct));
+      const hW = Math.max(0, 100 - bW);
+      const tone =
+        sum.botPct >= 45
+          ? 'ip-pill-danger'
+          : sum.botPct >= 20
             ? 'ip-pill-warn'
-            : 'ip-pill-danger'
-          : 'ip-pill-ok';
-        const word = isEn
-          ? `${enLbl} ${hit ? `Yes (${hits})` : 'No'}`
-          : `${zhLbl} ${hit ? `是 (${hits})` : '否'}`;
-        return `<span class="ip-pill ${tone}">${esc(word)}</span>`;
-      })
-      .join('');
-
-    const gnMeta = payload.sources.greynoise?.metadata;
-    if (gnMeta?.noise === true) {
-      propRiskNote.textContent = isEn
-        ? 'Mass-scanning activity recorded on GreyNoise.'
-        : 'GreyNoise 近期检出全网端口扫描记录。';
-    } else if (gnMeta?.riot === true) {
-      propRiskNote.textContent = isEn
-        ? 'Listed in GreyNoise RIOT common public services.'
-        : 'GreyNoise 归入 RIOT 常见公共服务库。';
-    } else if (payload.sources.greynoise) {
-      propRiskNote.textContent = isEn
-        ? 'No mass-scanning activity recorded on GreyNoise.'
-        : 'GreyNoise 未见扫描记录。';
-    } else {
-      propRiskNote.textContent = '';
+            : 'ip-pill-ok';
+      radarHtml = `
+        <span class="ip-bot-bar-wrap">
+          <span class="ip-bot-bar" aria-hidden="true">
+            <span class="ip-bot-seg-bot" style="width:${bW.toFixed(1)}%"></span>
+            <span class="ip-bot-seg-human" style="width:${hW.toFixed(1)}%"></span>
+          </span>
+          <span class="ip-pill ${tone} mono">${esc(
+            isEn
+              ? `Bot ${sum.botPct.toFixed(1)}% / Human ${sum.humanPct.toFixed(1)}% (${sum.radarRange})`
+              : `机器人 ${sum.botPct.toFixed(1)}% / 人类 ${sum.humanPct.toFixed(1)}%（近 ${sum.radarRange}）`,
+          )}</span>
+        </span>
+      `;
     }
 
-    // Section 1: 5-Column Geolocation & RIR Table
-    if (sum.totalGeoVoters > 0) {
-      geoConsensus.hidden = false;
-      if (sum.sortedVotes.length === 1) {
-        geoConsensus.className = 'ip-pill ip-pill-neutral mono';
-        geoConsensus.textContent = isEn
-          ? `${sum.totalGeoVoters}/${sum.totalGeoVoters} GeoIP agree: ${sum.topGeoCountry}`
-          : `${sum.totalGeoVoters} 家定位一致：${sum.topGeoCountry}`;
-      } else {
-        geoConsensus.className = 'ip-pill ip-pill-warn mono';
-        const summaryStr = sum.sortedVotes
-          .map(([cc, cnt]) => `${cnt} ${cc}`)
-          .join(' · ');
-        geoConsensus.textContent = isEn
-          ? `GeoIP split: ${summaryStr}`
-          : `定位分歧：${summaryStr}`;
+    routingDl.innerHTML = `
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Reverse DNS (PTR)' : '反向解析 (PTR)')}</dt>
+        <dd class="mono">${esc(ptrDisplay)}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'AS Domain' : 'AS 官网域名')}</dt>
+        <dd class="mono">${esc(sum.asDomain || '-')}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'BGP Prefix' : 'BGP 宣告前缀')}</dt>
+        <dd class="mono">${esc(prefixDisplay)}${moasHtml}${handleHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'ASN Created' : 'ASN 注册时间')}</dt>
+        <dd class="mono">${esc(asnCreatedStr)}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Anycast' : 'Anycast 任播')}</dt>
+        <dd>${anycastHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Mobile Carrier' : '移动蜂窝网络')}</dt>
+        <dd>${mobileHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'ASN Bot Traffic' : 'ASN 机器人流量')}</dt>
+        <dd>${radarHtml}</dd>
+      </div>
+    `;
+  }
+
+  function renderDualIspMatrix(payload: SelfPayload): void {
+    const s = payload.sources || {};
+    const asnCells: string[] = [];
+    const orgCells: string[] = [];
+    let dualIspPairs = 0;
+    let dualBothIsp = 0;
+    let hostingCount = 0;
+
+    for (const { id } of DUAL_ISP_SOURCES) {
+      const rec = s[id];
+      const uAsn = normalizeUsageUpper(rec?.asn_usage);
+      const uOrg = normalizeUsageUpper(rec?.company_usage);
+      asnCells.push(`<td>${renderUsageBadge(uAsn)}</td>`);
+      orgCells.push(`<td>${renderUsageBadge(uOrg)}</td>`);
+      if (uAsn !== '-' && uOrg !== '-') {
+        dualIspPairs += 1;
+        if (uAsn === 'ISP' && uOrg === 'ISP') dualBothIsp += 1;
       }
+      if (uAsn === 'HOSTING' || uOrg === 'HOSTING') hostingCount += 1;
+    }
+
+    usageTbody.innerHTML = `
+      <tr>
+        <td class="ip-matrix-dim">${esc(isEn ? 'ASN Usage' : '使用类型 (ASN)')}</td>
+        ${asnCells.join('')}
+      </tr>
+      <tr>
+        <td class="ip-matrix-dim">${esc(isEn ? 'Company Usage' : '公司类型 (Org)')}</td>
+        ${orgCells.join('')}
+      </tr>
+    `;
+
+    dualIspSummary.hidden = false;
+    if (dualBothIsp > 0 && hostingCount === 0) {
+      dualIspSummary.className = 'ip-pill ip-pill-ok mono';
+      dualIspSummary.textContent = isEn
+        ? `Dual-ISP Residential (${dualBothIsp}/${dualIspPairs})`
+        : `双 ISP 家宽（${dualBothIsp}/${dualIspPairs} 家双字段库一致）`;
+    } else if (dualBothIsp > 0 && hostingCount > 0) {
+      dualIspSummary.className = 'ip-pill ip-pill-warn mono';
+      dualIspSummary.textContent = isEn
+        ? `Mixed ISP / HOSTING (${dualBothIsp} ISP · ${hostingCount} HOSTING)`
+        : `家宽与机房判定分歧（${dualBothIsp} 家双 ISP · ${hostingCount} 家判机房）`;
+    } else if (hostingCount > 0) {
+      dualIspSummary.className = 'ip-pill ip-pill-warn mono';
+      dualIspSummary.textContent = isEn
+        ? `Datacenter / Hosting (${hostingCount} DBs)`
+        : `机房托管网段（${hostingCount} 家判 HOSTING）`;
+    } else {
+      dualIspSummary.className = 'ip-pill ip-pill-neutral mono';
+      dualIspSummary.textContent = isEn ? 'Standard Network' : '常规网络属性';
+    }
+  }
+
+  function renderGeoTable(
+    payload: SelfPayload,
+    sum: ReturnType<typeof deriveSummary>,
+  ): void {
+    const degraded = payload.degraded || {};
+    const geoRowsHtml: string[] = [];
+
+    if (sum.topGeoCountry && sum.totalGeoVoters > 0) {
+      geoConsensus.hidden = false;
+      geoConsensus.className = `ip-pill mono ${sum.topGeoCount === sum.totalGeoVoters ? 'ip-pill-ok' : 'ip-pill-warn'}`;
+      geoConsensus.textContent = isEn
+        ? `Majority GeoIP: ${sum.topGeoCountry} (${sum.topGeoCount}/${sum.totalGeoVoters})`
+        : `多数派定位：${countryName(sum.topGeoCountry)} ${sum.topGeoCountry}（${sum.topGeoCount}/${sum.totalGeoVoters} 家）`;
     } else {
       geoConsensus.hidden = true;
     }
 
-    const geoRowsHtml: string[] = [];
     for (const { id, label } of GEO_SOURCES) {
-      if (id === 'ipinfo_lite' && payload.sources.ipinfo) continue;
-      if (id === 'dbip_lite' && payload.sources.dbip) continue;
       const rec = payload.sources[id];
       const deg = degraded[id];
       if (!rec && !deg) continue;
 
       if (!rec && deg) {
-        const skipMsg =
+        const skipNote =
           deg === 'budget_exceeded'
             ? isEn
-              ? '- (Skipped: quota protection)'
+              ? '- (Quota protected)'
               : '-（配额保护跳过）'
             : '-';
         geoRowsHtml.push(`
           <tr>
             <td><span class="ip-source-name">${esc(label)}</span></td>
-            <td class="data-missing">-</td>
-            <td class="data-missing">${esc(skipMsg)}</td>
-            <td class="data-missing">-</td>
-            <td class="data-missing">-</td>
+            <td class="data-missing mono">${esc(skipNote)}</td>
+            <td class="data-missing mono">-</td>
+            <td class="data-missing mono">-</td>
+            <td class="data-missing mono">-</td>
           </tr>
         `);
         continue;
       }
 
-      const rirCell = rec.registered_country
-        ? `${rec.registered_country.toUpperCase()}${rec.rir ? ` (${rec.rir})` : ''}`
-        : rec.rir || '-';
+      const regParts: string[] = [];
+      if (rec.rir) regParts.push(rec.rir.toUpperCase());
+      if (rec.registered_country) {
+        const rc = rec.registered_country.toUpperCase();
+        regParts.push(`${countryName(rc)} (${rc})`);
+      }
+      const regCell = regParts.length > 0 ? regParts.join(' · ') : '-';
 
       let geoCell = '-';
       if (rec.geo_country) {
-        const cc = rec.geo_country.toUpperCase();
-        const parts = [cc, rec.region, rec.city].filter(Boolean);
-        const mismatch =
-          sum.topGeoCountry &&
-          cc !== sum.topGeoCountry &&
-          sum.sortedVotes.length > 1;
-        const cnWarn = cc === 'CN' && sum.topGeoCountry !== 'CN';
-        if (mismatch || cnWarn) {
-          geoCell = `<span class="ip-pill ip-pill-warn">${esc(parts.join(' · '))}</span>`;
-        } else {
-          geoCell = esc(parts.join(' · '));
-        }
+        const gc = rec.geo_country.toUpperCase();
+        const place = [countryName(gc), rec.region, rec.city]
+          .filter(Boolean)
+          .join(' · ');
+        geoCell = `${place} (${gc})`;
       }
 
-      const asnTypeCell = normalizeUsageUpper(rec.asn_usage);
-      const holderCell = rec.org || '-';
+      const usageVal = normalizeUsageUpper(rec.asn_usage || rec.company_usage);
+      const holderParts: string[] = [];
+      if (rec.asn) holderParts.push(`AS${rec.asn}`);
+      if (rec.org) holderParts.push(rec.org);
+      const holderCell = holderParts.length > 0 ? holderParts.join(' · ') : '-';
 
       geoRowsHtml.push(`
         <tr>
           <td><span class="ip-source-name">${esc(label)}</span></td>
-          <td>${esc(rirCell)}</td>
-          <td>${geoCell}</td>
-          <td>${asnTypeCell === '-' ? '<span class="data-missing">-</span>' : esc(asnTypeCell)}</td>
+          <td>${regCell === '-' ? '<span class="data-missing">-</span>' : esc(regCell)}</td>
+          <td>${geoCell === '-' ? '<span class="data-missing">-</span>' : esc(geoCell)}</td>
+          <td>${renderUsageBadge(usageVal)}</td>
           <td>${holderCell === '-' ? '<span class="data-missing">-</span>' : esc(holderCell)}</td>
         </tr>
       `);
@@ -1024,143 +1328,112 @@ function initIpCheckPage(): void {
     geoTbody.innerHTML =
       geoRowsHtml.join('') ||
       `<tr><td colspan="5" class="data-missing">-</td></tr>`;
+  }
 
-    // Section 2: 7-Column Fraud Score & Risk Flags Table
-    renderRiskTable(payload);
+  function scoreToneVar(pct: number): string {
+    if (pct >= 75) return 'var(--danger)';
+    if (pct >= 35) return 'var(--warning)';
+    return 'var(--success)';
+  }
 
-    // Section 3A: Shodan InternetDB
-    const shodan = payload.sources.shodan_internetdb;
-    if (payload.family === 'ipv6') {
-      shodanBadge.className = 'ip-pill ip-pill-neutral mono';
-      shodanBadge.textContent = isEn ? 'IPv4 Only' : '仅支持 IPv4';
-      shodanKv.innerHTML = `
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Coverage' : '说明'}</span>
-          <span class="ip-kv-val">${isEn ? 'Shodan InternetDB only indexes IPv4 addresses.' : 'Shodan InternetDB 目前仅收录 IPv4 地址。'}</span>
-        </div>
-      `;
-    } else if (shodan) {
-      const ports = Array.isArray(shodan.metadata?.ports)
-        ? (shodan.metadata!.ports as number[])
-        : [];
-      const vulns = Array.isArray(shodan.metadata?.vulns)
-        ? (shodan.metadata!.vulns as string[])
-        : [];
-      const tags = Array.isArray(shodan.metadata?.tags)
-        ? (shodan.metadata!.tags as string[])
-        : [];
-      const vulnsCount =
-        typeof shodan.metadata?.vulns_count === 'number'
-          ? shodan.metadata.vulns_count
-          : vulns.length;
+  function scoreTextInkVar(pct: number): string {
+    if (pct >= 75) return 'var(--ip-danger-ink)';
+    if (pct >= 35) return 'var(--ip-warn-ink)';
+    return 'var(--ip-ok-ink)';
+  }
 
-      if (vulnsCount > 0) {
-        shodanBadge.className = 'ip-pill ip-pill-danger mono';
-        shodanBadge.textContent = isEn
-          ? `${ports.length} ports · ${vulnsCount} CVEs`
-          : `${ports.length} 个开放端口 · ${vulnsCount} 条漏洞`;
-      } else if (ports.length > 0) {
-        shodanBadge.className = 'ip-pill ip-pill-warn mono';
-        shodanBadge.textContent = isEn
-          ? `${ports.length} open ports`
-          : `${ports.length} 个开放端口`;
-      } else {
-        shodanBadge.className = 'ip-pill ip-pill-ok mono';
-        shodanBadge.textContent = isEn ? 'No open ports' : '无开放端口';
+  function renderScoreBars(payload: SelfPayload): void {
+    const s = payload.sources || {};
+    const bars: Array<{
+      name: string;
+      scope: string;
+      pct: number;
+      label: string;
+    }> = [];
+
+    const pushSimple = (
+      id: string,
+      name: string,
+      scope: string,
+      suffix = '',
+    ) => {
+      const sc = s[id]?.score;
+      if (!sc || sc.max <= 0) return;
+      const pct = Math.round((sc.score / sc.max) * 100);
+      bars.push({
+        name,
+        scope,
+        pct,
+        label: `${sc.score}${suffix}`,
+      });
+    };
+
+    pushSimple('scamalytics', 'Scamalytics', 'IP', ' / 100');
+    pushSimple('ipqs', 'IPQualityScore', 'IP', ' / 100');
+
+    const ipapi = s.ipapi_is;
+    if (ipapi) {
+      const compPct = ipapi.metadata?.company_score;
+      const compRaw = ipapi.metadata?.company_score_raw;
+      const asnPct = ipapi.metadata?.asn_score;
+      const asnRaw = ipapi.metadata?.asn_score_raw;
+      if (typeof compPct === 'number') {
+        bars.push({
+          name: 'ipapi.is',
+          scope: 'Org',
+          pct: compPct,
+          label: typeof compRaw === 'string' ? compRaw : `${compPct}%`,
+        });
       }
-
-      const hostDisplay = shodan.hostname
-        ? masked
-          ? maskHostname(shodan.hostname)
-          : shodan.hostname
-        : '-';
-
-      shodanKv.innerHTML = `
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Open Ports' : '开放端口'}</span>
-          <span class="ip-kv-val mono">${ports.length > 0 ? esc(ports.join(', ')) : isEn ? 'None observed' : '未发现公网开放端口'}</span>
-        </div>
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Hostname (PTR)' : '反向域名 (PTR)'}</span>
-          <span class="ip-kv-val mono">${esc(hostDisplay)}</span>
-        </div>
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Service Tags' : '服务标签'}</span>
-          <span class="ip-kv-val mono">${tags.length > 0 ? esc(tags.join(', ')) : '-'}</span>
-        </div>
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Historical CVEs' : '历史 CVE 漏洞'}</span>
-          <span class="ip-kv-val mono">${vulns.length > 0 ? esc(vulns.slice(0, 6).join(', ')) : '0'}</span>
-        </div>
-      `;
-    } else {
-      shodanBadge.className = 'ip-pill ip-pill-neutral mono';
-      shodanBadge.textContent = '-';
-      shodanKv.innerHTML = `
-        <div class="ip-kv-row">
-          <span class="ip-kv-key">${isEn ? 'Open Ports' : '开放端口'}</span>
-          <span class="ip-kv-val mono">-</span>
-        </div>
-      `;
+      if (typeof asnPct === 'number') {
+        bars.push({
+          name: 'ipapi.is',
+          scope: 'ASN',
+          pct: asnPct,
+          label: typeof asnRaw === 'string' ? asnRaw : `${asnPct}%`,
+        });
+      } else if (typeof compPct !== 'number' && ipapi.score) {
+        pushSimple('ipapi_is', 'ipapi.is', 'ASN', '%');
+      }
     }
 
-    // Section 3B: 25-Zone DNSBL
-    const dnsbl = payload.sources.dnsbl;
-    const isV6 = payload.family === 'ipv6';
-    const applicableZones = CURATED_DNSBL_ZONES.filter((z) =>
-      isV6 ? z.v6 : z.v4,
-    );
-    const listedSet = new Set(
-      Array.isArray(dnsbl?.metadata?.listed_zones)
-        ? (dnsbl!.metadata!.listed_zones as string[]).map((z) =>
-            z.toLowerCase(),
-          )
-        : [],
-    );
-    const refusedSet = new Set(
-      Array.isArray(dnsbl?.metadata?.refused_zones)
-        ? (dnsbl!.metadata!.refused_zones as string[]).map((z) =>
-            z.toLowerCase(),
-          )
-        : [],
-    );
+    pushSimple('abuseipdb', 'AbuseIPDB', 'IP', '%');
+    pushSimple('ip2location', 'IP2Location', 'IP', ' / 100');
+    pushSimple('proxycheck', 'ProxyCheck.io', 'IP', ' / 100');
+    pushSimple('getipintel', 'GetIPIntel', 'IP', '%');
 
-    if (dnsbl) {
-      const hitCount = listedSet.size;
-      const totalChecked =
-        typeof dnsbl.metadata?.checked_count === 'number'
-          ? dnsbl.metadata.checked_count
-          : applicableZones.length;
-      if (hitCount === 0) {
-        dnsblBadge.className = 'ip-pill ip-pill-ok mono';
-        dnsblBadge.textContent = isEn
-          ? `0 / ${totalChecked} listed`
-          : `0 / ${totalChecked} 命中黑名单`;
-      } else {
-        dnsblBadge.className = 'ip-pill ip-pill-danger mono';
-        dnsblBadge.textContent = isEn
-          ? `${hitCount} / ${totalChecked} listed`
-          : `命中 ${hitCount} / ${totalChecked} 家黑名单`;
-      }
-      dnsblGrid.innerHTML = applicableZones
-        .map(({ zone }) => {
-          const zLow = zone.toLowerCase();
-          let badgeHtml: string;
-          if (listedSet.has(zLow)) {
-            badgeHtml = `<span class="ip-pill ip-pill-danger">${isEn ? 'Listed' : '命中'}</span>`;
-          } else if (refusedSet.has(zLow)) {
-            badgeHtml = `<span class="ip-pill ip-pill-neutral">${isEn ? 'Refused' : '查询受限'}</span>`;
-          } else {
-            badgeHtml = `<span class="ip-pill ip-pill-ok">${isEn ? 'Clean' : '未命中'}</span>`;
-          }
-          return `<div class="ip-dnsbl-item"><span class="ip-dnsbl-zone" title="${esc(zone)}">${esc(zone)}</span>${badgeHtml}</div>`;
-        })
-        .join('');
-    } else {
-      dnsblBadge.className = 'ip-pill ip-pill-neutral mono';
-      dnsblBadge.textContent = '-';
-      dnsblGrid.innerHTML = '';
+    const cs = s.crowdsec;
+    if (cs?.score && cs.score.max > 0) {
+      const pct = Math.round((cs.score.score / cs.score.max) * 100);
+      const rangeScore = cs.metadata?.ip_range_score;
+      const lbl =
+        typeof rangeScore === 'number'
+          ? `${cs.score.score}/${cs.score.max} (Range ${rangeScore}/5)`
+          : `${cs.score.score} / ${cs.score.max}`;
+      bars.push({ name: 'CrowdSec', scope: 'IP', pct, label: lbl });
     }
+
+    if (bars.length === 0) {
+      scoreBarsWrap.hidden = true;
+      scoreBarsGrid.innerHTML = '';
+      return;
+    }
+
+    scoreBarsWrap.hidden = false;
+    scoreBarsGrid.innerHTML = bars
+      .map(
+        (b) => `
+        <div class="ip-sbar-item">
+          <span class="ip-sbar-name">${esc(b.name)}</span>
+          <span class="ip-sbar-scope mono">${esc(b.scope)}</span>
+          <span class="ip-sbar-track" aria-hidden="true">
+            <span class="ip-sbar-fill" style="width:${Math.max(b.pct, 3)}%;background:${scoreToneVar(b.pct)}"></span>
+          </span>
+          <span class="ip-sbar-val mono" style="color:${scoreTextInkVar(b.pct)}">${esc(b.label)}</span>
+        </div>
+      `,
+      )
+      .join('');
   }
 
   function formatRiskScoreCell(
@@ -1224,12 +1497,7 @@ function initIpCheckPage(): void {
 
     if (rec.score && rec.score.max > 0) {
       const pct = Math.round((rec.score.score / rec.score.max) * 100);
-      const color =
-        pct >= 75
-          ? 'var(--danger)'
-          : pct >= 35
-            ? 'var(--warning)'
-            : 'var(--success)';
+      const color = scoreToneVar(pct);
       let label = `${rec.score.score} / ${rec.score.max}`;
       if (id === 'abuseipdb') {
         const reports = rec.metadata?.total_reports;
@@ -1239,6 +1507,11 @@ function initIpCheckPage(): void {
               ? `${rec.score.score}% (${reports} reports)`
               : `${rec.score.score}%（${reports} 次举报）`
             : `${rec.score.score}%`;
+      } else if (id === 'ipapi_is') {
+        const asnRaw = rec.metadata?.asn_score_raw;
+        if (typeof asnRaw === 'string') {
+          label = `ASN ${asnRaw}`;
+        }
       }
       return {
         html: `<span class="ip-score-wrap"><span class="ip-score-track"><span class="ip-score-fill" style="width:${Math.max(pct, 4)}%;background:${color}"></span></span><span>${esc(label)}</span></span>`,
@@ -1266,7 +1539,43 @@ function initIpCheckPage(): void {
     return '<span class="data-missing">-</span>';
   }
 
+  function formatRelayCell(rec: SourceData): { html: string; hit: boolean } {
+    const svc =
+      (typeof rec.metadata?.privacy_service === 'string' &&
+        rec.metadata.privacy_service) ||
+      (typeof rec.metadata?.provider === 'string' && rec.metadata.provider) ||
+      '';
+    const relay = rec.metadata?.relay;
+    const resProxy = rec.metadata?.residential_proxy;
+    if (svc) {
+      return {
+        html: `<span class="ip-pill ip-pill-danger">${esc(svc)}</span>`,
+        hit: true,
+      };
+    }
+    if (resProxy === true) {
+      return {
+        html: `<span class="ip-pill ip-pill-danger">${esc(isEn ? 'Res. Proxy' : '家宽代理')}</span>`,
+        hit: true,
+      };
+    }
+    if (relay === true) {
+      return {
+        html: `<span class="ip-pill ip-pill-warn">${esc(isEn ? 'Yes' : '是')}</span>`,
+        hit: true,
+      };
+    }
+    if (relay === false || resProxy === false) {
+      return {
+        html: `<span style="color:var(--muted)">${isEn ? 'No' : '否'}</span>`,
+        hit: false,
+      };
+    }
+    return { html: '<span class="data-missing">-</span>', hit: false };
+  }
+
   function renderRiskTable(payload: SelfPayload): void {
+    renderScoreBars(payload);
     const degraded = payload.degraded || {};
     const rows: Array<{ html: string; flagged: boolean }> = [];
 
@@ -1293,6 +1602,8 @@ function initIpCheckPage(): void {
               <td class="data-missing">-</td>
               <td class="data-missing">-</td>
               <td class="data-missing">-</td>
+              <td class="data-missing">-</td>
+              <td class="data-missing">-</td>
             </tr>
           `,
         });
@@ -1300,14 +1611,17 @@ function initIpCheckPage(): void {
       }
 
       const scoreCell = formatRiskScoreCell(id, rec);
+      const relayCell = formatRelayCell(rec);
       const f = rec.flags || {};
       const rowFlagged =
         scoreCell.isFlagged ||
+        relayCell.hit ||
         f.proxy === true ||
         f.vpn === true ||
         f.tor === true ||
         f.datacenter === true ||
-        f.abuser === true;
+        f.abuser === true ||
+        f.robot === true;
 
       rows.push({
         flagged: rowFlagged,
@@ -1320,6 +1634,8 @@ function initIpCheckPage(): void {
             <td>${formatFlagCell(f.tor)}</td>
             <td>${formatFlagCell(f.datacenter, true)}</td>
             <td>${formatFlagCell(f.abuser)}</td>
+            <td>${formatFlagCell(f.robot, true)}</td>
+            <td>${relayCell.html}</td>
           </tr>
         `,
       });
@@ -1336,7 +1652,7 @@ function initIpCheckPage(): void {
     const visible =
       riskFilter === 'flagged' ? rows.filter((r) => r.flagged) : rows;
     if (visible.length === 0) {
-      riskTbody.innerHTML = `<tr><td colspan="7" class="data-missing">${
+      riskTbody.innerHTML = `<tr><td colspan="9" class="data-missing">${
         riskFilter === 'flagged'
           ? isEn
             ? 'No databases flagged risk factors for this IP.'
@@ -1348,11 +1664,363 @@ function initIpCheckPage(): void {
     }
   }
 
+  function renderExposureAndDnsbl(payload: SelfPayload): void {
+    const s = payload.sources || {};
+    const shodan = s.shodan_internetdb;
+    const gn = s.greynoise;
+    const cs = s.crowdsec;
+    const cidr = s.cidr_feeds;
+    const ipdataLists = Array.isArray(s.ipdata?.metadata?.blocklists)
+      ? (s.ipdata!.metadata!.blocklists as string[])
+      : [];
+
+    const kvRows: string[] = [];
+
+    if (payload.family === 'ipv6') {
+      shodanBadge.className = 'ip-pill ip-pill-neutral mono';
+      shodanBadge.textContent = isEn
+        ? 'Shodan: IPv4 Only'
+        : '端口库仅收录 IPv4';
+      kvRows.push(`
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'Open Ports' : '开放端口')}</span>
+          <span class="ip-kv-val data-missing">${esc(isEn ? 'Shodan InternetDB indexes IPv4 only' : 'Shodan InternetDB 目前仅收录 IPv4')}</span>
+        </div>
+      `);
+    } else if (shodan) {
+      const ports = Array.isArray(shodan.metadata?.ports)
+        ? (shodan.metadata!.ports as number[])
+        : [];
+      const vulns = Array.isArray(shodan.metadata?.vulns)
+        ? (shodan.metadata!.vulns as string[])
+        : [];
+      const tags = Array.isArray(shodan.metadata?.tags)
+        ? (shodan.metadata!.tags as string[])
+        : [];
+      const vulnsCount =
+        typeof shodan.metadata?.vulns_count === 'number'
+          ? shodan.metadata.vulns_count
+          : vulns.length;
+
+      if (vulnsCount > 0) {
+        shodanBadge.className = 'ip-pill ip-pill-danger mono';
+        shodanBadge.textContent = isEn
+          ? `${ports.length} ports · ${vulnsCount} CVEs`
+          : `${ports.length} 个开放端口 · ${vulnsCount} 条漏洞`;
+      } else if (ports.length > 0) {
+        shodanBadge.className = 'ip-pill ip-pill-warn mono';
+        shodanBadge.textContent = isEn
+          ? `${ports.length} open ports`
+          : `${ports.length} 个开放端口`;
+      } else {
+        shodanBadge.className = 'ip-pill ip-pill-ok mono';
+        shodanBadge.textContent = isEn ? 'No open ports' : '无开放端口';
+      }
+
+      kvRows.push(`
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'Open Ports' : '开放端口')}</span>
+          <span class="ip-kv-val mono">${ports.length > 0 ? esc(ports.join(', ')) : esc(isEn ? 'None observed' : '未发现公网开放端口')}</span>
+        </div>
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'Service Tags' : '服务标签')}</span>
+          <span class="ip-kv-val mono">${tags.length > 0 ? esc(tags.join(', ')) : '-'}</span>
+        </div>
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'Historical CVEs' : '历史 CVE 漏洞')}</span>
+          <span class="ip-kv-val mono">${vulns.length > 0 ? esc(vulns.slice(0, 6).join(', ')) : '0'}</span>
+        </div>
+      `);
+    } else {
+      shodanBadge.className = 'ip-pill ip-pill-neutral mono';
+      shodanBadge.textContent = '-';
+    }
+
+    // GreyNoise summary row
+    if (gn) {
+      const gnCell = formatRiskScoreCell('greynoise', gn);
+      const actor =
+        typeof gn.metadata?.actor_name === 'string' && gn.metadata.actor_name
+          ? ` <span class="mono">(${esc(gn.metadata.actor_name)})</span>`
+          : '';
+      kvRows.push(`
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">GreyNoise</span>
+          <span class="ip-kv-val">${gnCell.html}${actor}</span>
+        </div>
+      `);
+    }
+
+    // CrowdSec behaviors row
+    if (cs) {
+      const behaviors = Array.isArray(cs.metadata?.behaviors)
+        ? (cs.metadata!.behaviors as string[])
+        : [];
+      const bHtml =
+        behaviors.length > 0
+          ? behaviors
+              .map(
+                (b) =>
+                  `<span class="ip-pill ip-pill-danger mono">${esc(b)}</span>`,
+              )
+              .join('')
+          : `<span class="ip-pill ip-pill-ok">${esc(isEn ? 'No attack behaviors' : '无攻击行为记录')}</span>`;
+      kvRows.push(`
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'CrowdSec Behaviors' : 'CrowdSec 攻击行为')}</span>
+          <span class="ip-kv-val">${bHtml}</span>
+        </div>
+      `);
+    }
+
+    // CIDR Blocklists + ipdata threat feeds row
+    const matchedFeeds = new Set<string>([
+      ...(Array.isArray(cidr?.metadata?.matched_feeds)
+        ? (cidr!.metadata!.matched_feeds as string[])
+        : []),
+      ...ipdataLists,
+    ]);
+    const checkedFeeds = Array.isArray(cidr?.metadata?.checked_feeds)
+      ? (cidr!.metadata!.checked_feeds as string[])
+      : [];
+    const allFeedNames = [...new Set([...checkedFeeds, ...matchedFeeds])];
+    if (allFeedNames.length > 0) {
+      const feedPills = allFeedNames
+        .map((fname) => {
+          const isHit = matchedFeeds.has(fname);
+          return `<span class="ip-pill ${isHit ? 'ip-pill-danger' : 'ip-pill-ok'} mono">${esc(fname)} · ${esc(isHit ? (isEn ? 'Listed' : '命中') : isEn ? 'Clean' : '未命中')}</span>`;
+        })
+        .join('');
+      kvRows.push(`
+        <div class="ip-kv-row">
+          <span class="ip-kv-key">${esc(isEn ? 'Threat Blocklists' : '威胁黑名单明细')}</span>
+          <span class="ip-kv-val">${feedPills}</span>
+        </div>
+      `);
+    }
+
+    shodanKv.innerHTML =
+      kvRows.join('') ||
+      `<div class="ip-kv-row"><span class="ip-kv-key">-</span><span class="ip-kv-val mono">-</span></div>`;
+
+    // 25-Zone DNSBL
+    const dnsbl = payload.sources.dnsbl;
+    const isV6 = payload.family === 'ipv6';
+    const applicableZones = CURATED_DNSBL_ZONES.filter((z) =>
+      isV6 ? z.v6 : z.v4,
+    );
+    const listedSet = new Set(
+      Array.isArray(dnsbl?.metadata?.listed_zones)
+        ? (dnsbl!.metadata!.listed_zones as string[]).map((z) =>
+            z.toLowerCase(),
+          )
+        : [],
+    );
+    const refusedSet = new Set(
+      Array.isArray(dnsbl?.metadata?.refused_zones)
+        ? (dnsbl!.metadata!.refused_zones as string[]).map((z) =>
+            z.toLowerCase(),
+          )
+        : [],
+    );
+
+    if (dnsbl) {
+      const hitCount = listedSet.size;
+      const totalChecked =
+        typeof dnsbl.metadata?.checked_count === 'number'
+          ? dnsbl.metadata.checked_count
+          : applicableZones.length;
+      if (hitCount === 0) {
+        dnsblBadge.className = 'ip-pill ip-pill-ok mono';
+        dnsblBadge.textContent = isEn
+          ? `0 / ${totalChecked} listed`
+          : `0 / ${totalChecked} 命中黑名单`;
+      } else {
+        dnsblBadge.className = 'ip-pill ip-pill-danger mono';
+        dnsblBadge.textContent = isEn
+          ? `${hitCount} / ${totalChecked} listed`
+          : `命中 ${hitCount} / ${totalChecked} 家黑名单`;
+      }
+      dnsblGrid.innerHTML = applicableZones
+        .map(({ zone }) => {
+          const zLow = zone.toLowerCase();
+          let badgeHtml: string;
+          if (listedSet.has(zLow)) {
+            badgeHtml = `<span class="ip-pill ip-pill-danger">${isEn ? 'Listed' : '命中'}</span>`;
+          } else if (refusedSet.has(zLow)) {
+            badgeHtml = `<span class="ip-pill ip-pill-neutral">${isEn ? 'Refused' : '查询受限'}</span>`;
+          } else {
+            badgeHtml = `<span class="ip-pill ip-pill-ok">${isEn ? 'Clean' : '未命中'}</span>`;
+          }
+          return `<div class="ip-dnsbl-item"><span class="ip-dnsbl-zone" title="${esc(zone)}">${esc(zone)}</span>${badgeHtml}</div>`;
+        })
+        .join('');
+    } else {
+      dnsblBadge.className = 'ip-pill ip-pill-neutral mono';
+      dnsblBadge.textContent = '-';
+      dnsblGrid.innerHTML = '';
+    }
+  }
+
+  function renderActiveStack(): void {
+    renderTabsAndMeta();
+    const panel = root!.querySelector<HTMLElement>('#ip-stack-panel')!;
+    panel.setAttribute(
+      'aria-labelledby',
+      activeStack === 'v4' ? 'ip-tab-v4' : 'ip-tab-v6',
+    );
+
+    const st = states[activeStack];
+
+    if (st.status === 'loading') {
+      banner.hidden = false;
+      banner.className = 'ip-state-banner ip-banner-info';
+      bannerText.textContent = isEn
+        ? 'Verifying request locally, loading results…'
+        : '正在本地完成防刷校验，马上加载检测结果…';
+      contentWrap.hidden = false;
+      emptyBox.hidden = true;
+      return;
+    }
+
+    if (st.status !== 'ready' || !st.data) {
+      banner.hidden = true;
+      contentWrap.hidden = true;
+      emptyBox.hidden = false;
+      if (st.status === 'rate_limited') {
+        emptyTitle.textContent = isEn
+          ? 'Too Many Requests'
+          : '短时间内检测次数过多';
+        emptyDesc.textContent = isEn
+          ? `Rate limit reached. Please wait ${st.retryAfterSecs ?? 30} seconds and click Retest.`
+          : `触发频率限制，请等待 ${st.retryAfterSecs ?? 30} 秒后再点「重新检测」。`;
+      } else if (queryMode === 'custom') {
+        emptyTitle.textContent = isEn
+          ? `No ${activeStack.toUpperCase()} Record Queried`
+          : `当前目标无 ${activeStack.toUpperCase()} 检测结果`;
+        emptyDesc.textContent =
+          st.errorMessage ||
+          (isEn
+            ? `Switch to the other stack tab or enter an ${activeStack.toUpperCase()} address.`
+            : `你查询的目标仅包含另一协议栈地址，可切换上方标签查看。`);
+      } else if (activeStack === 'v6' && states.v4.status === 'ready') {
+        emptyTitle.textContent = isEn
+          ? 'No IPv6 Connectivity Detected'
+          : '当前网络没有连通 IPv6';
+        emptyDesc.textContent = isEn
+          ? 'Your network or proxy currently routes over IPv4 only. Switch to the IPv4 tab to view results.'
+          : '你的本地网络或当前节点未开启 IPv6 路由，可切回 IPv4 标签查看完整结果。';
+      } else {
+        emptyTitle.textContent = isEn
+          ? 'Unable to Reach IP Check Gateway'
+          : '暂时无法连接检测节点';
+        emptyDesc.textContent =
+          st.errorMessage ||
+          (isEn
+            ? 'Check whether your browser or proxy blocks requests to ip.lowendaff.com, then click Retest.'
+            : '请检查网络或广告拦截插件是否拦截了 ip.lowendaff.com，稍后点击右上角「重新检测」。');
+      }
+      return;
+    }
+
+    contentWrap.hidden = false;
+    emptyBox.hidden = true;
+
+    const payload = st.data;
+    const degraded = payload.degraded || {};
+    const budgetProtected = Object.entries(degraded)
+      .filter(([, reason]) => reason === 'budget_exceeded')
+      .map(([pid]) => pid);
+
+    if (budgetProtected.length > 0) {
+      banner.hidden = false;
+      banner.className = 'ip-state-banner ip-banner-warn';
+      bannerText.textContent = isEn
+        ? `High traffic from this ASN: ${budgetProtected.length} commercial sources skipped for quota protection; offline & free RIR/DNSBL checks remain active.`
+        : `当前网段短时查询较多，${budgetProtected.length} 个商业接口已启用配额保护跳过，离线库、RIR 注册与邮局黑名单不受影响。`;
+    } else {
+      banner.hidden = true;
+    }
+
+    const sum = deriveSummary(payload);
+    heroAddr.textContent = masked ? maskIpAddress(payload.ip) : payload.ip;
+    copyAddrBtn.hidden = false;
+
+    modePill.className = `ip-pill ${queryMode === 'custom' ? 'ip-pill-blue' : 'ip-pill-neutral'}`;
+    modePill.textContent =
+      queryMode === 'custom'
+        ? isEn
+          ? customTargetLabel
+            ? `Target: ${customTargetLabel}`
+            : 'Target Lookup'
+          : customTargetLabel
+            ? `指定查询：${customTargetLabel}`
+            : '指定 IP 查询'
+        : isEn
+          ? 'My Exit IP'
+          : '本机出口';
+
+    if (sum.topGeoCountry) {
+      const place = [countryName(sum.topGeoCountry), sum.bestCity]
+        .filter(Boolean)
+        .join(' · ');
+      countryPill.className = 'ip-pill ip-pill-neutral';
+      countryPill.textContent = `${place} (${sum.topGeoCountry})`;
+    } else {
+      countryPill.className = 'ip-pill ip-pill-neutral';
+      countryPill.textContent = '-';
+    }
+
+    verdictPill.hidden = false;
+    if (sum.isBroadcast) {
+      verdictPill.className = 'ip-pill ip-pill-warn';
+      verdictPill.textContent = isEn
+        ? `Broadcast (${sum.rirCountry} -> ${sum.topGeoCountry})`
+        : `广播 IP（注册 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`;
+    } else if (sum.isNativeMatch) {
+      verdictPill.className = 'ip-pill ip-pill-ok';
+      verdictPill.textContent = isEn
+        ? `Native IP (${sum.rirCountry})`
+        : `原生 IP（${sum.rirCountry}）`;
+    } else {
+      verdictPill.hidden = true;
+    }
+
+    if (sum.asnUsage !== '-' || sum.companyUsage !== '-') {
+      ispPill.hidden = false;
+      const bothIsp = sum.asnUsage === 'ISP' && sum.companyUsage === 'ISP';
+      const anyHost =
+        sum.asnUsage === 'HOSTING' || sum.companyUsage === 'HOSTING';
+      ispPill.className = `ip-pill mono ${bothIsp ? 'ip-pill-ok' : anyHost ? 'ip-pill-warn' : 'ip-pill-blue'}`;
+      ispPill.textContent = bothIsp
+        ? isEn
+          ? 'Dual-ISP'
+          : '双 ISP 家宽'
+        : `ASN:${sum.asnUsage} / Org:${sum.companyUsage}`;
+    } else {
+      ispPill.hidden = true;
+    }
+
+    const subParts: string[] = [];
+    if (sum.asn) subParts.push(`AS${sum.asn}`);
+    if (sum.org) subParts.push(sum.org);
+    if (sum.bgpPrefix) {
+      subParts.push(masked ? maskPrefix(sum.bgpPrefix) : sum.bgpPrefix);
+    }
+    sublineEl.textContent = subParts.join(' · ');
+
+    renderProfileColumns(payload, sum);
+    renderDualIspMatrix(payload);
+    renderGeoTable(payload, sum);
+    renderRiskTable(payload);
+    renderExposureAndDnsbl(payload);
+  }
+
   function buildMarkdownReport(): string {
     const lines: string[] = [
       isEn
-        ? '### LowEndAFF IP Quality Report'
-        : '### LowEndAFF IP 质量检测结果',
+        ? '### LowEndAFF IP Quality Summary'
+        : '### LowEndAFF IP 质量检测摘要',
       '',
     ];
     for (const key of ['v4', 'v6'] as const) {
@@ -1364,20 +2032,30 @@ function initIpCheckPage(): void {
       const verdict = sum.isBroadcast
         ? isEn
           ? `Broadcast (${sum.rirCountry} -> ${sum.topGeoCountry})`
-          : `广播 IP（注册国 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`
+          : `广播 IP（注册地 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`
         : sum.isNativeMatch
           ? isEn
-            ? `RIR Matches GeoIP (${sum.rirCountry})`
-            : `RIR 与定位一致（${sum.rirCountry}）`
+            ? `Native IP (${sum.rirCountry})`
+            : `原生 IP（${sum.rirCountry}）`
           : '-';
       lines.push(`#### ${key.toUpperCase()} · \`${ipStr}\``);
       lines.push(
         `- ASN: ${sum.asn ? `AS${sum.asn}` : '-'} (${sum.org || '-'})`,
       );
+      if (sum.bgpPrefix) {
+        lines.push(
+          `- BGP: \`${masked ? maskPrefix(sum.bgpPrefix) : sum.bgpPrefix}\``,
+        );
+      }
       lines.push(
-        `- ${isEn ? 'Usage' : '属性'}: ASN=${sum.asnUsage}, Org=${sum.companyUsage}`,
+        `- ${isEn ? 'Dual-ISP' : '双 ISP 属性'}: ASN=${sum.asnUsage}, Org=${sum.companyUsage}`,
       );
       lines.push(`- ${isEn ? 'Allocation' : '原生/广播'}: ${verdict}`);
+      if (sum.botPct !== undefined) {
+        lines.push(
+          `- ${isEn ? 'ASN Bot Ratio' : 'ASN 机器人流量'}: ${sum.botPct.toFixed(1)}%`,
+        );
+      }
       if (sum.scores.length > 0) {
         lines.push(
           `- ${isEn ? 'Fraud Scores' : '欺诈分范围'}: ${Math.min(...sum.scores)}–${Math.max(...sum.scores)} / 100`,
@@ -1388,8 +2066,402 @@ function initIpCheckPage(): void {
     return lines.join('\n');
   }
 
-  async function runDualStackProbe(): Promise<void> {
+  function exportJsonReport(): void {
+    const reports: Record<string, unknown> = {};
+    for (const key of ['v4', 'v6'] as const) {
+      const st = states[key];
+      if (st.status !== 'ready' || !st.data) continue;
+      const clone = structuredClone(st.data);
+      if (masked) {
+        const origIp = clone.ip;
+        clone.ip = maskIpAddress(origIp);
+        for (const rec of Object.values(clone.sources || {})) {
+          if (rec.hostname) rec.hostname = maskHostname(rec.hostname, origIp);
+          if (rec.metadata) {
+            if (typeof rec.metadata.bgp_prefix === 'string') {
+              rec.metadata.bgp_prefix = maskPrefix(rec.metadata.bgp_prefix);
+            }
+            if (typeof rec.metadata.cidr === 'string') {
+              rec.metadata.cidr = maskPrefix(rec.metadata.cidr);
+            }
+            delete rec.metadata.lat;
+            delete rec.metadata.lon;
+            delete rec.metadata.postal;
+          }
+        }
+      }
+      reports[key] = clone;
+    }
+    const activeData = states[activeStack].data;
+    const fileIp = activeData
+      ? maskIpAddress(activeData.ip).replace(/[*.:]/g, '-')
+      : 'dualstack';
+    const doc = {
+      tool: 'lowendaff-ip-quality',
+      exported_at: new Date().toISOString(),
+      masked,
+      source: 'https://lowendaff.com/ip/',
+      reports,
+    };
+    triggerDownload(
+      new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }),
+      `lowendaff-ip-${fileIp}-${Date.now()}.json`,
+    );
+  }
+
+  /** Renders a crisp 2x DPI auto-masked shareable PNG report card using Canvas 2D. */
+  function exportAutoMaskedPng(): void {
+    const cur = states[activeStack];
+    if (cur.status !== 'ready' || !cur.data) return;
+    const payload = cur.data;
+    const sum = deriveSummary(payload);
+    const cs = getComputedStyle(root!);
+    const bg = cs.getPropertyValue('--surface').trim() || '#ffffff';
+    const pageBg = cs.getPropertyValue('--canvas').trim() || '#f6f5f4';
+    const fg = cs.getPropertyValue('--text').trim() || '#191918';
+    const muted = cs.getPropertyValue('--muted').trim() || '#615d59';
+    const border = cs.getPropertyValue('--border').trim() || '#e6e6e6';
+    const subtle = cs.getPropertyValue('--subtle').trim() || '#f0efed';
+    const accent = cs.getPropertyValue('--accent').trim() || '#0075de';
+    const okColor = cs.getPropertyValue('--ip-ok-ink').trim() || '#1a6627';
+    const warnColor = cs.getPropertyValue('--ip-warn-ink').trim() || '#a84700';
+    const dangerColor =
+      cs.getPropertyValue('--ip-danger-ink').trim() || '#b52b2b';
+    const fontSans = cs.getPropertyValue('--font-sans').trim() || 'sans-serif';
+    const fontMono = cs.getPropertyValue('--font-mono').trim() || 'monospace';
+
+    const maskedIp = maskIpAddress(payload.ip);
+    const maskedPtr = sum.hostname
+      ? maskHostname(sum.hostname, payload.ip)
+      : '-';
+    const maskedPfx = sum.bgpPrefix ? maskPrefix(sum.bgpPrefix) : '-';
+
+    const W = 960;
+    const H = 685;
+    const dpr = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(dpr, dpr);
+
+    // Outer background & card frame
+    ctx.fillStyle = pageBg;
+    ctx.fillRect(0, 0, W, H);
+
+    const pad = 24;
+    const cardW = W - pad * 2;
+    const cardH = H - pad * 2;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(pad, pad, cardW, cardH, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    const clipText = (txt: string, maxW: number): string => {
+      if (ctx.measureText(txt).width <= maxW) return txt;
+      let s = txt;
+      while (s.length > 1 && ctx.measureText(`${s}…`).width > maxW) {
+        s = s.slice(0, -1);
+      }
+      return `${s}…`;
+    };
+
+    // Header
+    let y = pad + 36;
+    ctx.fillStyle = accent;
+    ctx.font = `700 14px ${fontSans}`;
+    ctx.fillText('LowEndAFF · IP Quality Report (Auto-Masked)', pad + 26, y);
+
+    ctx.fillStyle = muted;
+    ctx.font = `500 12px ${fontMono}`;
+    const tsText = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`;
+    ctx.fillText(tsText, W - pad - 26 - ctx.measureText(tsText).width, y);
+
+    y += 34;
+    ctx.fillStyle = fg;
+    ctx.font = `700 26px ${fontMono}`;
+    ctx.fillText(maskedIp, pad + 26, y);
+
+    const allocText = sum.isBroadcast
+      ? isEn
+        ? `BROADCAST (${sum.rirCountry} -> ${sum.topGeoCountry})`
+        : `广播 IP (${sum.rirCountry} → ${sum.topGeoCountry})`
+      : sum.isNativeMatch
+        ? isEn
+          ? `NATIVE IP (${sum.rirCountry})`
+          : `原生 IP (${sum.rirCountry})`
+        : '-';
+    const allocColor = sum.isBroadcast ? warnColor : okColor;
+    const ipWidth = ctx.measureText(maskedIp).width;
+    ctx.font = `600 13px ${fontSans}`;
+    ctx.fillStyle = allocColor;
+    ctx.fillText(allocText, pad + 40 + ipWidth, y - 4);
+
+    y += 18;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(pad + 26, y);
+    ctx.lineTo(W - pad - 26, y);
+    ctx.stroke();
+
+    // Section 1: Two-column KV summary
+    y += 26;
+    const leftPairs: Array<[string, string]> = [
+      [
+        isEn ? 'ASN & Org' : '自治系统',
+        `${sum.asn ? `AS${sum.asn}` : '-'} ${sum.org || ''}`.trim(),
+      ],
+      [
+        isEn ? 'RIR Reg' : '注册国家',
+        sum.rirCountry
+          ? `[${sum.rirCountry}] ${countryName(sum.rirCountry)}${sum.rirName ? ` · ${sum.rirName}` : ''}`
+          : '-',
+      ],
+      [
+        isEn ? 'GeoIP' : '定位共识',
+        sum.topGeoCountry
+          ? `[${sum.topGeoCountry}] ${countryName(sum.topGeoCountry)} (${sum.topGeoCount}/${sum.totalGeoVoters})`
+          : '-',
+      ],
+      [
+        isEn ? 'City / TZ' : '城市与时区',
+        [sum.bestCity, sum.timezone].filter(Boolean).join(' · ') || '-',
+      ],
+    ];
+    const rightPairs: Array<[string, string]> = [
+      [isEn ? 'BGP Prefix' : 'BGP 前缀', maskedPfx],
+      [isEn ? 'PTR (Masked)' : '反向解析', maskedPtr],
+      [
+        isEn ? 'AS Domain' : 'AS 域名',
+        [sum.asDomain, sum.asnCreated].filter(Boolean).join(' · ') || '-',
+      ],
+      [
+        isEn ? 'ASN Bot Ratio' : 'ASN 机器人流量',
+        sum.botPct !== undefined
+          ? `${sum.botPct.toFixed(1)}% Bot / ${(sum.humanPct ?? 100 - sum.botPct).toFixed(1)}% Human`
+          : '-',
+      ],
+    ];
+
+    const colW = (cardW - 72) / 2;
+    for (let i = 0; i < 4; i++) {
+      const rowY = y + i * 26;
+      ctx.font = `500 13px ${fontSans}`;
+      ctx.fillStyle = muted;
+      ctx.fillText(leftPairs[i][0], pad + 26, rowY);
+      ctx.fillText(rightPairs[i][0], pad + 46 + colW, rowY);
+
+      ctx.font = `500 13px ${fontMono}`;
+      ctx.fillStyle = fg;
+      ctx.fillText(clipText(leftPairs[i][1], colW - 110), pad + 132, rowY);
+      ctx.fillText(
+        clipText(rightPairs[i][1], colW - 120),
+        pad + 162 + colW,
+        rowY,
+      );
+    }
+
+    y += 4 * 26 + 10;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(pad + 26, y);
+    ctx.lineTo(W - pad - 26, y);
+    ctx.stroke();
+
+    // Section 2: Dual-ISP Matrix
+    y += 26;
+    ctx.fillStyle = fg;
+    ctx.font = `700 14px ${fontSans}`;
+    ctx.fillText(
+      isEn
+        ? 'Dual-ISP Classification Matrix (ASN vs. Company)'
+        : '双 ISP 类型对照矩阵（使用类型 vs 公司类型）',
+      pad + 26,
+      y,
+    );
+
+    y += 24;
+    const mCols = DUAL_ISP_SOURCES.slice(0, 8);
+    const labelColW = 126;
+    const cellW = (cardW - 52 - labelColW) / mCols.length;
+    ctx.font = `600 12px ${fontSans}`;
+    ctx.fillStyle = muted;
+    ctx.fillText(isEn ? 'Database' : '数据库', pad + 26, y);
+    mCols.forEach((c, idx) => {
+      ctx.fillText(c.label, pad + 26 + labelColW + idx * cellW, y);
+    });
+
+    const drawMatrixRow = (rowLabel: string, pickOrg: boolean, ry: number) => {
+      ctx.font = `600 12px ${fontSans}`;
+      ctx.fillStyle = fg;
+      ctx.fillText(rowLabel, pad + 26, ry);
+      ctx.font = `700 12px ${fontMono}`;
+      mCols.forEach((c, idx) => {
+        const rec = payload.sources[c.id];
+        const val = normalizeUsageUpper(
+          pickOrg ? rec?.company_usage : rec?.asn_usage,
+        );
+        ctx.fillStyle =
+          val === 'ISP' || val === 'MOBILE'
+            ? okColor
+            : val === 'HOSTING' || val === 'CDN'
+              ? warnColor
+              : val === '-'
+                ? muted
+                : accent;
+        ctx.fillText(val, pad + 26 + labelColW + idx * cellW, ry);
+      });
+    };
+
+    drawMatrixRow(isEn ? 'ASN Usage' : '使用类型 (ASN)', false, y + 24);
+    drawMatrixRow(isEn ? 'Company Usage' : '公司类型 (Org)', true, y + 48);
+
+    y += 68;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(pad + 26, y);
+    ctx.lineTo(W - pad - 26, y);
+    ctx.stroke();
+
+    // Section 3: Fraud Score Bars
+    y += 26;
+    ctx.fillStyle = fg;
+    ctx.font = `700 14px ${fontSans}`;
+    ctx.fillText(
+      isEn ? 'Fraud Scores & Risk Summary' : '多源欺诈评分与风险统计',
+      pad + 26,
+      y,
+    );
+
+    y += 22;
+    const scoreItems: Array<[string, number, string]> = [];
+    for (const [id, name] of [
+      ['scamalytics', 'Scamalytics'],
+      ['ipqs', 'IPQualityScore'],
+      ['ipapi_is', 'ipapi.is (ASN)'],
+      ['abuseipdb', 'AbuseIPDB'],
+      ['ip2location', 'IP2Location'],
+      ['proxycheck', 'ProxyCheck.io'],
+      ['crowdsec', 'CrowdSec'],
+      ['getipintel', 'GetIPIntel'],
+    ] as const) {
+      const sc = payload.sources[id]?.score;
+      if (sc && sc.max > 0) {
+        const pct = Math.round((sc.score / sc.max) * 100);
+        scoreItems.push([name, pct, `${sc.score}/${sc.max}`]);
+      }
+    }
+
+    const barRows = Math.max(1, Math.ceil(scoreItems.length / 2));
+    scoreItems.slice(0, 8).forEach(([name, pct, lbl], idx) => {
+      const col = idx % 2;
+      const r = Math.floor(idx / 2);
+      const bx = pad + 26 + col * (colW + 20);
+      const by = y + r * 26;
+      ctx.font = `600 12px ${fontSans}`;
+      ctx.fillStyle = fg;
+      ctx.fillText(name, bx, by);
+
+      const trackX = bx + 116;
+      const trackW = colW - 190;
+      ctx.fillStyle = subtle;
+      ctx.beginPath();
+      ctx.roundRect(trackX, by - 9, trackW, 8, 4);
+      ctx.fill();
+
+      const fillC = pct >= 75 ? dangerColor : pct >= 35 ? warnColor : okColor;
+      ctx.fillStyle = fillC;
+      ctx.beginPath();
+      ctx.roundRect(trackX, by - 9, Math.max(4, (trackW * pct) / 100), 8, 4);
+      ctx.fill();
+
+      ctx.font = `600 12px ${fontMono}`;
+      ctx.fillText(lbl, trackX + trackW + 10, by);
+    });
+
+    y += barRows * 26 + 14;
+    ctx.strokeStyle = border;
+    ctx.beginPath();
+    ctx.moveTo(pad + 26, y);
+    ctx.lineTo(W - pad - 26, y);
+    ctx.stroke();
+
+    // Section 4: Risk Flag Hits + Ports + DNSBL Footer Summary
+    y += 28;
+    const hitItems = [
+      [`Proxy: ${sum.flagHits.proxy}`, sum.flagHits.proxy > 0],
+      [`VPN: ${sum.flagHits.vpn}`, sum.flagHits.vpn > 0],
+      [`Tor: ${sum.flagHits.tor}`, sum.flagHits.tor > 0],
+      [`Datacenter: ${sum.flagHits.datacenter}`, sum.flagHits.datacenter > 0],
+      [`Abuse: ${sum.flagHits.abuser}`, sum.flagHits.abuser > 0],
+      [`Bot: ${sum.flagHits.robot}`, sum.flagHits.robot > 0],
+      [`Relay: ${sum.flagHits.relay}`, sum.flagHits.relay > 0],
+    ] as const;
+
+    ctx.font = `600 12.5px ${fontMono}`;
+    let rx = pad + 26;
+    for (const [txt, bad] of hitItems) {
+      ctx.fillStyle = bad ? dangerColor : okColor;
+      ctx.fillText(txt, rx, y);
+      rx += ctx.measureText(txt).width + 22;
+    }
+
+    y += 28;
+    const ports = Array.isArray(
+      payload.sources.shodan_internetdb?.metadata?.ports,
+    )
+      ? (payload.sources.shodan_internetdb!.metadata!.ports as number[])
+      : [];
+    const dnsblListed = Array.isArray(
+      payload.sources.dnsbl?.metadata?.listed_zones,
+    )
+      ? (payload.sources.dnsbl!.metadata!.listed_zones as string[])
+      : [];
+    const dnsblChecked =
+      typeof payload.sources.dnsbl?.metadata?.checked_count === 'number'
+        ? payload.sources.dnsbl.metadata.checked_count
+        : payload.family === 'ipv6'
+          ? 5
+          : 24;
+
+    ctx.font = `500 12.5px ${fontMono}`;
+    ctx.fillStyle = fg;
+    const secLine = isEn
+      ? `Open Ports: ${payload.family === 'ipv6' ? 'IPv4 only' : ports.length > 0 ? ports.join(', ') : 'None'}   ·   DNSBL Listed: ${dnsblListed.length} / ${dnsblChecked}`
+      : `Shodan 开放端口：${payload.family === 'ipv6' ? '仅支持 IPv4' : ports.length > 0 ? ports.join(', ') : '无'}   ·   DNSBL 邮局黑名单：${dnsblListed.length} / ${dnsblChecked} 命中`;
+    ctx.fillText(secLine, pad + 26, y);
+
+    // Bottom watermark
+    ctx.font = `500 12px ${fontMono}`;
+    ctx.fillStyle = muted;
+    ctx.fillText(
+      'https://lowendaff.com/ip/ · Sensitive IP octets, BGP prefix, PTR & coordinates masked automatically',
+      pad + 26,
+      H - pad - 18,
+    );
+
+    exportPngLabel.textContent = isEn ? 'Saved PNG' : '已导出长图';
+    window.setTimeout(() => {
+      exportPngLabel.textContent = isEn ? 'Save Masked PNG' : '导出打码长图';
+    }, 1500);
+
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      const safeName = maskedIp.replace(/[*.:]/g, '-');
+      triggerDownload(blob, `lowendaff-ip-${safeName}-${Date.now()}.png`);
+    }, 'image/png');
+  }
+
+  async function runSelfDualStackProbe(): Promise<void> {
     const seq = ++runSeq;
+    queryMode = 'self';
+    customTargetLabel = '';
+    customTargets = {};
+    showQueryHint('');
     states.v4 = { status: 'loading' };
     states.v6 = { status: 'loading' };
     renderActiveStack();
@@ -1424,15 +2496,157 @@ function initIpCheckPage(): void {
     await Promise.allSettled([p4, p6]);
   }
 
-  // Event listeners
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-ip-stack-tab]')
-    .forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeStack = btn.dataset.ipStackTab as StackKey;
-        renderActiveStack();
-      });
+  async function runCustomQuery(rawInput: string): Promise<void> {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      if (window.location.search.includes('q=')) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+      await runSelfDualStackProbe();
+      return;
+    }
+
+    if (trimmed.includes('@')) {
+      showQueryHint(
+        isEn
+          ? 'Proxy credentials are not accepted for security reasons. Enter a public IP or domain directly.'
+          : '出于安全考虑不接收代理账号密码，请直接输入公网 IP 或测试域名。',
+        true,
+      );
+      return;
+    }
+
+    let targets: { v4?: string; v6?: string } = {};
+    if (isValidIpv4(trimmed)) {
+      if (isNonGlobalIpv4(trimmed)) {
+        showQueryHint(
+          isEn
+            ? 'Private, loopback, and reserved IPv4 addresses cannot be queried.'
+            : '不支持查询内网、回环或保留网段 IPv4 地址。',
+          true,
+        );
+        return;
+      }
+      targets = { v4: trimmed };
+    } else if (isPlausibleIpv6(trimmed)) {
+      if (isNonGlobalIpv6(trimmed)) {
+        showQueryHint(
+          isEn
+            ? 'Local, link-local, and documentation IPv6 addresses cannot be queried.'
+            : '不支持查询本地链路、内网或文档示例 IPv6 地址。',
+          true,
+        );
+        return;
+      }
+      targets = { v6: trimmed };
+    } else if (isDomainName(trimmed)) {
+      showQueryHint(
+        isEn
+          ? `Resolving A / AAAA records for ${trimmed}…`
+          : `正在解析域名 ${trimmed} 的 A / AAAA 记录…`,
+      );
+      targets = await resolveDomainDoh(trimmed);
+      if (!targets.v4 && !targets.v6) {
+        showQueryHint(
+          isEn
+            ? `Could not resolve a public IPv4/IPv6 record for ${trimmed}.`
+            : `未能解析出域名 ${trimmed} 的公网 IPv4 / IPv6 地址。`,
+          true,
+        );
+        return;
+      }
+      const resolvedParts = [targets.v4, targets.v6]
+        .filter(Boolean)
+        .join(' · ');
+      showQueryHint(
+        isEn
+          ? `Resolved ${trimmed} -> ${resolvedParts}`
+          : `已解析 ${trimmed} → ${resolvedParts}`,
+      );
+    } else {
+      showQueryHint(
+        isEn
+          ? 'Please enter a valid public IPv4, IPv6, or domain name.'
+          : '请输入合法的公网 IPv4、IPv6 地址或域名。',
+        true,
+      );
+      return;
+    }
+
+    const seq = ++runSeq;
+    queryMode = 'custom';
+    customTargetLabel = trimmed;
+    customTargets = targets;
+
+    const urlObj = new URL(window.location.href);
+    urlObj.searchParams.set('q', trimmed);
+    window.history.replaceState(null, '', urlObj.toString());
+
+    states.v4 = targets.v4 ? { status: 'loading' } : { status: 'unreachable' };
+    states.v6 = targets.v6 ? { status: 'loading' } : { status: 'unreachable' };
+    activeStack = targets.v4 ? 'v4' : 'v6';
+    renderActiveStack();
+
+    // Use whichever gateway is reachable (v4Url primary, fallback v6Url)
+    const lookupWithFallback = async (ip: string): Promise<StackState> => {
+      const primary = await probeEndpoint(v4Url, ip);
+      if (primary.status !== 'unreachable' || v6Url === v4Url) return primary;
+      return probeEndpoint(v6Url, ip);
+    };
+
+    const jobs: Array<Promise<void>> = [];
+    if (targets.v4) {
+      jobs.push(
+        lookupWithFallback(targets.v4).then((res) => {
+          if (seq !== runSeq) return;
+          states.v4 = res;
+          renderActiveStack();
+        }),
+      );
+    }
+    if (targets.v6) {
+      jobs.push(
+        lookupWithFallback(targets.v6).then((res) => {
+          if (seq !== runSeq) return;
+          states.v6 = res;
+          renderActiveStack();
+        }),
+      );
+    }
+    await Promise.allSettled(jobs);
+  }
+
+  // Tab click + roving ArrowLeft/ArrowRight keyboard navigation
+  const tabButtons = Array.from(
+    root.querySelectorAll<HTMLButtonElement>('[data-ip-stack-tab]'),
+  );
+  tabButtons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => {
+      activeStack = btn.dataset.ipStackTab as StackKey;
+      renderActiveStack();
     });
+    btn.addEventListener('keydown', (ev) => {
+      if (
+        ev.key !== 'ArrowRight' &&
+        ev.key !== 'ArrowLeft' &&
+        ev.key !== 'Home' &&
+        ev.key !== 'End'
+      ) {
+        return;
+      }
+      ev.preventDefault();
+      let nextIdx = idx;
+      if (ev.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+      else if (ev.key === 'ArrowLeft') {
+        nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+      } else if (ev.key === 'Home') nextIdx = 0;
+      else if (ev.key === 'End') nextIdx = tabButtons.length - 1;
+      const targetBtn = tabButtons[nextIdx];
+      activeStack = targetBtn.dataset.ipStackTab as StackKey;
+      renderActiveStack();
+      targetBtn.focus();
+    });
+  });
 
   root
     .querySelectorAll<HTMLButtonElement>('[data-ip-risk-filter]')
@@ -1451,6 +2665,19 @@ function initIpCheckPage(): void {
       });
     });
 
+  queryForm.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    void runCustomQuery(queryInput.value);
+  });
+
+  backSelfBtn.addEventListener('click', () => {
+    queryInput.value = '';
+    if (window.location.search.includes('q=')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    void runSelfDualStackProbe();
+  });
+
   maskBtn.addEventListener('click', () => {
     masked = !masked;
     maskBtn.setAttribute('aria-pressed', String(masked));
@@ -1462,6 +2689,14 @@ function initIpCheckPage(): void {
         ? 'Mask IP'
         : 'IP 打码';
     renderActiveStack();
+  });
+
+  exportPngBtn.addEventListener('click', () => {
+    exportAutoMaskedPng();
+  });
+
+  exportJsonBtn.addEventListener('click', () => {
+    exportJsonReport();
   });
 
   copyAddrBtn.addEventListener('click', async () => {
@@ -1482,16 +2717,26 @@ function initIpCheckPage(): void {
       await navigator.clipboard.writeText(buildMarkdownReport());
       copyReportLabel.textContent = isEn ? 'Copied!' : '已复制';
       window.setTimeout(() => {
-        copyReportLabel.textContent = isEn ? 'Copy Report' : '复制结果';
+        copyReportLabel.textContent = isEn ? 'Copy Summary' : '复制摘要';
       }, 1400);
     } catch {}
   });
 
   retestBtn.addEventListener('click', () => {
-    void runDualStackProbe();
+    if (queryMode === 'custom' && (customTargets.v4 || customTargets.v6)) {
+      void runCustomQuery(customTargetLabel || queryInput.value);
+    } else {
+      void runSelfDualStackProbe();
+    }
   });
 
-  void runDualStackProbe();
+  const initialQ = new URLSearchParams(window.location.search).get('q');
+  if (initialQ && initialQ.trim()) {
+    queryInput.value = initialQ.trim();
+    void runCustomQuery(initialQ.trim());
+  } else {
+    void runSelfDualStackProbe();
+  }
 }
 
 initIpCheckPage();
