@@ -51,12 +51,22 @@ interface SourceData {
   metadata?: Record<string, unknown>;
 }
 
+interface ClientContext {
+  server_processing_ms?: number;
+  http_version?: string;
+  ua_os?: string;
+  edge_tcp_rtt_ms?: number;
+  tls_ja4?: string;
+  tls_protocol?: string;
+}
+
 interface SelfPayload {
   version: number;
   ip: string;
   family: 'ipv4' | 'ipv6';
   sources: Record<string, SourceData>;
   degraded?: Record<string, string>;
+  client_context?: ClientContext;
 }
 
 interface ChallengePayload {
@@ -73,8 +83,16 @@ interface StackState {
   status: 'loading' | 'ready' | 'unreachable' | 'rate_limited' | 'error';
   data?: SelfPayload;
   elapsedMs?: number;
+  httpRttMs?: number;
   retryAfterSecs?: number;
   errorMessage?: string;
+}
+
+interface WebRtcState {
+  status: 'checking' | 'done';
+  supported: boolean;
+  publicIps: string[];
+  hasMdns: boolean;
 }
 
 const CURATED_DNSBL_ZONES: ReadonlyArray<{
@@ -110,6 +128,7 @@ const CURATED_DNSBL_ZONES: ReadonlyArray<{
 ];
 
 const DUAL_ISP_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'layer3intel', label: 'Layer3 Intel' },
   { id: 'ipinfo', label: 'IPinfo' },
   { id: 'ipregistry', label: 'ipregistry' },
   { id: 'ipapi_is', label: 'ipapi.is' },
@@ -124,6 +143,7 @@ const DUAL_ISP_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
 const GEO_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'ripestat', label: 'RIPEstat' },
   { id: 'rdap', label: 'RDAP' },
+  { id: 'layer3intel', label: 'Layer3 Intel' },
   { id: 'maxmind', label: 'MaxMind GeoIP2' },
   { id: 'ipinfo', label: 'IPinfo' },
   { id: 'ipinfo_lite', label: 'IPinfo Lite' },
@@ -139,6 +159,7 @@ const GEO_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
 ];
 
 const RISK_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'layer3intel', label: 'Layer3 Intel' },
   { id: 'scamalytics', label: 'Scamalytics' },
   { id: 'ipqs', label: 'IPQualityScore' },
   { id: 'abuseipdb', label: 'AbuseIPDB' },
@@ -153,6 +174,7 @@ const RISK_SOURCES: ReadonlyArray<{ id: string; label: string }> = [
   { id: 'ipdata', label: 'ipdata.co' },
   { id: 'iplocate', label: 'IPLocate' },
   { id: 'ip2proxy', label: 'IP2Proxy LITE' },
+  { id: 'wikimedia', label: 'Wikimedia GlobalBlocks' },
   { id: 'cidr_feeds', label: 'CIDR Blocklists' },
 ];
 
@@ -248,7 +270,16 @@ function normalizeUsageUpper(raw: UsageRaw | undefined | null): string {
 function usageToneClass(upper: string): string {
   if (upper === '-') return 'ip-pill-neutral';
   if (upper === 'ISP' || upper === 'MOBILE') return 'ip-pill-ok';
-  if (upper === 'HOSTING' || upper === 'CDN') return 'ip-pill-warn';
+  if (upper === 'RES_PROXY' || upper === 'DC_PROXY') return 'ip-pill-danger';
+  if (
+    upper === 'HOSTING' ||
+    upper === 'CDN' ||
+    upper === 'ISP_PROXY' ||
+    upper === 'CORP_PROXY' ||
+    upper === 'RELAY'
+  ) {
+    return 'ip-pill-warn';
+  }
   if (upper === 'EDUCATION' || upper === 'GOVERNMENT') return 'ip-pill-teal';
   return 'ip-pill-blue';
 }
@@ -494,11 +525,13 @@ async function probeEndpoint(
 ): Promise<StackState> {
   const t0 = performance.now();
   try {
+    const chT0 = performance.now();
     const chRes = await fetchWithTimeout(
       `${baseUrl}/v1/challenge`,
       { method: 'GET', credentials: 'omit', cache: 'no-store' },
       5500,
     );
+    const chRttMs = Math.max(1, Math.round(performance.now() - chT0));
     if (chRes.status === 429) {
       const retry = Number(chRes.headers.get('Retry-After') || '30');
       return { status: 'rate_limited', retryAfterSecs: retry };
@@ -525,6 +558,7 @@ async function probeEndpoint(
     const path = targetIp
       ? `${baseUrl}/v1/lookup/${encodeURIComponent(targetIp)}`
       : `${baseUrl}/v1/self`;
+    const selfT0 = performance.now();
     const selfRes = await fetchWithTimeout(
       path,
       {
@@ -535,6 +569,7 @@ async function probeEndpoint(
       },
       26000,
     );
+    const selfHeaderMs = performance.now() - selfT0;
     if (selfRes.status === 429) {
       const retry = Number(selfRes.headers.get('Retry-After') || '30');
       return { status: 'rate_limited', retryAfterSecs: retry };
@@ -549,14 +584,182 @@ async function probeEndpoint(
       };
     }
     const payload = (await selfRes.json()) as SelfPayload;
+    const srvMs =
+      typeof payload.client_context?.server_processing_ms === 'number'
+        ? payload.client_context.server_processing_ms
+        : 0;
+    const warmNetRtt = Math.max(1, Math.round(selfHeaderMs - srvMs));
+    const httpRttMs = Math.min(chRttMs, warmNetRtt);
     return {
       status: 'ready',
       data: payload,
       elapsedMs: Math.round(performance.now() - t0),
+      httpRttMs,
     };
   } catch {
     return { status: 'unreachable' };
   }
+}
+
+function canonicalizeIpForCompare(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed.includes(':')) return trimmed;
+  const [leftRaw, rightRaw] = trimmed.split('::');
+  const left = leftRaw ? leftRaw.split(':').filter(Boolean) : [];
+  const right =
+    rightRaw !== undefined ? rightRaw.split(':').filter(Boolean) : [];
+  const missing = trimmed.includes('::')
+    ? Math.max(0, 8 - left.length - right.length)
+    : 0;
+  const full = [
+    ...left,
+    ...Array.from({ length: missing }, () => '0'),
+    ...right,
+  ];
+  if (full.length !== 8) return trimmed;
+  return full.map((g) => g.padStart(4, '0')).join(':');
+}
+
+function getTimezoneOffsetMinutes(tz: string): number | undefined {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      timeZoneName: 'shortOffset',
+    }).formatToParts(new Date());
+    const token = parts.find((p) => p.type === 'timeZoneName')?.value || '';
+    if (token === 'GMT' || token === 'UTC') return 0;
+    const m = token.match(/(?:GMT|UTC)([+-])(\d{1,2})(?::(\d{2}))?/);
+    if (!m) return undefined;
+    const sign = m[1] === '-' ? -1 : 1;
+    const hours = Number(m[2] || 0);
+    const mins = Number(m[3] || 0);
+    return sign * (hours * 60 + mins);
+  } catch {
+    return undefined;
+  }
+}
+
+function detectBrowserPlatformOs(): string | undefined {
+  const nav = navigator as Navigator & {
+    userAgentData?: { platform?: string };
+  };
+  const raw = (
+    nav.userAgentData?.platform ||
+    navigator.platform ||
+    navigator.userAgent ||
+    ''
+  ).toLowerCase();
+  if (!raw) return undefined;
+  if (raw.includes('iphone') || raw.includes('ipad') || raw.includes('ios')) {
+    return 'iOS';
+  }
+  if (raw.includes('android')) return 'Android';
+  if (raw.includes('mac')) return 'macOS';
+  if (raw.includes('win')) return 'Windows';
+  if (raw.includes('cros')) return 'ChromeOS';
+  if (raw.includes('linux')) return 'Linux';
+  return undefined;
+}
+
+async function probeWebRtcPublicIps(): Promise<Omit<WebRtcState, 'status'>> {
+  const PeerConn =
+    typeof window !== 'undefined'
+      ? window.RTCPeerConnection ||
+        (
+          window as Window & {
+            webkitRTCPeerConnection?: typeof RTCPeerConnection;
+          }
+        ).webkitRTCPeerConnection
+      : undefined;
+  if (!PeerConn) {
+    return { supported: false, publicIps: [], hasMdns: false };
+  }
+
+  const found = new Map<string, string>();
+  let hasMdns = false;
+  let pc: RTCPeerConnection | null = null;
+  try {
+    pc = new PeerConn({
+      iceServers: [
+        {
+          urls: [
+            'stun:stun.cloudflare.com:3478',
+            'stun:stun.l.google.com:19302',
+          ],
+        },
+      ],
+    });
+    pc.createDataChannel('ip-check');
+
+    await new Promise<void>((resolve) => {
+      const timer = window.setTimeout(() => resolve(), 2200);
+      const finish = () => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      pc!.onicecandidate = (ev) => {
+        if (!ev.candidate) {
+          finish();
+          return;
+        }
+        const line = ev.candidate.candidate || '';
+        if (line.includes('.local')) hasMdns = true;
+        const v4Matches = line.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [];
+        for (const ip of v4Matches) {
+          if (isValidIpv4(ip) && !isNonGlobalIpv4(ip)) {
+            found.set(canonicalizeIpForCompare(ip), ip);
+          }
+        }
+        const tokens = line.split(/\s+/);
+        for (const tok of tokens) {
+          if (
+            tok.includes(':') &&
+            isPlausibleIpv6(tok) &&
+            !isNonGlobalIpv6(tok)
+          ) {
+            found.set(canonicalizeIpForCompare(tok), tok.toLowerCase());
+          }
+        }
+      };
+      pc!.onicegatheringstatechange = () => {
+        if (pc?.iceGatheringState === 'complete') finish();
+      };
+      pc!
+        .createOffer()
+        .then((offer) => pc!.setLocalDescription(offer))
+        .catch(() => finish());
+    });
+  } catch {
+    return { supported: false, publicIps: [], hasMdns: false };
+  } finally {
+    try {
+      pc?.close();
+    } catch {}
+  }
+
+  return {
+    supported: true,
+    publicIps: [...found.values()],
+    hasMdns,
+  };
+}
+
+function extractEntityNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim()) {
+      out.push(item.trim());
+    } else if (
+      item &&
+      typeof item === 'object' &&
+      typeof (item as { name?: unknown }).name === 'string'
+    ) {
+      const n = ((item as { name: string }).name || '').trim();
+      if (n && !out.includes(n)) out.push(n);
+    }
+  }
+  return out;
 }
 
 function triggerDownload(blob: Blob, filename: string): void {
@@ -638,6 +841,12 @@ function initIpCheckPage(): void {
     v4: { status: 'loading' },
     v6: { status: 'loading' },
   };
+  let webRtc: WebRtcState = {
+    status: 'checking',
+    supported: true,
+    publicIps: [],
+    hasMdns: false,
+  };
 
   const maskBtn = root.querySelector<HTMLButtonElement>(
     '[data-ip-mask-toggle]',
@@ -703,6 +912,14 @@ function initIpCheckPage(): void {
   const basicDl = root.querySelector<HTMLElement>('[data-ip-basic-dl]')!;
   const routingDl = root.querySelector<HTMLElement>('[data-ip-routing-dl]')!;
 
+  const clientCheckSection = root.querySelector<HTMLElement>(
+    '[data-ip-client-check-section]',
+  )!;
+  const clientSummaryPill = root.querySelector<HTMLElement>(
+    '[data-ip-client-summary]',
+  )!;
+  const clientGrid = root.querySelector<HTMLElement>('[data-ip-client-grid]')!;
+
   const dualIspSummary = root.querySelector<HTMLElement>(
     '[data-ip-dual-isp-summary]',
   )!;
@@ -751,6 +968,7 @@ function initIpCheckPage(): void {
     const primaryOrder = [
       'ripestat',
       'ipapi_is',
+      'layer3intel',
       'ipinfo',
       'maxmind',
       'ipregistry',
@@ -779,6 +997,8 @@ function initIpCheckPage(): void {
     const bgpPrefix =
       (typeof s.ripestat?.metadata?.bgp_prefix === 'string' &&
         s.ripestat.metadata.bgp_prefix) ||
+      (typeof s.layer3intel?.metadata?.bgp_prefix === 'string' &&
+        s.layer3intel.metadata.bgp_prefix) ||
       (typeof s.ipapi_is?.metadata?.bgp_prefix === 'string' &&
         s.ipapi_is.metadata.bgp_prefix) ||
       (typeof s.rdap?.metadata?.cidr === 'string' && s.rdap.metadata.cidr) ||
@@ -946,6 +1166,7 @@ function initIpCheckPage(): void {
       if (
         rec.metadata?.relay === true ||
         rec.metadata?.residential_proxy === true ||
+        rec.metadata?.is_residential_proxy === true ||
         Boolean(rec.metadata?.privacy_service)
       ) {
         flagHits.relay += 1;
@@ -958,6 +1179,254 @@ function initIpCheckPage(): void {
     const isBroadcast = Boolean(
       rirCountry && topGeoCountry && rirCountry !== topGeoCountry,
     );
+
+    // Layer3 Intel, RDAP lease chain & RIPEstat BGP routing history / RPKI
+    const l3Meta = s.layer3intel?.metadata;
+    const l3Tier = typeof l3Meta?.tier === 'string' ? l3Meta.tier : undefined;
+    const l3InfraType =
+      typeof l3Meta?.infra_type === 'string' ? l3Meta.infra_type : undefined;
+    const l3ResScore =
+      typeof l3Meta?.residential_proxy_score === 'number'
+        ? l3Meta.residential_proxy_score
+        : undefined;
+    const l3ResProxy =
+      l3Meta?.is_residential_proxy === true ||
+      (typeof l3ResScore === 'number' && l3ResScore >= 40);
+    const l3ResDays7d =
+      typeof l3Meta?.residential_proxy_days_7d === 'number'
+        ? l3Meta.residential_proxy_days_7d
+        : undefined;
+    const l3ResDays30d =
+      typeof l3Meta?.residential_proxy_days_30d === 'number'
+        ? l3Meta.residential_proxy_days_30d
+        : undefined;
+    const l3ResProviders = Array.isArray(l3Meta?.residential_proxy_providers)
+      ? (l3Meta.residential_proxy_providers as string[])
+      : [];
+    const l3Operators = extractEntityNames(l3Meta?.operators);
+    const l3LeasedFrom = extractEntityNames(l3Meta?.leased_from);
+    const l3Exits24 =
+      typeof l3Meta?.proxy_exits_24 === 'number'
+        ? l3Meta.proxy_exits_24
+        : undefined;
+    const l3AlwaysOn24 =
+      typeof l3Meta?.proxy_always_on_24 === 'number'
+        ? l3Meta.proxy_always_on_24
+        : undefined;
+    const l3RoutingShape =
+      typeof l3Meta?.routing_shape === 'string'
+        ? l3Meta.routing_shape
+        : undefined;
+    const l3RoutingOrigins =
+      typeof l3Meta?.routing_origins === 'number'
+        ? l3Meta.routing_origins
+        : undefined;
+    const l3RoutingFirstSeen =
+      typeof l3Meta?.routing_first_seen === 'string'
+        ? l3Meta.routing_first_seen
+        : undefined;
+    const l3RoutingCurrentSince =
+      typeof l3Meta?.routing_current_since === 'string'
+        ? l3Meta.routing_current_since
+        : undefined;
+    const l3RiskReasons = Array.isArray(l3Meta?.risk_reasons)
+      ? (l3Meta.risk_reasons as string[])
+      : [];
+
+    const rdapAllocType =
+      typeof s.rdap?.metadata?.allocation_type === 'string'
+        ? s.rdap.metadata.allocation_type
+        : undefined;
+    const rdapRegDate =
+      (typeof s.rdap?.metadata?.registered_date === 'string' &&
+        s.rdap.metadata.registered_date) ||
+      (typeof l3Meta?.registered_date === 'string' && l3Meta.registered_date) ||
+      undefined;
+    const rdapLastChanged =
+      typeof s.rdap?.metadata?.last_changed_date === 'string'
+        ? s.rdap.metadata.last_changed_date
+        : undefined;
+    const rdapLeaseHint = s.rdap?.metadata?.lease_hint === true;
+    const rdapLeaseIndicators = Array.isArray(
+      s.rdap?.metadata?.lease_indicators,
+    )
+      ? (s.rdap!.metadata!.lease_indicators as string[])
+      : [];
+
+    const rpkiRaw =
+      (typeof s.ripestat?.metadata?.rpki_status === 'string' &&
+        s.ripestat.metadata.rpki_status) ||
+      (typeof l3Meta?.rpki === 'string' && l3Meta.rpki) ||
+      undefined;
+    const rpkiStatus = rpkiRaw ? rpkiRaw.toLowerCase() : undefined;
+
+    const ripeFirstSeen =
+      typeof s.ripestat?.metadata?.first_seen_time === 'string'
+        ? s.ripestat.metadata.first_seen_time
+        : undefined;
+    const ripeFirstOrigin =
+      typeof s.ripestat?.metadata?.first_seen_origin === 'number'
+        ? s.ripestat.metadata.first_seen_origin
+        : undefined;
+    const ripeOriginChanged = s.ripestat?.metadata?.origin_changed === true;
+    const ripePeersSeeing =
+      typeof s.ripestat?.metadata?.ris_peers_seeing === 'number'
+        ? s.ripestat.metadata.ris_peers_seeing
+        : undefined;
+    const ripeTotalPeers =
+      typeof s.ripestat?.metadata?.total_ris_peers === 'number'
+        ? s.ripestat.metadata.total_ris_peers
+        : undefined;
+    const ripeIrrSources = Array.isArray(s.ripestat?.metadata?.irr_sources)
+      ? (s.ripestat!.metadata!.irr_sources as string[])
+      : [];
+
+    const crowdsecRangeScore =
+      typeof s.crowdsec?.metadata?.ip_range_score === 'number'
+        ? s.crowdsec.metadata.ip_range_score
+        : undefined;
+    const ipapiOrgScoreRaw =
+      typeof s.ipapi_is?.metadata?.company_score_raw === 'string'
+        ? s.ipapi_is.metadata.company_score_raw
+        : undefined;
+
+    // 4-Tier Honest Network Verdict (closes the "Dual-ISP + 0 score = Native Residential" blind spot)
+    const isDatacenterTier =
+      l3InfraType === 'hosting' ||
+      l3InfraType === 'datacenter_proxy' ||
+      ((asnUsage === 'HOSTING' || companyUsage === 'HOSTING') &&
+        !(asnUsage === 'ISP' && companyUsage === 'ISP'));
+    const isLeasedOrProxyIsp =
+      !isDatacenterTier &&
+      (l3InfraType === 'isp_proxy' ||
+        l3InfraType === 'relay' ||
+        l3InfraType === 'corporate_proxy' ||
+        l3ResProxy ||
+        l3Operators.length > 0 ||
+        l3LeasedFrom.length > 0 ||
+        rdapLeaseHint ||
+        (typeof l3Exits24 === 'number' && l3Exits24 >= 5));
+    const isBroadcastOrChurn =
+      !isDatacenterTier &&
+      !isLeasedOrProxyIsp &&
+      (isBroadcast ||
+        l3RoutingShape === 'rotating' ||
+        l3RoutingShape === 'reactivated');
+    const isTrueNativeIsp =
+      !isDatacenterTier &&
+      !isLeasedOrProxyIsp &&
+      !isBroadcastOrChurn &&
+      isNativeMatch &&
+      (asnUsage === 'ISP' || asnUsage === 'MOBILE') &&
+      (companyUsage === 'ISP' ||
+        companyUsage === 'MOBILE' ||
+        companyUsage === 'BUSINESS' ||
+        companyUsage === '-');
+
+    type VerdictTier =
+      | 'native_isp'
+      | 'leased_isp'
+      | 'broadcast_or_churn'
+      | 'datacenter'
+      | 'standard';
+    let verdictTier: VerdictTier = 'standard';
+    let verdictLabel = '';
+    let verdictTone = 'ip-pill-neutral';
+    let verdictTip = '';
+
+    if (isDatacenterTier) {
+      verdictTier = 'datacenter';
+      const isDcProxy =
+        l3InfraType === 'datacenter_proxy' || flagHits.proxy >= 2;
+      verdictTone = isDcProxy ? 'ip-pill-danger' : 'ip-pill-warn';
+      verdictLabel = isDcProxy
+        ? isEn
+          ? 'Datacenter Proxy / VPN Exit'
+          : '机房代理 / 商业出口段'
+        : isBroadcast
+          ? isEn
+            ? `Broadcast Hosting (${rirCountry} -> ${topGeoCountry})`
+            : `广播机房托管段（${rirCountry} → ${topGeoCountry}）`
+          : isEn
+            ? 'Datacenter / Hosting Subnet'
+            : '机房托管 / 数据中心段';
+      verdictTip = isEn
+        ? 'Classified as hosting/datacenter infrastructure by L3 routing or majority ASN/company usage databases.'
+        : '底层路由或多数数据库判定为托管机房/云服务器网段，非家庭宽带接入线。';
+    } else if (isLeasedOrProxyIsp) {
+      verdictTier = 'leased_isp';
+      verdictTone = l3ResProxy ? 'ip-pill-danger' : 'ip-pill-warn';
+      verdictLabel = l3ResProxy
+        ? isEn
+          ? 'Residential Proxy Pool Exit'
+          : '家宽代理池共享节点'
+        : isEn
+          ? 'Static ISP / Leased Proxy Range'
+          : '静态 ISP / 疑似商业转租段';
+      const clues: string[] = [];
+      if (l3InfraType) clues.push(`Layer3=${l3InfraType}`);
+      if (l3Operators.length > 0)
+        clues.push(
+          `${isEn ? 'Operator' : '运营方'}: ${l3Operators.join(', ')}`,
+        );
+      if (l3LeasedFrom.length > 0)
+        clues.push(
+          `${isEn ? 'Leased from' : '上游转租'}: ${l3LeasedFrom.join(', ')}`,
+        );
+      if (typeof l3Exits24 === 'number' && l3Exits24 > 0)
+        clues.push(
+          isEn
+            ? `${l3Exits24} proxy exits in /24`
+            : `同 /24 检出 ${l3Exits24} 个代理出口`,
+        );
+      if (rdapLeaseHint) clues.push(`RDAP: ${rdapLeaseIndicators.join(', ')}`);
+      verdictTip = isEn
+        ? `Even when static GeoIP tables show ISP, L3/RIR signals indicate commercial sub-leasing or proxy exits (${clues.join(' · ')}).`
+        : `虽然部分传统库标为双 ISP，但底层路由或 RIR 记录检出商业转租/代理池特征（${clues.join(' · ')}）。`;
+    } else if (isBroadcastOrChurn) {
+      verdictTier = 'broadcast_or_churn';
+      verdictTone = 'ip-pill-warn';
+      verdictLabel = isBroadcast
+        ? isEn
+          ? `Broadcast Subnet (${rirCountry} -> ${topGeoCountry})`
+          : `跨国广播段（注册 ${rirCountry} → 定位 ${topGeoCountry}）`
+        : isEn
+          ? `Churning BGP Subnet (${l3RoutingShape})`
+          : `近期换手 / 路由轮转网段（${l3RoutingShape}）`;
+      verdictTip = isBroadcast
+        ? isEn
+          ? 'RIR top-level allocation country differs from operational GeoIP consensus.'
+          : 'RIR 顶层官方分配国与实际 GeoIP 落地定位不一致，属于跨区宣告广播段。'
+        : isEn
+          ? 'BGP origin history shows rotating or recently reactivated announcements typical of leased blocks.'
+          : 'BGP 宣告历史呈现频繁换手或沉寂段重新启用特征，常见于租赁流转 IP 段。';
+    } else if (isTrueNativeIsp) {
+      verdictTier = 'native_isp';
+      verdictTone = 'ip-pill-ok';
+      verdictLabel =
+        asnUsage === 'MOBILE'
+          ? isEn
+            ? `Native Mobile Carrier (${rirCountry})`
+            : `原生移动蜂窝网（${rirCountry}）`
+          : asnUsage === 'ISP' && companyUsage === 'ISP'
+            ? isEn
+              ? `Native Dual-ISP Residential (${rirCountry})`
+              : `原生双 ISP 家宽（${rirCountry}）`
+            : isEn
+              ? `Native Consumer ISP (${rirCountry})`
+              : `原生宽带接入段（${rirCountry}）`;
+      verdictTip = isEn
+        ? 'RIR registration matches GeoIP, ASN/Org usage is consumer ISP/mobile, and no L3 proxy or commercial lease markers were found.'
+        : 'RIR 顶层注册国与定位一致、运营与持有方均属宽带/蜂窝接入网，且未检出商业转租或同段高密代理特征。';
+    } else if (isNativeMatch && rirCountry) {
+      verdictTone = 'ip-pill-blue';
+      verdictLabel = isEn
+        ? `Native Allocated Subnet (${rirCountry})`
+        : `原生分配网段（${rirCountry}）`;
+      verdictTip = isEn
+        ? 'RIR top-level allocation country matches operational GeoIP location.'
+        : 'RIR 顶层分配国与实际定位一致（企宽、教育网或常规业务网段）。';
+    }
 
     return {
       asn,
@@ -995,6 +1464,40 @@ function initIpCheckPage(): void {
       flagHits,
       isNativeMatch,
       isBroadcast,
+      l3Tier,
+      l3InfraType,
+      l3ResProxy,
+      l3ResScore,
+      l3ResDays7d,
+      l3ResDays30d,
+      l3ResProviders,
+      l3Operators,
+      l3LeasedFrom,
+      l3Exits24,
+      l3AlwaysOn24,
+      l3RoutingShape,
+      l3RoutingOrigins,
+      l3RoutingFirstSeen,
+      l3RoutingCurrentSince,
+      l3RiskReasons,
+      rdapAllocType,
+      rdapRegDate,
+      rdapLastChanged,
+      rdapLeaseHint,
+      rdapLeaseIndicators,
+      rpkiStatus,
+      ripeFirstSeen,
+      ripeFirstOrigin,
+      ripeOriginChanged,
+      ripePeersSeeing,
+      ripeTotalPeers,
+      ripeIrrSources,
+      crowdsecRangeScore,
+      ipapiOrgScoreRaw,
+      verdictTier,
+      verdictLabel,
+      verdictTone,
+      verdictTip,
     };
   }
 
@@ -1090,7 +1593,12 @@ function initIpCheckPage(): void {
     }
 
     let allocBadge = '<span class="data-missing mono">-</span>';
-    if (sum.isBroadcast) {
+    if (sum.verdictLabel) {
+      const tipAttr = sum.verdictTip
+        ? ` data-tip="${esc(sum.verdictTip)}"`
+        : '';
+      allocBadge = `<span class="ip-pill ${sum.verdictTone}"${tipAttr}>${esc(sum.verdictLabel)}</span>`;
+    } else if (sum.isBroadcast) {
       allocBadge = `<span class="ip-pill ip-pill-warn">${esc(
         isEn
           ? `Broadcast IP (${sum.rirCountry} -> ${sum.topGeoCountry})`
@@ -1104,6 +1612,18 @@ function initIpCheckPage(): void {
       )}</span>`;
     }
 
+    const rdapDates: string[] = [];
+    if (sum.rdapRegDate) {
+      rdapDates.push(
+        isEn ? `Reg ${sum.rdapRegDate}` : `分配 ${sum.rdapRegDate}`,
+      );
+    }
+    if (sum.rdapLastChanged) {
+      rdapDates.push(
+        isEn ? `Updated ${sum.rdapLastChanged}` : `变更 ${sum.rdapLastChanged}`,
+      );
+    }
+
     basicDl.innerHTML = `
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'ASN & Org' : '自治系统与组织')}</dt>
@@ -1111,7 +1631,7 @@ function initIpCheckPage(): void {
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'RIR Registration' : 'RIR 注册地')}</dt>
-        <dd>${regHtml}</dd>
+        <dd>${regHtml}${rdapDates.length > 0 ? ` <span class="data-missing mono">(${esc(rdapDates.join(' · '))})</span>` : ''}</dd>
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'GeoIP Consensus' : '定位共识')}</dt>
@@ -1130,7 +1650,7 @@ function initIpCheckPage(): void {
         <dd>${coordHtml}</dd>
       </div>
       <div class="ip-dl-row">
-        <dt>${esc(isEn ? 'Allocation Type' : '原生 / 广播判定')}</dt>
+        <dt>${esc(isEn ? 'Network Verdict' : '网段定性结论')}</dt>
         <dd>${allocBadge}</dd>
       </div>
     `;
@@ -1215,34 +1735,505 @@ function initIpCheckPage(): void {
       `;
     }
 
+    // RPKI ROA validation status
+    let rpkiHtml = '<span class="data-missing mono">-</span>';
+    if (sum.rpkiStatus === 'valid') {
+      rpkiHtml = `<span class="ip-pill ip-pill-ok mono" data-tip="${esc(
+        isEn
+          ? 'Route Origin Authorization (ROA) cryptographic signature is valid for this BGP prefix and origin ASN.'
+          : '当前 BGP 前缀与起源 ASN 通过 RPKI ROA 路由起源加密签名校验。',
+      )}">${esc(isEn ? 'Valid (ROA Verified)' : 'Valid · ROA 签名有效')}</span>`;
+    } else if (sum.rpkiStatus === 'invalid') {
+      rpkiHtml = `<span class="ip-pill ip-pill-danger mono" data-tip="${esc(
+        isEn
+          ? 'BGP announcement conflicts with published RPKI ROA (origin ASN or prefix length mismatch).'
+          : '当前 BGP 宣告与已签发的 RPKI ROA 不符（起源 ASN 或前缀长度冲突），可能被严格运营商丢弃。',
+      )}">${esc(isEn ? 'Invalid (ROA Conflict)' : 'Invalid · ROA 签名冲突')}</span>`;
+    } else if (sum.rpkiStatus) {
+      rpkiHtml = `<span class="ip-pill ip-pill-neutral mono">${esc(
+        isEn ? 'Unknown (No ROA)' : 'Unknown · 未签发 ROA',
+      )}</span>`;
+    }
+
+    // BGP routing stability & first-seen history
+    const bgpHistParts: string[] = [];
+    if (sum.l3RoutingShape) {
+      const shapeLow = sum.l3RoutingShape.toLowerCase();
+      const shapeTone =
+        shapeLow === 'stable'
+          ? 'ip-pill-ok'
+          : shapeLow === 'rotating' || shapeLow === 'reactivated'
+            ? 'ip-pill-warn'
+            : 'ip-pill-neutral';
+      const shapeText =
+        shapeLow === 'stable'
+          ? isEn
+            ? 'Stable'
+            : '路由稳定'
+          : shapeLow === 'rotating'
+            ? isEn
+              ? 'Rotating'
+              : '频繁换手'
+            : shapeLow === 'reactivated'
+              ? isEn
+                ? 'Reactivated'
+                : '沉寂重启用'
+              : sum.l3RoutingShape;
+      bgpHistParts.push(
+        `<span class="ip-pill ${shapeTone} mono">${esc(shapeText)}</span>`,
+      );
+    }
+    const firstSeen = sum.ripeFirstSeen || sum.l3RoutingFirstSeen;
+    if (firstSeen) {
+      bgpHistParts.push(
+        `<span class="mono">${esc(isEn ? `First seen ${firstSeen}` : `首见 ${firstSeen}`)}</span>`,
+      );
+    }
+    if (sum.l3RoutingCurrentSince) {
+      bgpHistParts.push(
+        `<span class="mono">${esc(isEn ? `Current origin since ${sum.l3RoutingCurrentSince}` : `现起源自 ${sum.l3RoutingCurrentSince}`)}</span>`,
+      );
+    }
+    if (sum.ripeOriginChanged && sum.ripeFirstOrigin) {
+      bgpHistParts.push(
+        `<span class="ip-pill ip-pill-warn mono">${esc(
+          isEn
+            ? `Prev AS${sum.ripeFirstOrigin}`
+            : `曾由 AS${sum.ripeFirstOrigin} 宣告`,
+        )}</span>`,
+      );
+    } else if (
+      typeof sum.l3RoutingOrigins === 'number' &&
+      sum.l3RoutingOrigins > 1
+    ) {
+      bgpHistParts.push(
+        `<span class="data-missing mono">${esc(
+          isEn
+            ? `${sum.l3RoutingOrigins} historical origins`
+            : `历史经手 ${sum.l3RoutingOrigins} 个 AS`,
+        )}</span>`,
+      );
+    }
+    if (
+      typeof sum.ripePeersSeeing === 'number' &&
+      typeof sum.ripeTotalPeers === 'number'
+    ) {
+      bgpHistParts.push(
+        `<span class="data-missing mono" data-tip="${esc(
+          isEn
+            ? 'RIPE RIS global BGP route-collector peers observing this prefix'
+            : 'RIPE RIS 全球 BGP 路由采集器可见节点数',
+        )}">RIS ${sum.ripePeersSeeing}/${sum.ripeTotalPeers}</span>`,
+      );
+    }
+    const bgpHistHtml =
+      bgpHistParts.length > 0
+        ? bgpHistParts.join(' ')
+        : '<span class="data-missing mono">-</span>';
+
+    // Lease chain, sub-allocation & commercial proxy operators
+    const leaseParts: string[] = [];
+    if (sum.rdapAllocType) {
+      const allocUp = sum.rdapAllocType.toUpperCase();
+      const isSub = allocUp.includes('SUB-ALLOCATED') || sum.rdapLeaseHint;
+      leaseParts.push(
+        `<span class="ip-pill ${isSub ? 'ip-pill-warn' : 'ip-pill-neutral'} mono">${esc(sum.rdapAllocType)}</span>`,
+      );
+    }
+    if (sum.l3Operators.length > 0) {
+      leaseParts.push(
+        `<span class="ip-pill ip-pill-warn">${esc(
+          isEn
+            ? `Operator: ${sum.l3Operators.join(', ')}`
+            : `代理/服务商：${sum.l3Operators.join('、')}`,
+        )}</span>`,
+      );
+    }
+    if (sum.l3LeasedFrom.length > 0) {
+      leaseParts.push(
+        `<span class="ip-pill ip-pill-warn">${esc(
+          isEn
+            ? `Leased from: ${sum.l3LeasedFrom.join(', ')}`
+            : `上游转租：${sum.l3LeasedFrom.join('、')}`,
+        )}</span>`,
+      );
+    }
+    if (sum.l3ResProviders.length > 0) {
+      leaseParts.push(
+        `<span class="ip-pill ip-pill-danger">${esc(
+          isEn
+            ? `Proxy Pool: ${sum.l3ResProviders.join(', ')}`
+            : `家宽代理池：${sum.l3ResProviders.join('、')}`,
+        )}</span>`,
+      );
+    } else if (sum.rdapLeaseHint && sum.rdapLeaseIndicators.length > 0) {
+      leaseParts.push(
+        `<span class="ip-pill ip-pill-warn mono">${esc(
+          `RDAP: ${sum.rdapLeaseIndicators.join(', ')}`,
+        )}</span>`,
+      );
+    }
+    if (
+      leaseParts.length === 1 &&
+      sum.rdapAllocType &&
+      !sum.rdapLeaseHint &&
+      sum.l3InfraType === 'residential'
+    ) {
+      leaseParts.push(
+        `<span class="data-missing">${esc(
+          isEn ? 'No lease markers' : '未见商业转租标记',
+        )}</span>`,
+      );
+    }
+    const leaseHtml =
+      leaseParts.length > 0
+        ? leaseParts.join(' ')
+        : '<span class="data-missing mono">-</span>';
+
+    // /24 neighborhood purity & proxy exit density
+    const hoodParts: string[] = [];
+    if (typeof sum.l3Exits24 === 'number') {
+      const exits = sum.l3Exits24;
+      const ao = sum.l3AlwaysOn24 ?? 0;
+      const tone =
+        exits >= 20
+          ? 'ip-pill-danger'
+          : exits >= 5
+            ? 'ip-pill-warn'
+            : exits === 0
+              ? 'ip-pill-ok'
+              : 'ip-pill-blue';
+      const txt =
+        exits === 0
+          ? isEn
+            ? '0 active proxies in /24'
+            : '同 /24 活跃代理 0 个'
+          : isEn
+            ? `${exits} proxy exits in /24 (${ao} always-on)`
+            : `同 /24 检出 ${exits} 个代理节点${ao > 0 ? `（常驻 ${ao}）` : ''}`;
+      hoodParts.push(`<span class="ip-pill ${tone} mono">${esc(txt)}</span>`);
+    }
+    if (typeof sum.crowdsecRangeScore === 'number') {
+      const rs = sum.crowdsecRangeScore;
+      const rsTone =
+        rs >= 4 ? 'ip-pill-danger' : rs >= 2 ? 'ip-pill-warn' : 'ip-pill-ok';
+      hoodParts.push(
+        `<span class="ip-pill ${rsTone} mono">CrowdSec /24: ${rs}/5</span>`,
+      );
+    }
+    if (sum.ipapiOrgScoreRaw) {
+      hoodParts.push(
+        `<span class="data-missing mono">Org ${esc(sum.ipapiOrgScoreRaw)}</span>`,
+      );
+    }
+    const hoodHtml =
+      hoodParts.length > 0
+        ? hoodParts.join(' ')
+        : '<span class="data-missing mono">-</span>';
+
     routingDl.innerHTML = `
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'Reverse DNS (PTR)' : '反向解析 (PTR)')}</dt>
         <dd class="mono">${esc(ptrDisplay)}</dd>
       </div>
       <div class="ip-dl-row">
-        <dt>${esc(isEn ? 'AS Domain' : 'AS 官网域名')}</dt>
-        <dd class="mono">${esc(sum.asDomain || '-')}</dd>
-      </div>
-      <div class="ip-dl-row">
         <dt>${esc(isEn ? 'BGP Prefix' : 'BGP 宣告前缀')}</dt>
         <dd class="mono">${esc(prefixDisplay)}${moasHtml}${handleHtml}</dd>
       </div>
       <div class="ip-dl-row">
-        <dt>${esc(isEn ? 'ASN Created' : 'ASN 注册时间')}</dt>
-        <dd class="mono">${esc(asnCreatedStr)}</dd>
+        <dt>${esc(isEn ? 'RPKI Signature' : 'RPKI 路由签名')}</dt>
+        <dd>${rpkiHtml}</dd>
       </div>
       <div class="ip-dl-row">
-        <dt>${esc(isEn ? 'Anycast' : 'Anycast 任播')}</dt>
-        <dd>${anycastHtml}</dd>
+        <dt>${esc(isEn ? 'BGP History' : 'BGP 路由历史')}</dt>
+        <dd>${bgpHistHtml}</dd>
       </div>
       <div class="ip-dl-row">
-        <dt>${esc(isEn ? 'Mobile Carrier' : '移动蜂窝网络')}</dt>
-        <dd>${mobileHtml}</dd>
+        <dt>${esc(isEn ? 'Lease & Operators' : '分配与转租线索')}</dt>
+        <dd>${leaseHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? '/24 Neighborhood' : '同 /24 邻里纯净度')}</dt>
+        <dd>${hoodHtml}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'AS Domain / Created' : 'AS 域名与注册')}</dt>
+        <dd class="mono">${esc([sum.asDomain, asnCreatedStr !== '-' ? asnCreatedStr : ''].filter(Boolean).join(' · ') || '-')}</dd>
+      </div>
+      <div class="ip-dl-row">
+        <dt>${esc(isEn ? 'Anycast / Mobile' : '任播与蜂窝属性')}</dt>
+        <dd>${anycastHtml} ${sum.mobileVotes.length > 0 ? mobileHtml : ''}</dd>
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'ASN Bot Traffic' : 'ASN 机器人流量')}</dt>
         <dd>${radarHtml}</dd>
+      </div>
+    `;
+  }
+
+  function renderClientSelfCheck(
+    st: StackState,
+    sum: ReturnType<typeof deriveSummary>,
+  ): void {
+    if (queryMode !== 'self' || st.status !== 'ready' || !st.data) {
+      clientCheckSection.hidden = true;
+      return;
+    }
+    clientCheckSection.hidden = false;
+
+    const payload = st.data;
+    const ctx = payload.client_context || {};
+    let warnCount = 0;
+
+    // 1. WebRTC Local STUN Bypass Leak Check
+    const knownExitSet = new Set<string>();
+    if (states.v4.data?.ip) {
+      knownExitSet.add(canonicalizeIpForCompare(states.v4.data.ip));
+    }
+    if (states.v6.data?.ip) {
+      knownExitSet.add(canonicalizeIpForCompare(states.v6.data.ip));
+    }
+    let rtcBadge = '';
+    let rtcVal = '';
+    let rtcNote = '';
+    if (webRtc.status === 'checking') {
+      rtcBadge = `<span class="ip-pill ip-pill-neutral mono">${esc(isEn ? 'Probing STUN…' : '正在探测 STUN…')}</span>`;
+      rtcVal = esc(
+        isEn
+          ? 'Gathering local ICE candidates…'
+          : '正在本地收集浏览器 WebRTC 候选地址…',
+      );
+      rtcNote = esc(
+        isEn
+          ? 'Checks whether UDP STUN bypasses your HTTP/TUN proxy.'
+          : '检测浏览器 UDP STUN 是否绕过代理直接暴露真实宽带公网 IP。',
+      );
+    } else if (!webRtc.supported) {
+      rtcBadge = `<span class="ip-pill ip-pill-ok">${esc(isEn ? 'WebRTC Disabled' : '已禁用 WebRTC')}</span>`;
+      rtcVal = esc(
+        isEn
+          ? 'RTCPeerConnection blocked by browser privacy settings'
+          : '浏览器隐私设置或扩展已屏蔽 RTCPeerConnection',
+      );
+      rtcNote = esc(
+        isEn ? 'Zero UDP candidate exposure.' : '无任何 UDP 旁路泄漏风险。',
+      );
+    } else if (webRtc.publicIps.length === 0) {
+      rtcBadge = `<span class="ip-pill ip-pill-ok">${esc(isEn ? 'No Public IP Exposed' : '无公网 IP 暴露')}</span>`;
+      rtcVal = esc(
+        webRtc.hasMdns
+          ? isEn
+            ? 'mDNS (.local) obfuscated · 0 public STUN IPs'
+            : '仅返回 mDNS (.local) 混淆地址 · 未暴露公网 IP'
+          : isEn
+            ? 'No public STUN candidates returned'
+            : 'STUN 未返回任何公网候选 IP（UDP 已拦截或代理托管）',
+      );
+      rtcNote = esc(
+        isEn
+          ? 'Browser did not leak any underlying ISP address over WebRTC.'
+          : '浏览器未通过 WebRTC 暴露底层真实网络地址。',
+      );
+    } else {
+      const leakedIps = webRtc.publicIps.filter(
+        (ip) => !knownExitSet.has(canonicalizeIpForCompare(ip)),
+      );
+      const fmtList = (ips: string[]) =>
+        ips.map((ip) => (masked ? maskIpAddress(ip) : ip)).join(', ');
+      if (leakedIps.length > 0) {
+        warnCount += 1;
+        rtcBadge = `<span class="ip-pill ip-pill-danger">${esc(isEn ? 'Leak Detected' : '检出旁路泄漏')}</span>`;
+        rtcVal = `<span class="mono">${esc(fmtList(leakedIps))}</span>`;
+        rtcNote = esc(
+          isEn
+            ? 'WebRTC UDP discovered a public IP different from your HTTP exit IP. Enable TUN/UDP proxy or disable WebRTC.'
+            : 'WebRTC 探测到与当前网页出口不一致的公网 IP（常见于仅代理 TCP 未接管 UDP），高风控站点可借此看穿真实位置。',
+        );
+      } else {
+        rtcBadge = `<span class="ip-pill ip-pill-ok">${esc(isEn ? 'Matches Exit IP' : '与出口一致')}</span>`;
+        rtcVal = `<span class="mono">${esc(fmtList(webRtc.publicIps))}</span>`;
+        rtcNote = esc(
+          isEn
+            ? 'UDP STUN egress matches your observed HTTP exit IP.'
+            : 'UDP STUN 出口与当前 HTTP 访问出口完全一致，无分流穿帮。',
+        );
+      }
+    }
+
+    // 2. Browser Intl Timezone & Locale vs Exit GeoIP
+    const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const browserLang = navigator.language || '-';
+    const ipTz = sum.timezone;
+    let tzBadge = '';
+    let tzNote = '';
+    if (!ipTz) {
+      tzBadge = `<span class="ip-pill ip-pill-neutral mono">${esc(isEn ? 'No IP Timezone' : '待比对')}</span>`;
+      tzNote = esc(
+        isEn
+          ? `Browser reports ${browserTz} (${browserLang}).`
+          : `当前浏览器上报时区 ${browserTz}，语言 ${browserLang}。`,
+      );
+    } else if (browserTz.toLowerCase() === ipTz.toLowerCase()) {
+      tzBadge = `<span class="ip-pill ip-pill-ok">${esc(isEn ? 'Exact Match' : '时区完全一致')}</span>`;
+      tzNote = esc(
+        isEn
+          ? `Browser Intl timezone matches exit IP location (${ipTz}) · Lang ${browserLang}.`
+          : `浏览器时区与出口 IP 归属地时区一致（语言 ${browserLang}）。`,
+      );
+    } else {
+      const bOff = getTimezoneOffsetMinutes(browserTz);
+      const ipOff = getTimezoneOffsetMinutes(ipTz);
+      if (bOff !== undefined && ipOff !== undefined && bOff === ipOff) {
+        tzBadge = `<span class="ip-pill ip-pill-blue">${esc(isEn ? 'Same UTC Offset' : '同 UTC 时区偏移')}</span>`;
+        tzNote = esc(
+          isEn
+            ? `Same UTC offset, different IANA ID (${browserTz} vs ${ipTz}). Strict anti-fraud scripts inspect exact IANA zone names.`
+            : `UTC 小时偏移相同，但时区标识不同（本机 ${browserTz} vs 出口 ${ipTz}）；严苛指纹风控会比对精确 IANA 时区名。`,
+        );
+      } else {
+        warnCount += 1;
+        tzBadge = `<span class="ip-pill ip-pill-warn">${esc(isEn ? 'Timezone Mismatch' : '跨时区不一致')}</span>`;
+        tzNote = esc(
+          isEn
+            ? `Browser exposes ${browserTz} (${browserLang}) while exit IP sits in ${ipTz}. Anti-bot & payment checks flag cross-continent timezone drift.`
+            : `浏览器暴露本地时区 ${browserTz}（${browserLang}），但出口 IP 位于 ${ipTz}；发卡/注册等风控脚本常借此判定代理跨区。`,
+        );
+      }
+    }
+    const tzVal = `<span class="mono">${esc(browserTz)}</span> <span class="data-missing">vs</span> <span class="mono">${esc(ipTz || '-')}</span>`;
+
+    // 3. Warm HTTP RTT vs Edge TCP Handshake RTT
+    const clientRtt = st.httpRttMs;
+    const edgeTcpRtt =
+      typeof ctx.edge_tcp_rtt_ms === 'number' ? ctx.edge_tcp_rtt_ms : undefined;
+    const srvMs =
+      typeof ctx.server_processing_ms === 'number'
+        ? Math.round(ctx.server_processing_ms)
+        : undefined;
+    let rttBadge = '';
+    let rttVal = '';
+    let rttNote = '';
+    if (clientRtt !== undefined && edgeTcpRtt !== undefined) {
+      const delta = Math.round(clientRtt - edgeTcpRtt);
+      const tunnelSuspected = delta >= 60 && clientRtt > edgeTcpRtt * 2.2;
+      if (tunnelSuspected) {
+        warnCount += 1;
+        rttBadge = `<span class="ip-pill ip-pill-warn mono">+${delta} ms ${esc(isEn ? 'Tunnel Delta' : '隧道时延差')}</span>`;
+        rttNote = esc(
+          isEn
+            ? 'End-to-end browser HTTP RTT is much higher than edge TCP handshake RTT from the exit IP, indicating a multi-hop proxy tunnel.'
+            : '浏览器端到端 HTTP 往返显著高于出口 IP 到网关的底层 TCP 握手时延，呈现典型的中转/代理隧道特征。',
+        );
+      } else {
+        rttBadge = `<span class="ip-pill ip-pill-ok mono">${esc(isEn ? 'Consistent RTT' : '端边时延吻合')}</span>`;
+        rttNote = esc(
+          isEn
+            ? 'End-to-end HTTP RTT aligns closely with edge TCP handshake latency.'
+            : '浏览器应用层往返时延与边缘底层 TCP 握手时延接近。',
+        );
+      }
+      rttVal = `<span class="mono">HTTP ~${clientRtt} ms · Edge TCP ${edgeTcpRtt} ms</span>`;
+    } else if (clientRtt !== undefined) {
+      rttBadge = `<span class="ip-pill ip-pill-neutral mono">~${clientRtt} ms</span>`;
+      rttVal = `<span class="mono">${esc(isEn ? `Net HTTP RTT ~${clientRtt} ms` : `客户端网络往返 ~${clientRtt} ms`)}${srvMs !== undefined ? ` · ${esc(isEn ? `Gateway ${srvMs} ms` : `网关聚合 ${srvMs} ms`)}` : ''}</span>`;
+      rttNote = esc(
+        isEn
+          ? 'Measured over warm keep-alive connection excluding PoW & gateway aggregation time.'
+          : '基于复用连接扣除本地 PoW 计算与网关聚合耗时后的纯网络往返估算值。',
+      );
+    } else {
+      rttBadge = `<span class="ip-pill ip-pill-neutral mono">-</span>`;
+      rttVal = '<span class="data-missing mono">-</span>';
+      rttNote = '';
+    }
+
+    // 4. Platform OS, Dual-Stack & TLS Fingerprint Context
+    const runtimeOs = detectBrowserPlatformOs();
+    const headerOs = ctx.ua_os;
+    const osMismatch = Boolean(
+      runtimeOs &&
+      headerOs &&
+      runtimeOs.toLowerCase() !== headerOs.toLowerCase(),
+    );
+    if (osMismatch) warnCount += 1;
+    const bothStacksReady =
+      states.v4.status === 'ready' && states.v6.status === 'ready';
+    const envBadge = osMismatch
+      ? `<span class="ip-pill ip-pill-warn">${esc(isEn ? 'UA / OS Mismatch' : 'UA 与系统不符')}</span>`
+      : `<span class="ip-pill ip-pill-ok">${esc(bothStacksReady ? (isEn ? 'Dual-Stack OK' : '双栈正常') : isEn ? 'Consistent' : '环境一致')}</span>`;
+    const envParts: string[] = [];
+    if (runtimeOs || headerOs) {
+      envParts.push(
+        runtimeOs && headerOs && runtimeOs !== headerOs
+          ? `JS:${runtimeOs} / UA:${headerOs}`
+          : `${runtimeOs || headerOs}`,
+      );
+    }
+    if (ctx.http_version) envParts.push(`HTTP/${ctx.http_version}`);
+    if (ctx.tls_protocol) envParts.push(ctx.tls_protocol);
+    if (ctx.tls_ja4) envParts.push(`JA4:${ctx.tls_ja4}`);
+    envParts.push(
+      bothStacksReady
+        ? isEn
+          ? 'IPv4 + IPv6'
+          : 'IPv4 + IPv6 双栈'
+        : payload.family.toUpperCase(),
+    );
+    const envVal = `<span class="mono">${esc(envParts.join(' · '))}</span>`;
+    const envNote = osMismatch
+      ? esc(
+          isEn
+            ? `Navigator platform (${runtimeOs}) conflicts with HTTP User-Agent OS (${headerOs}), often caused by UA spoofing extensions.`
+            : `浏览器 JS 运行平台（${runtimeOs}）与 HTTP 请求头 UA 系统（${headerOs}）冲突，常见于伪装 UA 插件，易触发盾验证。`,
+        )
+      : esc(
+          isEn
+            ? 'Client runtime platform matches HTTP User-Agent header.'
+            : '浏览器运行平台与 HTTP User-Agent 声明一致。',
+        );
+
+    clientSummaryPill.className = `ip-pill mono ${warnCount > 0 ? 'ip-pill-warn' : 'ip-pill-ok'}`;
+    clientSummaryPill.textContent =
+      warnCount > 0
+        ? isEn
+          ? `${warnCount} environment mismatch${warnCount > 1 ? 'es' : ''} found`
+          : `发现 ${warnCount} 项环境暴露/穿帮提示`
+        : isEn
+          ? 'No local leak or mismatch found'
+          : '未见本地泄漏或环境穿帮';
+
+    clientGrid.innerHTML = `
+      <div class="panel ip-client-card">
+        <div class="ip-client-card-head">
+          <span class="ip-client-card-title">${esc(isEn ? 'WebRTC UDP Leak Check' : 'WebRTC 真实 IP 泄漏自检')}</span>
+          ${rtcBadge}
+        </div>
+        <div class="ip-client-card-val">${rtcVal}</div>
+        <p class="ip-client-card-note">${rtcNote}</p>
+      </div>
+      <div class="panel ip-client-card">
+        <div class="ip-client-card-head">
+          <span class="ip-client-card-title">${esc(isEn ? 'Timezone & Locale Match' : '时区与语言环境一致性')}</span>
+          ${tzBadge}
+        </div>
+        <div class="ip-client-card-val">${tzVal}</div>
+        <p class="ip-client-card-note">${tzNote}</p>
+      </div>
+      <div class="panel ip-client-card">
+        <div class="ip-client-card-head">
+          <span class="ip-client-card-title">${esc(isEn ? 'Network Round-Trip (RTT)' : '网络往返与隧道时延')}</span>
+          ${rttBadge}
+        </div>
+        <div class="ip-client-card-val">${rttVal}</div>
+        ${rttNote ? `<p class="ip-client-card-note">${rttNote}</p>` : ''}
+      </div>
+      <div class="panel ip-client-card">
+        <div class="ip-client-card-head">
+          <span class="ip-client-card-title">${esc(isEn ? 'Platform & Protocol Context' : '系统环境与协议上下文')}</span>
+          ${envBadge}
+        </div>
+        <div class="ip-client-card-val">${envVal}</div>
+        <p class="ip-client-card-note">${envNote}</p>
       </div>
     `;
   }
@@ -1254,11 +2245,43 @@ function initIpCheckPage(): void {
     let dualIspPairs = 0;
     let dualBothIsp = 0;
     let hostingCount = 0;
+    let l3ProxyLabel = '';
 
     for (const { id, label } of DUAL_ISP_SOURCES) {
       const rec = s[id];
       const uAsn = normalizeUsageUpper(rec?.asn_usage);
-      const uOrg = normalizeUsageUpper(rec?.company_usage);
+      let uOrg = normalizeUsageUpper(rec?.company_usage);
+      let rawOrgDisplay: string = String(rec?.company_usage ?? uOrg);
+
+      if (id === 'layer3intel' && rec) {
+        const infra =
+          typeof rec.metadata?.infra_type === 'string'
+            ? rec.metadata.infra_type.toLowerCase()
+            : '';
+        const isResProxy = rec.metadata?.is_residential_proxy === true;
+        if (isResProxy || infra === 'residential_proxy') {
+          uOrg = 'RES_PROXY';
+          rawOrgDisplay = infra || 'residential_proxy';
+          l3ProxyLabel = 'RES_PROXY';
+        } else if (infra === 'isp_proxy') {
+          uOrg = 'ISP_PROXY';
+          rawOrgDisplay = 'isp_proxy';
+          l3ProxyLabel = 'ISP_PROXY';
+        } else if (infra === 'datacenter_proxy') {
+          uOrg = 'DC_PROXY';
+          rawOrgDisplay = 'datacenter_proxy';
+          l3ProxyLabel = 'DC_PROXY';
+        } else if (infra === 'corporate_proxy') {
+          uOrg = 'CORP_PROXY';
+          rawOrgDisplay = 'corporate_proxy';
+          l3ProxyLabel = 'CORP_PROXY';
+        } else if (infra === 'relay') {
+          uOrg = 'RELAY';
+          rawOrgDisplay = 'relay';
+          l3ProxyLabel = 'RELAY';
+        }
+      }
+
       const asnTip =
         uAsn !== '-'
           ? isEn
@@ -1268,8 +2291,8 @@ function initIpCheckPage(): void {
       const orgTip =
         uOrg !== '-'
           ? isEn
-            ? `${label} · IP block holder usage (raw: ${rec?.company_usage ?? uOrg})`
-            : `${label} · 网段登记机构属性（原始值：${rec?.company_usage ?? uOrg}）`
+            ? `${label} · Netblock / role classification (raw: ${rawOrgDisplay})`
+            : `${label} · 网段实际角色与持有方属性（原始值：${rawOrgDisplay}）`
           : undefined;
       asnCells.push(`<td>${renderUsageBadge(uAsn, asnTip)}</td>`);
       orgCells.push(`<td>${renderUsageBadge(uOrg, orgTip)}</td>`);
@@ -1277,7 +2300,9 @@ function initIpCheckPage(): void {
         dualIspPairs += 1;
         if (uAsn === 'ISP' && uOrg === 'ISP') dualBothIsp += 1;
       }
-      if (uAsn === 'HOSTING' || uOrg === 'HOSTING') hostingCount += 1;
+      if (uAsn === 'HOSTING' || uOrg === 'HOSTING' || uOrg === 'DC_PROXY') {
+        hostingCount += 1;
+      }
     }
 
     usageTbody.innerHTML = `
@@ -1286,13 +2311,18 @@ function initIpCheckPage(): void {
         ${asnCells.join('')}
       </tr>
       <tr>
-        <td class="ip-matrix-dim">${esc(isEn ? 'Company Usage' : '公司类型 (Org)')}</td>
+        <td class="ip-matrix-dim">${esc(isEn ? 'Company / Role' : '公司/网段角色')}</td>
         ${orgCells.join('')}
       </tr>
     `;
 
     dualIspSummary.hidden = false;
-    if (dualBothIsp > 0 && hostingCount === 0) {
+    if (l3ProxyLabel && dualBothIsp > 0) {
+      dualIspSummary.className = 'ip-pill ip-pill-warn mono';
+      dualIspSummary.textContent = isEn
+        ? `Leased / Proxy ISP (${dualBothIsp} Dual-ISP · Layer3 ${l3ProxyLabel})`
+        : `伪家宽 / 转租代理预警（${dualBothIsp} 家标双 ISP · Layer3 判 ${l3ProxyLabel}）`;
+    } else if (dualBothIsp > 0 && hostingCount === 0 && !l3ProxyLabel) {
       dualIspSummary.className = 'ip-pill ip-pill-ok mono';
       dualIspSummary.textContent = isEn
         ? `Dual-ISP Residential (${dualBothIsp}/${dualIspPairs})`
@@ -1302,11 +2332,11 @@ function initIpCheckPage(): void {
       dualIspSummary.textContent = isEn
         ? `Mixed ISP / HOSTING (${dualBothIsp} ISP · ${hostingCount} HOSTING)`
         : `家宽与机房判定分歧（${dualBothIsp} 家双 ISP · ${hostingCount} 家判机房）`;
-    } else if (hostingCount > 0) {
+    } else if (hostingCount > 0 || l3ProxyLabel) {
       dualIspSummary.className = 'ip-pill ip-pill-warn mono';
       dualIspSummary.textContent = isEn
-        ? `Datacenter / Hosting (${hostingCount} DBs)`
-        : `机房托管网段（${hostingCount} 家判 HOSTING）`;
+        ? `Datacenter / Proxy (${hostingCount} HOSTING${l3ProxyLabel ? ` · ${l3ProxyLabel}` : ''})`
+        : `机房或代理网段（${hostingCount} 家判机房${l3ProxyLabel ? ` · ${l3ProxyLabel}` : ''}）`;
     } else {
       dualIspSummary.className = 'ip-pill ip-pill-neutral mono';
       dualIspSummary.textContent = isEn ? 'Standard Network' : '常规网络属性';
@@ -1432,6 +2462,16 @@ function initIpCheckPage(): void {
       });
     };
 
+    pushSimple('layer3intel', 'Layer3 Intel', 'IP', ' / 100');
+    if (typeof s.layer3intel?.metadata?.residential_proxy_score === 'number') {
+      const rpScore = s.layer3intel.metadata.residential_proxy_score;
+      bars.push({
+        name: 'Layer3 ResProxy',
+        scope: 'IP',
+        pct: Math.max(0, Math.min(100, rpScore)),
+        label: `${rpScore} / 100`,
+      });
+    }
     pushSimple('scamalytics', 'Scamalytics', 'IP', ' / 100');
     pushSimple('ipqs', 'IPQualityScore', 'IP', ' / 100');
 
@@ -1516,6 +2556,59 @@ function initIpCheckPage(): void {
     id: string,
     rec: SourceData,
   ): { html: string; isFlagged: boolean } {
+    if (id === 'wikimedia') {
+      const blocked = rec.metadata?.blocked === true;
+      if (blocked) {
+        const reason =
+          typeof rec.metadata?.reason === 'string' ? rec.metadata.reason : '';
+        const tipAttr = reason ? ` data-tip="${esc(reason)}"` : '';
+        return {
+          html: `<span class="ip-pill ip-pill-danger"${tipAttr}>${esc(isEn ? 'Global Block' : '全站段封禁')}</span>`,
+          isFlagged: true,
+        };
+      }
+      return {
+        html: esc(isEn ? 'Editable (Clean)' : '未封禁'),
+        isFlagged: false,
+      };
+    }
+
+    if (id === 'layer3intel' && rec.score && rec.score.max > 0) {
+      const pct = Math.round((rec.score.score / rec.score.max) * 100);
+      const color = scoreToneVar(pct);
+      const infra =
+        typeof rec.metadata?.infra_type === 'string'
+          ? rec.metadata.infra_type
+          : '';
+      const reasons = Array.isArray(rec.metadata?.risk_reasons)
+        ? (rec.metadata!.risk_reasons as string[])
+        : [];
+      const tier =
+        typeof rec.metadata?.tier === 'string' ? rec.metadata.tier : 'open';
+      const tipParts = [
+        infra ? `type=${infra}` : '',
+        `tier=${tier}`,
+        reasons.length > 0 ? `reasons=${reasons.join(', ')}` : '',
+      ].filter(Boolean);
+      const tipAttr =
+        tipParts.length > 0 ? ` data-tip="${esc(tipParts.join(' · '))}"` : '';
+      const infraSuffix =
+        infra && infra !== 'residential' && infra !== 'business'
+          ? ` (${infra})`
+          : '';
+      const isProxyInfra = [
+        'isp_proxy',
+        'residential_proxy',
+        'datacenter_proxy',
+        'corporate_proxy',
+        'relay',
+      ].includes(infra);
+      return {
+        html: `<span class="ip-score-wrap"${tipAttr}><span class="ip-score-track"><span class="ip-score-fill" style="width:${Math.max(pct, 4)}%;background:${color}"></span></span><span>${esc(`${rec.score.score} / ${rec.score.max}${infraSuffix}`)}</span></span>`,
+        isFlagged: pct >= 35 || isProxyInfra,
+      };
+    }
+
     if (id === 'greynoise') {
       const noise = rec.metadata?.noise === true;
       const riot = rec.metadata?.riot === true;
@@ -1616,13 +2709,20 @@ function initIpCheckPage(): void {
   }
 
   function formatRelayCell(rec: SourceData): { html: string; hit: boolean } {
+    const resProviders = Array.isArray(
+      rec.metadata?.residential_proxy_providers,
+    )
+      ? (rec.metadata!.residential_proxy_providers as string[])
+      : [];
     const svc =
+      (resProviders.length > 0 && resProviders.join(', ')) ||
       (typeof rec.metadata?.privacy_service === 'string' &&
         rec.metadata.privacy_service) ||
       (typeof rec.metadata?.provider === 'string' && rec.metadata.provider) ||
       '';
     const relay = rec.metadata?.relay;
-    const resProxy = rec.metadata?.residential_proxy;
+    const resProxy =
+      rec.metadata?.residential_proxy ?? rec.metadata?.is_residential_proxy;
     if (svc) {
       return {
         html: `<span class="ip-pill ip-pill-danger">${inlineIcons.close || ''}<span>${esc(svc)}</span></span>`,
@@ -1630,8 +2730,17 @@ function initIpCheckPage(): void {
       };
     }
     if (resProxy === true) {
+      const d30 = rec.metadata?.residential_proxy_days_30d;
+      const lbl =
+        typeof d30 === 'number'
+          ? isEn
+            ? `Res. Proxy (${d30}d/30d)`
+            : `家宽代理 (近30天活跃${d30}天)`
+          : isEn
+            ? 'Res. Proxy'
+            : '家宽代理';
       return {
-        html: `<span class="ip-pill ip-pill-danger">${inlineIcons.close || ''}<span>${esc(isEn ? 'Res. Proxy' : '家宽代理')}</span></span>`,
+        html: `<span class="ip-pill ip-pill-danger">${inlineIcons.close || ''}<span>${esc(lbl)}</span></span>`,
         hit: true,
       };
     }
@@ -1812,6 +2921,48 @@ function initIpCheckPage(): void {
       shodanBadge.textContent = '-';
     }
 
+    // Wikimedia GlobalBlocks row
+    const wm = s.wikimedia;
+    if (wm) {
+      if (wm.metadata?.blocked === true) {
+        const rawRange =
+          typeof wm.metadata?.target_range === 'string'
+            ? wm.metadata.target_range
+            : '';
+        const dispRange = rawRange
+          ? masked
+            ? rawRange.includes('/')
+              ? maskPrefix(rawRange)
+              : maskIpAddress(rawRange)
+            : rawRange
+          : '';
+        const reason =
+          typeof wm.metadata?.reason === 'string' ? wm.metadata.reason : '';
+        const expiry =
+          typeof wm.metadata?.expiry === 'string' ? wm.metadata.expiry : '';
+        const detail = [
+          dispRange,
+          reason,
+          expiry ? (isEn ? `exp ${expiry}` : `至 ${expiry}`) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        kvRows.push(`
+          <div class="ip-kv-row">
+            <span class="ip-kv-key">${esc(isEn ? 'Wikimedia GlobalBlock' : '维基百科全站封禁')}</span>
+            <span class="ip-kv-val"><span class="ip-pill ip-pill-danger">${esc(isEn ? 'Blocked' : '命中全局封禁')}</span>${detail ? ` <span class="mono">${esc(detail)}</span>` : ''}</span>
+          </div>
+        `);
+      } else {
+        kvRows.push(`
+          <div class="ip-kv-row">
+            <span class="ip-kv-key">${esc(isEn ? 'Wikimedia GlobalBlock' : '维基百科全站封禁')}</span>
+            <span class="ip-kv-val"><span class="ip-pill ip-pill-ok">${esc(isEn ? 'Not blocked' : '未命中全站封禁')}</span></span>
+          </div>
+        `);
+      }
+    }
+
     // GreyNoise summary row
     if (gn) {
       const gnCell = formatRiskScoreCell('greynoise', gn);
@@ -1849,12 +3000,15 @@ function initIpCheckPage(): void {
       `);
     }
 
-    // CIDR Blocklists + ipdata threat feeds row
+    // CIDR Blocklists + ipdata + Layer3 DROP threat feeds row
+    const l3DropHit =
+      s.layer3intel?.metadata?.drop_listed === true ? ['Spamhaus DROP'] : [];
     const matchedFeeds = new Set<string>([
       ...(Array.isArray(cidr?.metadata?.matched_feeds)
         ? (cidr!.metadata!.matched_feeds as string[])
         : []),
       ...ipdataLists,
+      ...l3DropHit,
     ]);
     const checkedFeeds = Array.isArray(cidr?.metadata?.checked_feeds)
       ? (cidr!.metadata!.checked_feeds as string[])
@@ -1964,6 +3118,7 @@ function initIpCheckPage(): void {
         : '正在本地完成防刷校验，马上加载检测结果…';
       contentWrap.hidden = false;
       emptyBox.hidden = true;
+      if (queryMode !== 'self') clientCheckSection.hidden = true;
       return;
     }
 
@@ -1971,6 +3126,7 @@ function initIpCheckPage(): void {
       banner.hidden = true;
       contentWrap.hidden = true;
       emptyBox.hidden = false;
+      clientCheckSection.hidden = true;
       if (st.status === 'rate_limited') {
         emptyTitle.textContent = isEn
           ? 'Too Many Requests'
@@ -2055,32 +3211,44 @@ function initIpCheckPage(): void {
       countryPill.textContent = '-';
     }
 
-    verdictPill.hidden = false;
-    if (sum.isBroadcast) {
-      verdictPill.className = 'ip-pill ip-pill-warn';
-      verdictPill.textContent = isEn
-        ? `Broadcast (${sum.rirCountry} -> ${sum.topGeoCountry})`
-        : `广播 IP（注册 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`;
-    } else if (sum.isNativeMatch) {
-      verdictPill.className = 'ip-pill ip-pill-ok';
-      verdictPill.textContent = isEn
-        ? `Native IP (${sum.rirCountry})`
-        : `原生 IP（${sum.rirCountry}）`;
+    if (sum.verdictLabel) {
+      verdictPill.hidden = false;
+      verdictPill.className = `ip-pill ${sum.verdictTone}`;
+      verdictPill.textContent = sum.verdictLabel;
+      if (sum.verdictTip) {
+        verdictPill.setAttribute('data-tip', sum.verdictTip);
+      } else {
+        verdictPill.removeAttribute('data-tip');
+      }
     } else {
       verdictPill.hidden = true;
+      verdictPill.removeAttribute('data-tip');
     }
 
     if (sum.asnUsage !== '-' || sum.companyUsage !== '-') {
       ispPill.hidden = false;
       const bothIsp = sum.asnUsage === 'ISP' && sum.companyUsage === 'ISP';
+      const isPseudoIsp = bothIsp && sum.verdictTier === 'leased_isp';
       const anyHost =
         sum.asnUsage === 'HOSTING' || sum.companyUsage === 'HOSTING';
-      ispPill.className = `ip-pill mono ${bothIsp ? 'ip-pill-ok' : anyHost ? 'ip-pill-warn' : 'ip-pill-blue'}`;
-      ispPill.textContent = bothIsp
+      ispPill.className = `ip-pill mono ${
+        isPseudoIsp
+          ? 'ip-pill-warn'
+          : bothIsp
+            ? 'ip-pill-ok'
+            : anyHost
+              ? 'ip-pill-warn'
+              : 'ip-pill-blue'
+      }`;
+      ispPill.textContent = isPseudoIsp
         ? isEn
-          ? 'Dual-ISP'
-          : '双 ISP 家宽'
-        : `ASN:${sum.asnUsage} / Org:${sum.companyUsage}`;
+          ? `Dual-ISP (${sum.l3InfraType || 'leased'})`
+          : `表象双 ISP（${sum.l3InfraType === 'isp_proxy' ? '转租静态代理' : '疑似代理池'}）`
+        : bothIsp
+          ? isEn
+            ? 'Dual-ISP'
+            : '双 ISP 家宽'
+          : `ASN:${sum.asnUsage} / Org:${sum.companyUsage}`;
     } else {
       ispPill.hidden = true;
     }
@@ -2094,6 +3262,7 @@ function initIpCheckPage(): void {
     sublineEl.textContent = subParts.join(' · ');
 
     renderProfileColumns(payload, sum);
+    renderClientSelfCheck(st, sum);
     renderDualIspMatrix(payload);
     renderGeoTable(payload, sum);
     renderRiskTable(payload);
@@ -2113,28 +3282,25 @@ function initIpCheckPage(): void {
       const p = st.data;
       const sum = deriveSummary(p);
       const ipStr = masked ? maskIpAddress(p.ip) : p.ip;
-      const verdict = sum.isBroadcast
-        ? isEn
-          ? `Broadcast (${sum.rirCountry} -> ${sum.topGeoCountry})`
-          : `广播 IP（注册地 ${sum.rirCountry} → 定位 ${sum.topGeoCountry}）`
-        : sum.isNativeMatch
-          ? isEn
-            ? `Native IP (${sum.rirCountry})`
-            : `原生 IP（${sum.rirCountry}）`
-          : '-';
+      const verdict = sum.verdictLabel || '-';
       lines.push(`#### ${key.toUpperCase()} · \`${ipStr}\``);
       lines.push(
         `- ASN: ${sum.asn ? `AS${sum.asn}` : '-'} (${sum.org || '-'})`,
       );
       if (sum.bgpPrefix) {
         lines.push(
-          `- BGP: \`${masked ? maskPrefix(sum.bgpPrefix) : sum.bgpPrefix}\``,
+          `- BGP: \`${masked ? maskPrefix(sum.bgpPrefix) : sum.bgpPrefix}\`${sum.rpkiStatus ? ` · RPKI: ${sum.rpkiStatus.toUpperCase()}` : ''}`,
         );
       }
+      lines.push(`- ${isEn ? 'Verdict' : '网段定性'}: ${verdict}`);
       lines.push(
-        `- ${isEn ? 'Dual-ISP' : '双 ISP 属性'}: ASN=${sum.asnUsage}, Org=${sum.companyUsage}`,
+        `- ${isEn ? 'Dual-ISP' : '双 ISP 属性'}: ASN=${sum.asnUsage}, Org=${sum.companyUsage}${sum.l3InfraType ? ` (Layer3: ${sum.l3InfraType})` : ''}`,
       );
-      lines.push(`- ${isEn ? 'Allocation' : '原生/广播'}: ${verdict}`);
+      if (typeof sum.l3Exits24 === 'number') {
+        lines.push(
+          `- ${isEn ? '/24 Proxy Exits' : '同 /24 活跃代理'}: ${sum.l3Exits24}`,
+        );
+      }
       if (sum.botPct !== undefined) {
         lines.push(
           `- ${isEn ? 'ASN Bot Ratio' : 'ASN 机器人流量'}: ${sum.botPct.toFixed(1)}%`,
@@ -2168,6 +3334,15 @@ function initIpCheckPage(): void {
             if (typeof rec.metadata.cidr === 'string') {
               rec.metadata.cidr = maskPrefix(rec.metadata.cidr);
             }
+            if (typeof rec.metadata.target_range === 'string') {
+              rec.metadata.target_range = rec.metadata.target_range.includes(
+                '/',
+              )
+                ? maskPrefix(rec.metadata.target_range)
+                : maskIpAddress(rec.metadata.target_range);
+            }
+            delete rec.metadata.handle;
+            delete rec.metadata.parent_handle;
             delete rec.metadata.lat;
             delete rec.metadata.lon;
             delete rec.metadata.postal;
@@ -2309,7 +3484,19 @@ function initIpCheckPage(): void {
     showQueryHint('');
     states.v4 = { status: 'loading' };
     states.v6 = { status: 'loading' };
+    webRtc = {
+      status: 'checking',
+      supported: true,
+      publicIps: [],
+      hasMdns: false,
+    };
     renderActiveStack();
+
+    const pRtc = probeWebRtcPublicIps().then((res) => {
+      if (seq !== runSeq) return;
+      webRtc = { status: 'done', ...res };
+      renderActiveStack();
+    });
 
     const p4 = probeEndpoint(v4Url).then((res) => {
       if (seq !== runSeq) return;
@@ -2338,7 +3525,7 @@ function initIpCheckPage(): void {
       renderActiveStack();
     });
 
-    await Promise.allSettled([p4, p6]);
+    await Promise.allSettled([p4, p6, pRtc]);
   }
 
   async function runCustomQuery(rawInput: string): Promise<void> {

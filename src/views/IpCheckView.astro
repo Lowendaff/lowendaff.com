@@ -45,8 +45,8 @@ const v6Endpoint = (
 
 const pageTitle = isEn ? 'IP Quality' : 'IP 质量检测';
 const pageDesc = isEn
-  ? 'Auto-check your dual-stack IPv4 and IPv6 exit IPs or query any public IP/domain across 28 intelligence sources: dual-ISP usage matrix, RIR allocation vs. GeoIP, ASN bot ratio, fraud scores, threat feeds, open ports, and 25 mail blacklists.'
-  : '默认自动检测当前浏览器的 IPv4 / IPv6 双栈出口，也可输入任意公网 IP 或域名查询；汇总 28 项数据源核验双 ISP 家宽/机房矩阵、原生/广播归属、ASN 机器人流量占比、欺诈评分、威胁黑名单、开放端口与 25 家邮局 RBL。';
+  ? 'Auto-check your dual-stack IPv4 and IPv6 exit IPs or query any public IP/domain across 30 intelligence sources: 4-tier native vs. leased ISP verdict, dual-ISP matrix, BGP routing history & RPKI, /24 proxy density, WebRTC/timezone leak self-check, fraud scores, Wikimedia global blocks, open ports, and 25 mail RBLs.'
+  : '默认自动检测当前浏览器的 IPv4 / IPv6 双栈出口，也可输入任意公网 IP 或域名查询；汇总 30 项数据源交叉核验真家宽与商业转租段、双 ISP 矩阵、BGP 路由历史与 RPKI 签名、同 /24 代理节点密度、本机 WebRTC/时区防泄漏自检、欺诈评分、维基百科段封禁、开放端口与 25 家邮局 RBL。';
 ---
 
 <BaseLayout
@@ -305,6 +305,39 @@ const pageDesc = isEn
 
       <section
         class="ip-section"
+        data-ip-client-check-section
+        hidden
+        aria-label={
+          isEn
+            ? 'Client Connection & Proxy-Leak Self-Check'
+            : '本机连接与防泄漏自检'
+        }
+      >
+        <div class="ip-section-head">
+          <HintHeading
+            id="ip-client-tip"
+            label={
+              isEn
+                ? 'Client Connection & Proxy-Leak Self-Check'
+                : '本机连接与防泄漏自检'
+            }
+            text={
+              isEn
+                ? 'Shown only when testing your own browser exit IP: checks local WebRTC STUN bypass leaks, browser Intl timezone/locale vs. exit GeoIP mismatches, warm HTTP round-trip latency vs. edge TCP RTT, and User-Agent OS consistency.'
+                : '仅在检测本机浏览器出口时启用：本地核查 WebRTC 真实公网 IP 旁路泄漏、浏览器时区/语言与出口归属地是否穿帮、客户端网络往返 RTT 与边缘握手时延差，以及系统环境一致性。'
+            }
+          />
+          <span
+            class="ip-pill ip-pill-neutral mono"
+            data-ip-client-summary
+          ></span>
+        </div>
+
+        <div class="ip-client-grid" data-ip-client-grid></div>
+      </section>
+
+      <section
+        class="ip-section"
         aria-label={
           isEn
             ? 'Dual-ISP Usage Classification Matrix'
@@ -321,8 +354,8 @@ const pageDesc = isEn
             }
             text={
               isEn
-                ? 'Side-by-side comparison of ASN operator usage vs. IP block holder usage across 9 databases. True dual-ISP residential IPs read ISP on both rows.'
-                : '横向并排对比 9 家数据库对「使用类型（ASN 运营方）」与「公司类型（网段登记方）」的判定。两行均判 ISP 才是真双 ISP 家宽。'
+                ? 'Side-by-side comparison of ASN operator usage vs. IP block holder usage across 10 databases (including Layer3 Intel static ISP proxy / leased block detection). True native residential IPs read ISP on both rows without proxy block overrides.'
+                : '横向并排对比 10 家数据库对「使用类型（ASN 运营方）」与「公司类型（网段登记方）」的判定；Layer3 Intel 会单独揪出挂在家宽 ASN 下的静态 ISP 商业转租代理段（ISP_PROXY）。'
             }
           />
           <span
@@ -337,6 +370,7 @@ const pageDesc = isEn
             <thead data-ip-usage-thead>
               <tr>
                 <th scope="col">{isEn ? 'Dimension' : '维度'}</th>
+                <th scope="col">Layer3 Intel</th>
                 <th scope="col">IPinfo</th>
                 <th scope="col">ipregistry</th>
                 <th scope="col">ipapi.is</th>
@@ -350,7 +384,7 @@ const pageDesc = isEn
             </thead>
             <tbody data-ip-usage-tbody>
               <tr>
-                <td colspan="10" class="data-missing">
+                <td colspan="11" class="data-missing">
                   {isEn ? 'Waiting for test results…' : '正在加载检测数据…'}
                 </td>
               </tr>
@@ -377,8 +411,8 @@ const pageDesc = isEn
             }
             text={
               isEn
-                ? 'Compare RIR top-level allocation country, WHOIS registration, and GeoIP databases to spot broadcast subnets or GeoIP mismatches.'
-                : '对比 RIR 顶层分配国、WHOIS 注册信息与 14 家 GeoIP 定位结果，看清是原生段还是跨国广播段，也能排查“送中”或定位分歧。'
+                ? 'Compare RIR top-level allocation country, WHOIS registration, and 15 GeoIP/L3 databases to spot broadcast subnets or GeoIP mismatches.'
+                : '对比 RIR 顶层分配国、WHOIS 注册信息与 15 家定位/路由库结果，看清是原生段还是跨国广播段，也能排查“送中”或定位分歧。'
             }
           />
           <span
@@ -508,8 +542,8 @@ const pageDesc = isEn
             }
             text={
               isEn
-                ? 'Passive Shodan InternetDB ports & CVEs, GreyNoise/CrowdSec behavior tags, CIDR threat blocklists (Spamhaus/FireHOL), and 25 live mail RBLs.'
-                : '汇总 Shodan 公网开放端口与历史漏洞、GreyNoise 扫描/RIOT 记录、CrowdSec 攻击行为标签、CIDR 威胁名单及 25 家邮局反垃圾黑名单。'
+                ? 'Passive Shodan InternetDB ports & CVEs, Wikimedia global range blocks, GreyNoise/CrowdSec behavior tags, CIDR threat blocklists (Spamhaus/FireHOL), and 25 live mail RBLs.'
+                : '汇总 Shodan 公网开放端口与历史漏洞、维基百科全站段封禁（Wikimedia GlobalBlocks）、GreyNoise 扫描/RIOT 记录、CrowdSec 攻击行为标签、CIDR 威胁名单及 25 家邮局反垃圾黑名单。'
             }
           />
         </div>

@@ -658,6 +658,48 @@
   font-size: 12.5px;
 }
 
+/* Client Connection & Leak Self-Check Grid */
+.ip-client-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ip-client-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ip-client-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ip-client-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ip-client-card-val {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.ip-client-card-note {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
 /* Dual-ISP Horizontal Matrix */
 .ip-matrix-table th,
 .ip-matrix-table td {
@@ -902,6 +944,10 @@
     grid-template-columns: 1fr;
   }
 
+  .ip-client-grid {
+    grid-template-columns: 1fr;
+  }
+
   .ip-split-panels {
     grid-template-columns: 1fr;
   }
@@ -1027,6 +1073,10 @@
 }
 
 .ip-export-sheet .ip-score-bars-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ip-export-sheet .ip-client-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
