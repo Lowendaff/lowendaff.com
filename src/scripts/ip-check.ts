@@ -2,8 +2,15 @@
  * Dual-stack & arbitrary-target IP quality probe (/ip/ and /en/ip/).
  * Supports automatic dual-stack exit probing (/v1/self), arbitrary public IP or
  * domain lookup (/v1/lookup/{ip} + DoH A/AAAA), dual-ISP horizontal matrix,
- * ASN bot ratio, threat feeds, JSON export, and auto-masked 2x PNG card export.
+ * ASN bot ratio, threat feeds, JSON export, `@floating-ui/dom` tooltips,
+ * and auto-masked 2x full-report PNG export via `modern-screenshot`.
  */
+import {
+  bindDelegatedFloatingTips,
+  initHintHeadings,
+} from '../lib/floating-tip';
+import { regionDisplayName, type Locale } from '../lib/i18n';
+import { bindRovingTabs } from '../lib/ui-client';
 
 interface ScoreReport {
   score: number;
@@ -246,9 +253,10 @@ function usageToneClass(upper: string): string {
   return 'ip-pill-blue';
 }
 
-function renderUsageBadge(upper: string): string {
+function renderUsageBadge(upper: string, tip?: string): string {
   if (upper === '-') return '<span class="data-missing mono">-</span>';
-  return `<span class="ip-pill ${usageToneClass(upper)} mono">${esc(upper)}</span>`;
+  const tipAttr = tip ? ` data-tip="${esc(tip)}"` : '';
+  return `<span class="ip-pill ${usageToneClass(upper)} mono"${tipAttr}>${esc(upper)}</span>`;
 }
 
 function maskIpAddress(ip: string): string {
@@ -566,22 +574,57 @@ function initIpCheckPage(): void {
   const root = document.querySelector<HTMLElement>('[data-ip-check-root]');
   if (!root) return;
 
-  const isEn = root.dataset.locale === 'en';
+  const locale: Locale = root.dataset.locale === 'en' ? 'en' : 'zh';
+  const isEn = locale === 'en';
   const v4Url = root.dataset.v4Endpoint || 'https://v4.ip.lowendaff.com';
   const v6Url = root.dataset.v6Endpoint || 'https://v6.ip.lowendaff.com';
-  const regionNames = new Intl.DisplayNames([isEn ? 'en' : 'zh-CN'], {
-    type: 'region',
-  });
+
+  const assetsEl = root.querySelector<HTMLScriptElement>(
+    '[data-ip-assets-json]',
+  );
+  let parsedAssets: {
+    flags?: string[];
+    icons?: Record<string, string>;
+  } = {};
+  try {
+    parsedAssets = JSON.parse(assetsEl?.textContent || '{}');
+  } catch {}
+  const validFlags = new Set<string>(parsedAssets.flags || []);
+  const inlineIcons = parsedAssets.icons || {};
+  const FLAG_ALIASES: Record<string, string> = {
+    uk: 'gb-ukm',
+    gb: 'gb-ukm',
+  };
+
+  const flagKeyFor = (cc: string | undefined): string | null => {
+    if (!cc) return null;
+    const norm = cc.trim().toLowerCase();
+    const key = FLAG_ALIASES[norm] ?? norm;
+    return validFlags.has(key) ? key : null;
+  };
+
+  const renderFlagHtml = (cc: string | undefined, height = 14): string => {
+    const key = flagKeyFor(cc);
+    if (!key) return '';
+    const width = Math.round(height * (4 / 3));
+    return `<span class="flag-badge" style="width:${width}px;height:${height}px" aria-hidden="true"><img src="/flags/${esc(key)}.svg" width="${width}" height="${height}" alt="" decoding="async" /></span>`;
+  };
+
+  const renderSourceLabel = (id: string, label: string): string => {
+    const brandSvg = id === 'cloudflare' ? inlineIcons.cloudflare || '' : '';
+    const iconHtml = brandSvg
+      ? `<span class="ip-source-icon" aria-hidden="true">${brandSvg}</span>`
+      : '';
+    return `<span class="ip-source-name">${iconHtml}${esc(label)}</span>`;
+  };
 
   const countryName = (cc: string | undefined): string => {
     if (!cc || cc.length !== 2) return '';
-    const upper = cc.toUpperCase();
-    try {
-      return regionNames.of(upper) || upper;
-    } catch {
-      return upper;
-    }
+    return regionDisplayName(cc, locale);
   };
+
+  initHintHeadings(root);
+  bindDelegatedFloatingTips(root);
 
   let activeStack: StackKey = 'v4';
   let masked = false;
@@ -1016,17 +1059,19 @@ function initIpCheckPage(): void {
     payload: SelfPayload,
     sum: ReturnType<typeof deriveSummary>,
   ): void {
-    const regDisplay = sum.rirCountry
-      ? `[${sum.rirCountry}] ${countryName(sum.rirCountry)}${sum.rirName ? ` · ${sum.rirName}` : ''}`
-      : sum.rirName || '-';
+    const regHtml = sum.rirCountry
+      ? `<span class="ip-country-inline">${renderFlagHtml(sum.rirCountry, 14)}<span>${esc(`${countryName(sum.rirCountry)} (${sum.rirCountry})${sum.rirName ? ` · ${sum.rirName}` : ''}`)}</span></span>`
+      : esc(sum.rirName || '-');
 
-    const geoDisplay = sum.topGeoCountry
-      ? `[${sum.topGeoCountry}] ${countryName(sum.topGeoCountry)}${sum.continent ? `, ${sum.continent}` : ''} (${sum.topGeoCount}/${sum.totalGeoVoters})`
-      : '-';
+    const geoHtml = sum.topGeoCountry
+      ? `<span class="ip-country-inline">${renderFlagHtml(sum.topGeoCountry, 14)}<span>${esc(`${countryName(sum.topGeoCountry)} (${sum.topGeoCountry})${sum.continent ? `, ${sum.continent}` : ''} · ${sum.topGeoCount}/${sum.totalGeoVoters}`)}</span></span>`
+      : '<span class="data-missing mono">-</span>';
 
-    const cityParts = [sum.bestCity, sum.bestRegion, sum.postal].filter(
-      Boolean,
-    );
+    const cityParts = [
+      sum.bestCity,
+      sum.bestRegion,
+      masked ? undefined : sum.postal,
+    ].filter(Boolean);
     const cityDisplay = cityParts.length > 0 ? cityParts.join(', ') : '-';
 
     let coordHtml = '<span class="data-missing mono">-</span>';
@@ -1039,7 +1084,8 @@ function initIpCheckPage(): void {
           sum.accuracyKm !== undefined ? ` (±${sum.accuracyKm} km)` : '';
         const zoom = sum.accuracyKm && sum.accuracyKm > 200 ? 6 : 11;
         const mapHref = `https://www.google.com/maps/@${sum.lat},${sum.lon},${zoom}z`;
-        coordHtml = `<span class="mono">${esc(dms + acc)}</span> <a class="ip-ext-link mono" href="${esc(mapHref)}" target="_blank" rel="noopener noreferrer">${esc(isEn ? 'Map ↗' : '地图 ↗')}</a>`;
+        const mapIcon = inlineIcons.googlemaps || '';
+        coordHtml = `<span class="mono">${esc(dms + acc)}</span> <a class="ip-ext-link mono" href="${esc(mapHref)}" target="_blank" rel="noopener noreferrer">${mapIcon}<span>${esc(isEn ? 'Map ↗' : '地图 ↗')}</span></a>`;
       }
     }
 
@@ -1065,11 +1111,11 @@ function initIpCheckPage(): void {
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'RIR Registration' : 'RIR 注册地')}</dt>
-        <dd>${esc(regDisplay)}</dd>
+        <dd>${regHtml}</dd>
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'GeoIP Consensus' : '定位共识')}</dt>
-        <dd>${esc(geoDisplay)}</dd>
+        <dd>${geoHtml}</dd>
       </div>
       <div class="ip-dl-row">
         <dt>${esc(isEn ? 'City / Region' : '城市与州省')}</dt>
@@ -1101,17 +1147,21 @@ function initIpCheckPage(): void {
         : sum.bgpPrefix
       : '-';
 
+    const moasTip = isEn
+      ? 'Multiple Origin AS (MOAS): more than one autonomous system announces this BGP prefix.'
+      : 'MOAS 多源宣告冲突：当前 BGP 前缀同时由多个不同自治系统在公网路由表中起源宣告。';
     const moasHtml = sum.moas
-      ? ` <span class="ip-pill ip-pill-warn mono">${esc(
+      ? ` <span class="ip-pill ip-pill-warn mono" data-tip="${esc(moasTip)}">${esc(
           isEn
             ? `MOAS (${sum.originAsns.map((n) => `AS${n}`).join(', ')})`
             : `多源宣告冲突 (${sum.originAsns.map((n) => `AS${n}`).join(', ')})`,
         )}</span>`
       : '';
 
-    const handleHtml = sum.rdapHandle
-      ? ` <span class="data-missing mono">(${esc(sum.rdapHandle)})</span>`
-      : '';
+    const handleHtml =
+      !masked && sum.rdapHandle
+        ? ` <span class="data-missing mono">(${esc(sum.rdapHandle)})</span>`
+        : '';
 
     const asnCreatedStr = sum.asnCreated
       ? `${sum.asnCreated}${sum.rirName ? ` · ${sum.rirName}` : ''}`
@@ -1134,7 +1184,7 @@ function initIpCheckPage(): void {
       const dots = sum.mobileVotes
         .map(
           (v) =>
-            `<span class="ip-vote-seg ${v.isMobile ? 'ip-vote-seg-yes' : 'ip-vote-seg-no'}" title="${esc(`${v.label}: ${v.isMobile ? 'MOBILE' : 'Non-mobile'}`)}"></span>`,
+            `<span class="ip-vote-seg ${v.isMobile ? 'ip-vote-seg-yes' : 'ip-vote-seg-no'}" tabindex="0" data-tip="${esc(`${v.label}: ${v.isMobile ? (isEn ? 'MOBILE carrier' : '判定移动蜂窝网') : isEn ? 'Non-mobile' : '非移动蜂窝网'}`)}"></span>`,
         )
         .join('');
       mobileHtml = `<span class="ip-vote-dots">${dots}</span> <span class="mono">${yesCount} / ${sum.mobileVotes.length} ${esc(isEn ? 'databases' : '家判移动网')}</span>`;
@@ -1205,12 +1255,24 @@ function initIpCheckPage(): void {
     let dualBothIsp = 0;
     let hostingCount = 0;
 
-    for (const { id } of DUAL_ISP_SOURCES) {
+    for (const { id, label } of DUAL_ISP_SOURCES) {
       const rec = s[id];
       const uAsn = normalizeUsageUpper(rec?.asn_usage);
       const uOrg = normalizeUsageUpper(rec?.company_usage);
-      asnCells.push(`<td>${renderUsageBadge(uAsn)}</td>`);
-      orgCells.push(`<td>${renderUsageBadge(uOrg)}</td>`);
+      const asnTip =
+        uAsn !== '-'
+          ? isEn
+            ? `${label} · ASN operator usage (raw: ${rec?.asn_usage ?? uAsn})`
+            : `${label} · 自治系统运营方属性（原始值：${rec?.asn_usage ?? uAsn}）`
+          : undefined;
+      const orgTip =
+        uOrg !== '-'
+          ? isEn
+            ? `${label} · IP block holder usage (raw: ${rec?.company_usage ?? uOrg})`
+            : `${label} · 网段登记机构属性（原始值：${rec?.company_usage ?? uOrg}）`
+          : undefined;
+      asnCells.push(`<td>${renderUsageBadge(uAsn, asnTip)}</td>`);
+      orgCells.push(`<td>${renderUsageBadge(uOrg, orgTip)}</td>`);
       if (uAsn !== '-' && uOrg !== '-') {
         dualIspPairs += 1;
         if (uAsn === 'ISP' && uOrg === 'ISP') dualBothIsp += 1;
@@ -1261,9 +1323,10 @@ function initIpCheckPage(): void {
     if (sum.topGeoCountry && sum.totalGeoVoters > 0) {
       geoConsensus.hidden = false;
       geoConsensus.className = `ip-pill mono ${sum.topGeoCount === sum.totalGeoVoters ? 'ip-pill-ok' : 'ip-pill-warn'}`;
-      geoConsensus.textContent = isEn
+      const labelTxt = isEn
         ? `Majority GeoIP: ${sum.topGeoCountry} (${sum.topGeoCount}/${sum.totalGeoVoters})`
         : `多数派定位：${countryName(sum.topGeoCountry)} ${sum.topGeoCountry}（${sum.topGeoCount}/${sum.totalGeoVoters} 家）`;
+      geoConsensus.innerHTML = `<span class="ip-country-inline">${renderFlagHtml(sum.topGeoCountry, 13)}<span>${esc(labelTxt)}</span></span>`;
     } else {
       geoConsensus.hidden = true;
     }
@@ -1282,7 +1345,7 @@ function initIpCheckPage(): void {
             : '-';
         geoRowsHtml.push(`
           <tr>
-            <td><span class="ip-source-name">${esc(label)}</span></td>
+            <td>${renderSourceLabel(id, label)}</td>
             <td class="data-missing mono">${esc(skipNote)}</td>
             <td class="data-missing mono">-</td>
             <td class="data-missing mono">-</td>
@@ -1292,21 +1355,22 @@ function initIpCheckPage(): void {
         continue;
       }
 
-      const regParts: string[] = [];
-      if (rec.rir) regParts.push(rec.rir.toUpperCase());
-      if (rec.registered_country) {
-        const rc = rec.registered_country.toUpperCase();
-        regParts.push(`${countryName(rc)} (${rc})`);
+      let regCellHtml = '<span class="data-missing">-</span>';
+      if (rec.rir || rec.registered_country) {
+        const rc = rec.registered_country?.toUpperCase();
+        const textParts: string[] = [];
+        if (rec.rir) textParts.push(rec.rir.toUpperCase());
+        if (rc) textParts.push(`${countryName(rc)} (${rc})`);
+        regCellHtml = `<span class="ip-country-inline">${rc ? renderFlagHtml(rc, 14) : ''}<span>${esc(textParts.join(' · '))}</span></span>`;
       }
-      const regCell = regParts.length > 0 ? regParts.join(' · ') : '-';
 
-      let geoCell = '-';
+      let geoCellHtml = '<span class="data-missing">-</span>';
       if (rec.geo_country) {
         const gc = rec.geo_country.toUpperCase();
         const place = [countryName(gc), rec.region, rec.city]
           .filter(Boolean)
           .join(' · ');
-        geoCell = `${place} (${gc})`;
+        geoCellHtml = `<span class="ip-country-inline">${renderFlagHtml(gc, 14)}<span>${esc(`${place} (${gc})`)}</span></span>`;
       }
 
       const usageVal = normalizeUsageUpper(rec.asn_usage || rec.company_usage);
@@ -1317,9 +1381,9 @@ function initIpCheckPage(): void {
 
       geoRowsHtml.push(`
         <tr>
-          <td><span class="ip-source-name">${esc(label)}</span></td>
-          <td>${regCell === '-' ? '<span class="data-missing">-</span>' : esc(regCell)}</td>
-          <td>${geoCell === '-' ? '<span class="data-missing">-</span>' : esc(geoCell)}</td>
+          <td>${renderSourceLabel(id, label)}</td>
+          <td>${regCellHtml}</td>
+          <td>${geoCellHtml}</td>
           <td>${renderUsageBadge(usageVal)}</td>
           <td>${holderCell === '-' ? '<span class="data-missing">-</span>' : esc(holderCell)}</td>
         </tr>
@@ -1421,9 +1485,21 @@ function initIpCheckPage(): void {
 
     scoreBarsWrap.hidden = false;
     scoreBarsGrid.innerHTML = bars
-      .map(
-        (b) => `
-        <div class="ip-sbar-item">
+      .map((b) => {
+        const scopeTip =
+          b.scope === 'Org'
+            ? isEn
+              ? `${b.name} · Organization-wide abuse ratio across this netblock holder`
+              : `${b.name} · 网段所属机构整体滥用比例 (Org)`
+            : b.scope === 'ASN'
+              ? isEn
+                ? `${b.name} · Autonomous-system-wide abuse ratio across the entire ASN`
+                : `${b.name} · 整个自治系统范围滥用比例 (ASN)`
+              : isEn
+                ? `${b.name} · Per-IP fraud / confidence score`
+                : `${b.name} · 单 IP 独立欺诈/滥用评分`;
+        return `
+        <div class="ip-sbar-item" data-tip="${esc(scopeTip)}">
           <span class="ip-sbar-name">${esc(b.name)}</span>
           <span class="ip-sbar-scope mono">${esc(b.scope)}</span>
           <span class="ip-sbar-track" aria-hidden="true">
@@ -1431,8 +1507,8 @@ function initIpCheckPage(): void {
           </span>
           <span class="ip-sbar-val mono" style="color:${scoreTextInkVar(b.pct)}">${esc(b.label)}</span>
         </div>
-      `,
-      )
+      `;
+      })
       .join('');
   }
 
@@ -1531,10 +1607,10 @@ function initIpCheckPage(): void {
   function formatFlagCell(val: boolean | undefined, warnTone = false): string {
     if (val === true) {
       const cls = warnTone ? 'ip-pill-warn' : 'ip-pill-danger';
-      return `<span class="ip-pill ${cls}">${isEn ? 'Yes' : '是'}</span>`;
+      return `<span class="ip-pill ${cls}">${inlineIcons.close || ''}<span>${isEn ? 'Yes' : '是'}</span></span>`;
     }
     if (val === false) {
-      return `<span style="color:var(--muted)">${isEn ? 'No' : '否'}</span>`;
+      return `<span class="ip-status-no">${inlineIcons.check || ''}<span>${isEn ? 'No' : '否'}</span></span>`;
     }
     return '<span class="data-missing">-</span>';
   }
@@ -1549,25 +1625,25 @@ function initIpCheckPage(): void {
     const resProxy = rec.metadata?.residential_proxy;
     if (svc) {
       return {
-        html: `<span class="ip-pill ip-pill-danger">${esc(svc)}</span>`,
+        html: `<span class="ip-pill ip-pill-danger">${inlineIcons.close || ''}<span>${esc(svc)}</span></span>`,
         hit: true,
       };
     }
     if (resProxy === true) {
       return {
-        html: `<span class="ip-pill ip-pill-danger">${esc(isEn ? 'Res. Proxy' : '家宽代理')}</span>`,
+        html: `<span class="ip-pill ip-pill-danger">${inlineIcons.close || ''}<span>${esc(isEn ? 'Res. Proxy' : '家宽代理')}</span></span>`,
         hit: true,
       };
     }
     if (relay === true) {
       return {
-        html: `<span class="ip-pill ip-pill-warn">${esc(isEn ? 'Yes' : '是')}</span>`,
+        html: `<span class="ip-pill ip-pill-warn">${inlineIcons.close || ''}<span>${esc(isEn ? 'Yes' : '是')}</span></span>`,
         hit: true,
       };
     }
     if (relay === false || resProxy === false) {
       return {
-        html: `<span style="color:var(--muted)">${isEn ? 'No' : '否'}</span>`,
+        html: `<span class="ip-status-no">${inlineIcons.check || ''}<span>${isEn ? 'No' : '否'}</span></span>`,
         hit: false,
       };
     }
@@ -1845,14 +1921,22 @@ function initIpCheckPage(): void {
         .map(({ zone }) => {
           const zLow = zone.toLowerCase();
           let badgeHtml: string;
+          let tipText: string;
           if (listedSet.has(zLow)) {
             badgeHtml = `<span class="ip-pill ip-pill-danger">${isEn ? 'Listed' : '命中'}</span>`;
+            tipText = isEn
+              ? `${zone} · Listed on this mail RBL`
+              : `${zone} · 当前 IP 命中该反垃圾邮局黑名单`;
           } else if (refusedSet.has(zLow)) {
             badgeHtml = `<span class="ip-pill ip-pill-neutral">${isEn ? 'Refused' : '查询受限'}</span>`;
+            tipText = isEn
+              ? `${zone} · Upstream RBL refused public recursive DNS query (not a blacklist hit)`
+              : `${zone} · 上游拒绝公开递归 DNS 查询（不代表命中黑名单）`;
           } else {
             badgeHtml = `<span class="ip-pill ip-pill-ok">${isEn ? 'Clean' : '未命中'}</span>`;
+            tipText = isEn ? `${zone} · Not listed` : `${zone} · 未命中黑名单`;
           }
-          return `<div class="ip-dnsbl-item"><span class="ip-dnsbl-zone" title="${esc(zone)}">${esc(zone)}</span>${badgeHtml}</div>`;
+          return `<div class="ip-dnsbl-item" data-tip="${esc(tipText)}"><span class="ip-dnsbl-zone">${esc(zone)}</span>${badgeHtml}</div>`;
         })
         .join('');
     } else {
@@ -1965,7 +2049,7 @@ function initIpCheckPage(): void {
         .filter(Boolean)
         .join(' · ');
       countryPill.className = 'ip-pill ip-pill-neutral';
-      countryPill.textContent = `${place} (${sum.topGeoCountry})`;
+      countryPill.innerHTML = `<span class="ip-country-inline">${renderFlagHtml(sum.topGeoCountry, 13)}<span>${esc(`${place} (${sum.topGeoCountry})`)}</span></span>`;
     } else {
       countryPill.className = 'ip-pill ip-pill-neutral';
       countryPill.textContent = '-';
@@ -2109,351 +2193,112 @@ function initIpCheckPage(): void {
     );
   }
 
-  /** Renders a crisp 2x DPI auto-masked shareable PNG report card using Canvas 2D. */
-  function exportAutoMaskedPng(): void {
+  /**
+   * Exports a 2x DPI full-report PNG via `modern-screenshot`, cloning the live
+   * report DOM in masked state synchronously (zero visual flicker) and rendering
+   * at desktop width so tables never clip even on narrow mobile viewports.
+   */
+  async function exportAutoMaskedPng(): Promise<void> {
     const cur = states[activeStack];
-    if (cur.status !== 'ready' || !cur.data) return;
+    if (cur.status !== 'ready' || !cur.data || exportPngBtn.disabled) return;
+    const captureArea = root!.querySelector<HTMLElement>(
+      '[data-ip-capture-area]',
+    );
+    if (!captureArea) return;
+
     const payload = cur.data;
-    const sum = deriveSummary(payload);
-    const cs = getComputedStyle(root!);
-    const bg = cs.getPropertyValue('--surface').trim() || '#ffffff';
-    const pageBg = cs.getPropertyValue('--canvas').trim() || '#f6f5f4';
-    const fg = cs.getPropertyValue('--text').trim() || '#191918';
-    const muted = cs.getPropertyValue('--muted').trim() || '#615d59';
-    const border = cs.getPropertyValue('--border').trim() || '#e6e6e6';
-    const subtle = cs.getPropertyValue('--subtle').trim() || '#f0efed';
-    const accent = cs.getPropertyValue('--accent').trim() || '#0075de';
-    const okColor = cs.getPropertyValue('--ip-ok-ink').trim() || '#1a6627';
-    const warnColor = cs.getPropertyValue('--ip-warn-ink').trim() || '#a84700';
-    const dangerColor =
-      cs.getPropertyValue('--ip-danger-ink').trim() || '#b52b2b';
-    const fontSans = cs.getPropertyValue('--font-sans').trim() || 'sans-serif';
-    const fontMono = cs.getPropertyValue('--font-mono').trim() || 'monospace';
-
     const maskedIp = maskIpAddress(payload.ip);
-    const maskedPtr = sum.hostname
-      ? maskHostname(sum.hostname, payload.ip)
-      : '-';
-    const maskedPfx = sum.bgpPrefix ? maskPrefix(sum.bgpPrefix) : '-';
+    const prevLabel = exportPngLabel.textContent || '';
+    exportPngBtn.disabled = true;
+    exportPngLabel.textContent = isEn ? 'Rendering PNG…' : '正在生成长图…';
 
-    const W = 960;
-    const H = 685;
-    const dpr = 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.scale(dpr, dpr);
+    let host: HTMLDivElement | null = null;
+    try {
+      const { domToPng } = await import('modern-screenshot');
 
-    // Outer background & card frame
-    ctx.fillStyle = pageBg;
-    ctx.fillRect(0, 0, W, H);
-
-    const pad = 24;
-    const cardW = W - pad * 2;
-    const cardH = H - pad * 2;
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(pad, pad, cardW, cardH, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    const clipText = (txt: string, maxW: number): string => {
-      if (ctx.measureText(txt).width <= maxW) return txt;
-      let s = txt;
-      while (s.length > 1 && ctx.measureText(`${s}…`).width > maxW) {
-        s = s.slice(0, -1);
+      const wasMasked = masked;
+      if (!wasMasked) {
+        masked = true;
+        renderActiveStack();
       }
-      return `${s}…`;
-    };
+      const clonedReport = captureArea.cloneNode(true) as HTMLElement;
+      if (!wasMasked) {
+        masked = false;
+        renderActiveStack();
+      }
 
-    // Header
-    let y = pad + 36;
-    ctx.fillStyle = accent;
-    ctx.font = `700 14px ${fontSans}`;
-    ctx.fillText('LowEndAFF · IP Quality Report (Auto-Masked)', pad + 26, y);
+      clonedReport
+        .querySelectorAll(
+          '[data-ip-copy-addr], .ip-filter-pills, [data-hint-content], .heading-hint-trigger > span',
+        )
+        .forEach((el) => el.remove());
 
-    ctx.fillStyle = muted;
-    ctx.font = `500 12px ${fontMono}`;
-    const tsText = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`;
-    ctx.fillText(tsText, W - pad - 26 - ctx.measureText(tsText).width, y);
+      const cs = getComputedStyle(document.body);
+      const canvasBg = cs.backgroundColor || '#f6f5f4';
+      const tsUtc = `${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`;
 
-    y += 34;
-    ctx.fillStyle = fg;
-    ctx.font = `700 26px ${fontMono}`;
-    ctx.fillText(maskedIp, pad + 26, y);
+      host = document.createElement('div');
+      host.setAttribute('aria-hidden', 'true');
+      host.style.cssText =
+        'position:fixed;left:-99999px;top:0;width:1240px;pointer-events:none;z-index:-1;';
 
-    const allocText = sum.isBroadcast
-      ? isEn
-        ? `BROADCAST (${sum.rirCountry} -> ${sum.topGeoCountry})`
-        : `广播 IP (${sum.rirCountry} → ${sum.topGeoCountry})`
-      : sum.isNativeMatch
-        ? isEn
-          ? `NATIVE IP (${sum.rirCountry})`
-          : `原生 IP (${sum.rirCountry})`
-        : '-';
-    const allocColor = sum.isBroadcast ? warnColor : okColor;
-    const ipWidth = ctx.measureText(maskedIp).width;
-    ctx.font = `600 13px ${fontSans}`;
-    ctx.fillStyle = allocColor;
-    ctx.fillText(allocText, pad + 40 + ipWidth, y - 4);
+      const sheet = document.createElement('div');
+      sheet.className = 'ip-check-page ip-export-sheet';
+      sheet.innerHTML = `
+        <div class="ip-export-brandbar">
+          <span class="ip-export-brand-title">${esc(
+            isEn
+              ? 'LowEndAFF · IP Quality Report (Auto-Masked)'
+              : 'LowEndAFF · IP 质量检测报告（已自动打码）',
+          )}</span>
+          <span class="ip-export-brand-meta mono">${esc(tsUtc)}</span>
+        </div>
+      `;
+      sheet.appendChild(clonedReport);
 
-    y += 18;
-    ctx.strokeStyle = border;
-    ctx.beginPath();
-    ctx.moveTo(pad + 26, y);
-    ctx.lineTo(W - pad - 26, y);
-    ctx.stroke();
+      const footer = document.createElement('div');
+      footer.className = 'ip-export-footer mono';
+      footer.innerHTML = `
+        <span>https://lowendaff.com/ip/</span>
+        <span>${esc(
+          isEn
+            ? 'IP octets, BGP prefix, PTR, postal code & coordinates masked automatically'
+            : '已自动隐去 IP 后两段、BGP 前缀、反向解析、邮编与精确坐标',
+        )}</span>
+      `;
+      sheet.appendChild(footer);
+      host.appendChild(sheet);
+      document.body.appendChild(host);
 
-    // Section 1: Two-column KV summary
-    y += 26;
-    const leftPairs: Array<[string, string]> = [
-      [
-        isEn ? 'ASN & Org' : '自治系统',
-        `${sum.asn ? `AS${sum.asn}` : '-'} ${sum.org || ''}`.trim(),
-      ],
-      [
-        isEn ? 'RIR Reg' : '注册国家',
-        sum.rirCountry
-          ? `[${sum.rirCountry}] ${countryName(sum.rirCountry)}${sum.rirName ? ` · ${sum.rirName}` : ''}`
-          : '-',
-      ],
-      [
-        isEn ? 'GeoIP' : '定位共识',
-        sum.topGeoCountry
-          ? `[${sum.topGeoCountry}] ${countryName(sum.topGeoCountry)} (${sum.topGeoCount}/${sum.totalGeoVoters})`
-          : '-',
-      ],
-      [
-        isEn ? 'City / TZ' : '城市与时区',
-        [sum.bestCity, sum.timezone].filter(Boolean).join(' · ') || '-',
-      ],
-    ];
-    const rightPairs: Array<[string, string]> = [
-      [isEn ? 'BGP Prefix' : 'BGP 前缀', maskedPfx],
-      [isEn ? 'PTR (Masked)' : '反向解析', maskedPtr],
-      [
-        isEn ? 'AS Domain' : 'AS 域名',
-        [sum.asDomain, sum.asnCreated].filter(Boolean).join(' · ') || '-',
-      ],
-      [
-        isEn ? 'ASN Bot Ratio' : 'ASN 机器人流量',
-        sum.botPct !== undefined
-          ? `${sum.botPct.toFixed(1)}% Bot / ${(sum.humanPct ?? 100 - sum.botPct).toFixed(1)}% Human`
-          : '-',
-      ],
-    ];
-
-    const colW = (cardW - 72) / 2;
-    for (let i = 0; i < 4; i++) {
-      const rowY = y + i * 26;
-      ctx.font = `500 13px ${fontSans}`;
-      ctx.fillStyle = muted;
-      ctx.fillText(leftPairs[i][0], pad + 26, rowY);
-      ctx.fillText(rightPairs[i][0], pad + 46 + colW, rowY);
-
-      ctx.font = `500 13px ${fontMono}`;
-      ctx.fillStyle = fg;
-      ctx.fillText(clipText(leftPairs[i][1], colW - 110), pad + 132, rowY);
-      ctx.fillText(
-        clipText(rightPairs[i][1], colW - 120),
-        pad + 162 + colW,
-        rowY,
+      const imgs = Array.from(sheet.querySelectorAll<HTMLImageElement>('img'));
+      await Promise.all(
+        imgs.map((img) => {
+          img.loading = 'eager';
+          return typeof img.decode === 'function'
+            ? img.decode().catch(() => {})
+            : Promise.resolve();
+        }),
       );
-    }
 
-    y += 4 * 26 + 10;
-    ctx.strokeStyle = border;
-    ctx.beginPath();
-    ctx.moveTo(pad + 26, y);
-    ctx.lineTo(W - pad - 26, y);
-    ctx.stroke();
-
-    // Section 2: Dual-ISP Matrix
-    y += 26;
-    ctx.fillStyle = fg;
-    ctx.font = `700 14px ${fontSans}`;
-    ctx.fillText(
-      isEn
-        ? 'Dual-ISP Classification Matrix (ASN vs. Company)'
-        : '双 ISP 类型对照矩阵（使用类型 vs 公司类型）',
-      pad + 26,
-      y,
-    );
-
-    y += 24;
-    const mCols = DUAL_ISP_SOURCES.slice(0, 8);
-    const labelColW = 126;
-    const cellW = (cardW - 52 - labelColW) / mCols.length;
-    ctx.font = `600 12px ${fontSans}`;
-    ctx.fillStyle = muted;
-    ctx.fillText(isEn ? 'Database' : '数据库', pad + 26, y);
-    mCols.forEach((c, idx) => {
-      ctx.fillText(c.label, pad + 26 + labelColW + idx * cellW, y);
-    });
-
-    const drawMatrixRow = (rowLabel: string, pickOrg: boolean, ry: number) => {
-      ctx.font = `600 12px ${fontSans}`;
-      ctx.fillStyle = fg;
-      ctx.fillText(rowLabel, pad + 26, ry);
-      ctx.font = `700 12px ${fontMono}`;
-      mCols.forEach((c, idx) => {
-        const rec = payload.sources[c.id];
-        const val = normalizeUsageUpper(
-          pickOrg ? rec?.company_usage : rec?.asn_usage,
-        );
-        ctx.fillStyle =
-          val === 'ISP' || val === 'MOBILE'
-            ? okColor
-            : val === 'HOSTING' || val === 'CDN'
-              ? warnColor
-              : val === '-'
-                ? muted
-                : accent;
-        ctx.fillText(val, pad + 26 + labelColW + idx * cellW, ry);
+      const dataUrl = await domToPng(sheet, {
+        scale: 2,
+        backgroundColor: canvasBg,
       });
-    };
-
-    drawMatrixRow(isEn ? 'ASN Usage' : '使用类型 (ASN)', false, y + 24);
-    drawMatrixRow(isEn ? 'Company Usage' : '公司类型 (Org)', true, y + 48);
-
-    y += 68;
-    ctx.strokeStyle = border;
-    ctx.beginPath();
-    ctx.moveTo(pad + 26, y);
-    ctx.lineTo(W - pad - 26, y);
-    ctx.stroke();
-
-    // Section 3: Fraud Score Bars
-    y += 26;
-    ctx.fillStyle = fg;
-    ctx.font = `700 14px ${fontSans}`;
-    ctx.fillText(
-      isEn ? 'Fraud Scores & Risk Summary' : '多源欺诈评分与风险统计',
-      pad + 26,
-      y,
-    );
-
-    y += 22;
-    const scoreItems: Array<[string, number, string]> = [];
-    for (const [id, name] of [
-      ['scamalytics', 'Scamalytics'],
-      ['ipqs', 'IPQualityScore'],
-      ['ipapi_is', 'ipapi.is (ASN)'],
-      ['abuseipdb', 'AbuseIPDB'],
-      ['ip2location', 'IP2Location'],
-      ['proxycheck', 'ProxyCheck.io'],
-      ['crowdsec', 'CrowdSec'],
-      ['getipintel', 'GetIPIntel'],
-    ] as const) {
-      const sc = payload.sources[id]?.score;
-      if (sc && sc.max > 0) {
-        const pct = Math.round((sc.score / sc.max) * 100);
-        scoreItems.push([name, pct, `${sc.score}/${sc.max}`]);
-      }
-    }
-
-    const barRows = Math.max(1, Math.ceil(scoreItems.length / 2));
-    scoreItems.slice(0, 8).forEach(([name, pct, lbl], idx) => {
-      const col = idx % 2;
-      const r = Math.floor(idx / 2);
-      const bx = pad + 26 + col * (colW + 20);
-      const by = y + r * 26;
-      ctx.font = `600 12px ${fontSans}`;
-      ctx.fillStyle = fg;
-      ctx.fillText(name, bx, by);
-
-      const trackX = bx + 116;
-      const trackW = colW - 190;
-      ctx.fillStyle = subtle;
-      ctx.beginPath();
-      ctx.roundRect(trackX, by - 9, trackW, 8, 4);
-      ctx.fill();
-
-      const fillC = pct >= 75 ? dangerColor : pct >= 35 ? warnColor : okColor;
-      ctx.fillStyle = fillC;
-      ctx.beginPath();
-      ctx.roundRect(trackX, by - 9, Math.max(4, (trackW * pct) / 100), 8, 4);
-      ctx.fill();
-
-      ctx.font = `600 12px ${fontMono}`;
-      ctx.fillText(lbl, trackX + trackW + 10, by);
-    });
-
-    y += barRows * 26 + 14;
-    ctx.strokeStyle = border;
-    ctx.beginPath();
-    ctx.moveTo(pad + 26, y);
-    ctx.lineTo(W - pad - 26, y);
-    ctx.stroke();
-
-    // Section 4: Risk Flag Hits + Ports + DNSBL Footer Summary
-    y += 28;
-    const hitItems = [
-      [`Proxy: ${sum.flagHits.proxy}`, sum.flagHits.proxy > 0],
-      [`VPN: ${sum.flagHits.vpn}`, sum.flagHits.vpn > 0],
-      [`Tor: ${sum.flagHits.tor}`, sum.flagHits.tor > 0],
-      [`Datacenter: ${sum.flagHits.datacenter}`, sum.flagHits.datacenter > 0],
-      [`Abuse: ${sum.flagHits.abuser}`, sum.flagHits.abuser > 0],
-      [`Bot: ${sum.flagHits.robot}`, sum.flagHits.robot > 0],
-      [`Relay: ${sum.flagHits.relay}`, sum.flagHits.relay > 0],
-    ] as const;
-
-    ctx.font = `600 12.5px ${fontMono}`;
-    let rx = pad + 26;
-    for (const [txt, bad] of hitItems) {
-      ctx.fillStyle = bad ? dangerColor : okColor;
-      ctx.fillText(txt, rx, y);
-      rx += ctx.measureText(txt).width + 22;
-    }
-
-    y += 28;
-    const ports = Array.isArray(
-      payload.sources.shodan_internetdb?.metadata?.ports,
-    )
-      ? (payload.sources.shodan_internetdb!.metadata!.ports as number[])
-      : [];
-    const dnsblListed = Array.isArray(
-      payload.sources.dnsbl?.metadata?.listed_zones,
-    )
-      ? (payload.sources.dnsbl!.metadata!.listed_zones as string[])
-      : [];
-    const dnsblChecked =
-      typeof payload.sources.dnsbl?.metadata?.checked_count === 'number'
-        ? payload.sources.dnsbl.metadata.checked_count
-        : payload.family === 'ipv6'
-          ? 5
-          : 24;
-
-    ctx.font = `500 12.5px ${fontMono}`;
-    ctx.fillStyle = fg;
-    const secLine = isEn
-      ? `Open Ports: ${payload.family === 'ipv6' ? 'IPv4 only' : ports.length > 0 ? ports.join(', ') : 'None'}   ·   DNSBL Listed: ${dnsblListed.length} / ${dnsblChecked}`
-      : `Shodan 开放端口：${payload.family === 'ipv6' ? '仅支持 IPv4' : ports.length > 0 ? ports.join(', ') : '无'}   ·   DNSBL 邮局黑名单：${dnsblListed.length} / ${dnsblChecked} 命中`;
-    ctx.fillText(secLine, pad + 26, y);
-
-    // Bottom watermark
-    ctx.font = `500 12px ${fontMono}`;
-    ctx.fillStyle = muted;
-    ctx.fillText(
-      'https://lowendaff.com/ip/ · Sensitive IP octets, BGP prefix, PTR & coordinates masked automatically',
-      pad + 26,
-      H - pad - 18,
-    );
-
-    exportPngLabel.textContent = isEn ? 'Saved PNG' : '已导出长图';
-    window.setTimeout(() => {
-      exportPngLabel.textContent = isEn ? 'Save Masked PNG' : '导出打码长图';
-    }, 1500);
-
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const safeName = maskedIp.replace(/[*.:]/g, '-');
+      const blob = await (await fetch(dataUrl)).blob();
+      const safeName = maskedIp.replace(/[*.:]+/g, '-').replace(/^-+|-+$/g, '');
       triggerDownload(blob, `lowendaff-ip-${safeName}-${Date.now()}.png`);
-    }, 'image/png');
+
+      exportPngLabel.textContent = isEn ? 'Saved PNG' : '已导出长图';
+      window.setTimeout(() => {
+        exportPngLabel.textContent = isEn ? 'Save Masked PNG' : '导出打码长图';
+      }, 1600);
+    } catch {
+      exportPngLabel.textContent = prevLabel;
+    } finally {
+      host?.remove();
+      const latest = states[activeStack];
+      exportPngBtn.disabled = !(latest.status === 'ready' && latest.data);
+    }
   }
 
   async function runSelfDualStackProbe(): Promise<void> {
@@ -2616,37 +2461,24 @@ function initIpCheckPage(): void {
     await Promise.allSettled(jobs);
   }
 
-  // Tab click + roving ArrowLeft/ArrowRight keyboard navigation
+  // Tab click + shared roving ArrowLeft/ArrowRight/Home/End keyboard navigation
   const tabButtons = Array.from(
     root.querySelectorAll<HTMLButtonElement>('[data-ip-stack-tab]'),
   );
-  tabButtons.forEach((btn, idx) => {
+  tabButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
       activeStack = btn.dataset.ipStackTab as StackKey;
       renderActiveStack();
     });
-    btn.addEventListener('keydown', (ev) => {
-      if (
-        ev.key !== 'ArrowRight' &&
-        ev.key !== 'ArrowLeft' &&
-        ev.key !== 'Home' &&
-        ev.key !== 'End'
-      ) {
-        return;
-      }
-      ev.preventDefault();
-      let nextIdx = idx;
-      if (ev.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
-      else if (ev.key === 'ArrowLeft') {
-        nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
-      } else if (ev.key === 'Home') nextIdx = 0;
-      else if (ev.key === 'End') nextIdx = tabButtons.length - 1;
-      const targetBtn = tabButtons[nextIdx];
+  });
+  bindRovingTabs(
+    tabButtons,
+    (_idx, targetBtn) => {
       activeStack = targetBtn.dataset.ipStackTab as StackKey;
       renderActiveStack();
-      targetBtn.focus();
-    });
-  });
+    },
+    { twoItemToggle: true },
+  );
 
   root
     .querySelectorAll<HTMLButtonElement>('[data-ip-risk-filter]')
@@ -2692,7 +2524,7 @@ function initIpCheckPage(): void {
   });
 
   exportPngBtn.addEventListener('click', () => {
-    exportAutoMaskedPng();
+    void exportAutoMaskedPng();
   });
 
   exportJsonBtn.addEventListener('click', () => {

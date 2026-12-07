@@ -20,6 +20,7 @@ export async function getStaticPaths() {
       needed.add(key);
     }
   };
+  for (const key of Object.keys(icons)) register(key);
   for (const post of posts) {
     register(post.data.country);
     for (const code of collectPostUnlockFlags(post.data)) {

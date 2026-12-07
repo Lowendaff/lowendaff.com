@@ -1,3 +1,4 @@
+import { initHintHeadings } from '../lib/floating-tip';
 import { bindRovingTabs, safeDecodeHash } from '../lib/ui-client';
 
 function getStickyReadingOffset(): number {
@@ -47,74 +48,7 @@ function normalizeLegacyReviewUrl() {
   if (changed) history.replaceState(null, '', url);
 }
 
-// 2. Heading tooltip hints with shared page-level Escape / outside-pointer dismissal.
-function initHintHeadings() {
-  const roots = Array.from(
-    document.querySelectorAll<HTMLElement>('[data-heading-hint]'),
-  );
-  if (!roots.length) return;
-
-  const controllers = roots.map((root) => {
-    const trigger = root.querySelector<HTMLButtonElement>(
-      '[data-hint-trigger]',
-    )!;
-    const content = root.querySelector<HTMLElement>('[data-hint-content]')!;
-    let pinned = false;
-    let hovering = false;
-    let dismissed = false;
-    const render = () => {
-      content.hidden =
-        dismissed ||
-        !(pinned || hovering || root.contains(document.activeElement));
-    };
-    root.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'mouse') {
-        hovering = true;
-        dismissed = false;
-        render();
-      }
-    });
-    root.addEventListener('pointerleave', () => {
-      hovering = false;
-      render();
-    });
-    root.addEventListener('focusin', () => {
-      dismissed = false;
-      render();
-    });
-    root.addEventListener('focusout', () => {
-      pinned = false;
-      queueMicrotask(render);
-    });
-    trigger.addEventListener('click', () => {
-      pinned = !pinned;
-      dismissed = !pinned;
-      render();
-    });
-    return {
-      root,
-      dismiss() {
-        if (!pinned && !hovering && !root.contains(document.activeElement))
-          return;
-        pinned = false;
-        dismissed = true;
-        render();
-      },
-    };
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-      controllers.forEach((c) => c.dismiss());
-    }
-  });
-  document.addEventListener('pointerdown', (event) => {
-    const target = event.target as Node | null;
-    controllers.forEach((c) => {
-      if (!target || !c.root.contains(target)) c.dismiss();
-    });
-  });
-}
+// 2. Heading tooltip hints are provided by shared `initHintHeadings` (`../lib/floating-tip`).
 
 // 3. Route target comboboxes with delegated list listeners & single active-open tracker.
 function initRoutePickers() {
