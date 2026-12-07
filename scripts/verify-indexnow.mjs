@@ -67,12 +67,14 @@ test('strict configuration and canonical URL boundaries', () => {
   assert.deepEqual(validateConfig(config), config);
   for (const hubUrl of [
     `${home}ip/`,
+    `${home}probe/`,
     `${home}vps/`,
     `${home}dedicated/`,
     `${home}countries/hk/`,
     `${home}vendors/gomami/`,
     `${home}en/`,
     `${home}en/ip/`,
+    `${home}en/probe/`,
     `${home}en/vps/`,
     `${home}en/exotic/`,
     `${home}en/countries/hk/`,

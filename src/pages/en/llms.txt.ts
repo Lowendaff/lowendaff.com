@@ -3,7 +3,7 @@ import { vendorDisplayName } from '../../lib/i18n';
 import { getPublishedPosts, postPath } from '../../lib/posts';
 import { getReviewTypeLabel } from '../../lib/review-types';
 import { markdownText, siteIdentity } from '../../lib/seo';
-import { ipCheckLive, siteIndexable } from '../../lib/site';
+import { ipCheckLive, probeLive, siteIndexable } from '../../lib/site';
 import { buildTopicHubs } from '../../lib/topic-hubs';
 
 /** Optional English discovery aid; canonical HTML pages remain the source of truth. */
@@ -27,6 +27,11 @@ export const GET: APIRoute = async ({ site }) => {
           ...(ipCheckLive
             ? [
                 `- [IP Quality](${url('/en/ip/')}): Check dual-stack IPv4 and IPv6 exit IPs across RIR allocation records, ISP/datacenter usage, fraud scores, and DNSBLs.`,
+              ]
+            : []),
+          ...(probeLive
+            ? [
+                `- [Probe](${url('/en/probe/')}): Multi-vantage latency, packet-loss, and return-route network probe.`,
               ]
             : []),
           ...allHubs.map(

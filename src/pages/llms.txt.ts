@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getPublishedPosts, postPath } from '../lib/posts';
 import { buildTopicHubs } from '../lib/topic-hubs';
-import { ipCheckLive, siteIndexable } from '../lib/site';
+import { ipCheckLive, probeLive, siteIndexable } from '../lib/site';
 import { markdownText, siteIdentity } from '../lib/seo';
 import { reviewTypeLabels } from '../lib/review-types';
 
@@ -30,6 +30,11 @@ export const GET: APIRoute = async ({ site }) => {
           ...(ipCheckLive
             ? [
                 `- [IP 质量检测](${url('/ip/')}): 查看当前出口 IP 的 RIR 分配记录、家宽/机房属性、欺诈评分与邮局黑名单。`,
+              ]
+            : []),
+          ...(probeLive
+            ? [
+                `- [拨测](${url('/probe/')}): 多节点延迟、丢包与回程路由在线拨测。`,
               ]
             : []),
           ...allHubs.map(

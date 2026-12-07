@@ -71,6 +71,7 @@ const options = [
   .lang-picker summary {
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 4px;
     height: 36px;
     padding: 0 8px;
@@ -79,6 +80,7 @@ const options = [
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
     transition: var(--transition-ui);
@@ -88,6 +90,16 @@ const options = [
       height: var(--control-h-md);
       padding: 0 9px;
       border-radius: var(--radius-md);
+    }
+  }
+  @media (max-width: 480px) {
+    .lang-picker summary {
+      width: var(--control-h-md);
+      padding: 0;
+      justify-content: center;
+    }
+    .lang-badge {
+      display: none;
     }
   }
   .lang-picker summary::-webkit-details-marker {

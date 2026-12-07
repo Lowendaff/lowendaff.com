@@ -1,0 +1,74 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import '../styles/ip-coming-soon.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const homeHref = localePath('/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const mapHref = localePath('/map/', locale);
+const probeHref = localePath('/probe/', locale);
+
+const pageTitle = isEn ? 'Probe' : '拨测';
+const seoTitle = isEn
+  ? 'Network Probe · Coming Soon · LowEndAFF'
+  : '网络拨测 · 敬请期待 · LowEndAFF';
+const pageDesc = isEn
+  ? 'LowEndAFF multi-vantage network probe is undergoing node deployment and pre-launch calibration. Browse our published VPS and dedicated server return-route benchmarks in the meantime.'
+  : 'LowEndAFF 多节点网络拨测工具正在进行探针接入与上线前联调，敬请期待。你可先查阅已发布的 VPS 与独立服务器三网回程实测记录。';
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  seoTitle={seoTitle}
+  active="probe"
+  description={pageDesc}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navProbe, path: probeHref },
+  ]}
+>
+  <div class="shell ip-coming-stage" data-probe-coming-soon>
+    <section class="panel ip-coming-sheet" aria-labelledby="probe-coming-title">
+      <div class="ip-coming-head">
+        <h1 id="probe-coming-title">{pageTitle}</h1>
+        <span class="ip-coming-pill">
+          <Icon name="time-line" size={14} />
+          <span>{isEn ? 'Coming Soon' : '敬请期待'}</span>
+        </span>
+      </div>
+
+      <p class="ip-coming-lead">
+        {isEn
+          ? 'Our multi-vantage latency, packet-loss, and traceroute probe is undergoing node deployment and pre-launch calibration. In the meantime, explore our published VPS and bare-metal server reviews for verified routing benchmarks.'
+          : '多节点延迟、丢包与路由拨测工具正在进行探针接入与上线前联调，敬请期待。在此期间，你可以通过站内已发布的实测文章查阅各家 VPS 与独立服务器的三网回程表现。'}
+      </p>
+
+      <hr class="ip-coming-rule" />
+
+      <div class="ip-coming-actions">
+        <a class="button primary" href={homeHref}>
+          <Icon name="book-2-line" size={16} />
+          <span>{isEn ? 'Browse Benchmarks' : '浏览测评列表'}</span>
+        </a>
+        <a class="button secondary" href={exoticHref}>
+          <Icon name="planet-line" size={16} />
+          <span>{t.navExotic}</span>
+        </a>
+        <a class="button secondary" href={mapHref}>
+          <Icon name="earth-2-line" size={16} />
+          <span>{t.navMap}</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

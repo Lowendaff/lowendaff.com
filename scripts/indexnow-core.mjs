@@ -36,10 +36,10 @@ export function validPage(url, site) {
       parsed.href === url &&
       // Keep former ASCII article URLs valid for deletion notifications after migration,
       // alongside quality-gated static type, country, vendor and /en/ pure-ASCII routes.
-      (/^\/(?:ip\/|ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/|reviews\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/)?$/u.test(
+      (/^\/(?:ip\/|probe\/|ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/|reviews\/[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*\/)?$/u.test(
         decodedPath,
       ) ||
-        /^\/en\/(?:ip\/|ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9]+(?:-[a-z0-9]+)*\/|reviews\/[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(
+        /^\/en\/(?:ip\/|probe\/|ads\/|tags\/|map\/|exotic\/|vps\/|dedicated\/|countries\/[a-z]{2}\/|vendors\/[a-z0-9]+(?:-[a-z0-9]+)*\/|reviews\/[a-z0-9]+(?:-[a-z0-9]+)*\/)?$/.test(
           decodedPath,
         )) &&
       encodeURI(decodedPath) === parsed.pathname
