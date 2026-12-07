@@ -1,5 +1,7 @@
 ---
+import { ipCheckLive } from '../../lib/site';
 import IpCheckView from '../../views/IpCheckView.astro';
+import IpComingSoonView from '../../views/IpComingSoonView.astro';
 ---
 
-<IpCheckView locale="en" />
+{ipCheckLive ? <IpCheckView locale="en" /> : <IpComingSoonView locale="en" />}

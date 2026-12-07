@@ -550,6 +550,17 @@ table,
   color: var(--accent);
   opacity: 1;
 }
+:root[lang='en'] .nav-left {
+  gap: 10px;
+}
+:root[lang='en'] .desktop-nav {
+  gap: 1px;
+}
+:root[lang='en'] .desktop-nav a {
+  gap: 5px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
 .nav-actions {
   display: flex;
   align-items: center;

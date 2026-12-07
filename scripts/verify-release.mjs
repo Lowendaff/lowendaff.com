@@ -146,12 +146,14 @@ for (const file of pages) {
       ),
     `${file}: title search modal wiring`,
   );
+  const ipCheckLive = process.env.PUBLIC_IP_CHECK_LIVE === 'true';
   const policy =
     indexable &&
     !(
       ['tags/index.html', 'map/index.html'].includes(file) &&
       !pages.some((path) => path.startsWith('reviews/'))
-    )
+    ) &&
+    !(['ip/index.html', 'en/ip/index.html'].includes(file) && !ipCheckLive)
       ? 'index,follow'
       : 'noindex,nofollow';
   assert(

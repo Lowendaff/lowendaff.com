@@ -1,0 +1,82 @@
+/* Minimal Notion-paper Coming Soon view for /ip/ and /en/ip/ */
+
+.ip-coming-stage {
+  min-height: calc(100dvh - 250px);
+  display: grid;
+  align-items: center;
+  padding-block: clamp(40px, 7vh, 80px);
+}
+
+.ip-coming-sheet {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+  padding: clamp(28px, 4.5vw, 44px);
+}
+
+.ip-coming-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ip-coming-head h1 {
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.22;
+  letter-spacing: -0.025em;
+}
+
+.ip-coming-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h-sm);
+  padding: 4px var(--control-px-sm);
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.ip-coming-lead {
+  margin-top: 16px;
+  max-width: 54ch;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.ip-coming-rule {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+
+.ip-coming-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .ip-coming-stage {
+    min-height: auto;
+    padding-block: 32px 40px;
+  }
+
+  .ip-coming-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .ip-coming-actions .button {
+    width: 100%;
+  }
+}
