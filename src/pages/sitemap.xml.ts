@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 import { getPublishedPosts, postPath } from '../lib/posts';
 import { isExoticPost } from '../lib/exotic';
 import { buildTopicHubs } from '../lib/topic-hubs';
-import { escapeXml, ipCheckLive, siteIndexable } from '../lib/site';
+import { escapeXml, siteIndexable } from '../lib/site';
 
 const latestPostDate = (
   list: Awaited<ReturnType<typeof getPublishedPosts>>,
@@ -24,7 +24,7 @@ export const GET: APIRoute = async ({ site }) => {
         { path: '/exotic/', lastmod: latestExotic },
         ...(posts.length ? [{ path: '/map/', lastmod: latestAll }] : []),
         ...(posts.length ? [{ path: '/tags/', lastmod: latestAll }] : []),
-        ...(ipCheckLive ? [{ path: '/ip/', lastmod: undefined }] : []),
+        { path: '/ip/', lastmod: undefined },
         { path: '/ads/', lastmod: undefined },
         ...zhHubs.map((hub) => ({
           path: hub.path,
@@ -38,7 +38,7 @@ export const GET: APIRoute = async ({ site }) => {
         { path: '/en/exotic/', lastmod: latestExotic },
         { path: '/en/map/', lastmod: latestAll },
         { path: '/en/tags/', lastmod: latestAll },
-        ...(ipCheckLive ? [{ path: '/en/ip/', lastmod: undefined }] : []),
+        { path: '/en/ip/', lastmod: undefined },
         { path: '/en/ads/', lastmod: undefined },
         ...enHubs.map((hub) => ({
           path: hub.path,
