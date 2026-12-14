@@ -640,7 +640,15 @@ export function layoutGlobeLabels(
 
     // Rescue jump: if continuous relaxation was trapped in a local corner saddle, tunnel to nearest free pocket
     if (hardOverlap > 0.5 || hardOverflow > 1) {
-      let bestRescueScore = hardOverlap * 500 + hardOverflow * 600;
+      let curDotOv = 0;
+      for (let k = 0; k < n; k++) {
+        curDotOv += overlapArea(rect, dotRects[k]);
+      }
+      let bestRescueScore =
+        hardOverlap * 5000 +
+        hardOverflow * 6000 +
+        curDotOv * 60 +
+        Math.hypot(curX - item.x, curY - item.y) * 0.5;
       let bestRX = curX;
       let bestRY = curY;
       const rescueMaxGap = Math.round(maxLeaderGap * 1.3);
@@ -677,13 +685,13 @@ export function layoutGlobeLabels(
           }
           const candOverflow =
             Math.max(0, stageMargin - candRect.left) +
-            Math.max(0, candRect.right - (stageWidth - stageMargin)) +
+            Math.max(0, stageMargin - (stageWidth - candRect.right)) +
             Math.max(0, stageMargin - candRect.top) +
-            Math.max(0, candRect.bottom - (stageHeight - stageMargin));
+            Math.max(0, stageMargin - (stageHeight - candRect.bottom));
           const distPenalty =
             Math.hypot(rx - item.x, ry - item.y) * 0.5 + angleCost;
           const sc =
-            candOv * 500 + candDotOv * 200 + candOverflow * 600 + distPenalty;
+            candOv * 5000 + candDotOv * 60 + candOverflow * 6000 + distPenalty;
           if (sc < bestRescueScore) {
             bestRescueScore = sc;
             bestRX = rx;
@@ -692,9 +700,9 @@ export function layoutGlobeLabels(
         }
       }
       // Fallback 2D pocket scan when dense clusters block all 16 radial rays
-      if (bestRescueScore > 250) {
-        const stepX = compact ? 16 : 22;
-        const stepY = compact ? 12 : 16;
+      if (bestRescueScore > 300) {
+        const stepX = compact ? 8 : 14;
+        const stepY = compact ? 6 : 10;
         for (
           let gy = stageMargin + hh;
           gy <= stageHeight - stageMargin - hh + 0.5;
@@ -718,8 +726,8 @@ export function layoutGlobeLabels(
               candDotOv += overlapArea(candRect, dotRects[k]);
             }
             const sc =
-              candOv * 500 +
-              candDotOv * 200 +
+              candOv * 5000 +
+              candDotOv * 60 +
               Math.hypot(gx - item.x, gy - item.y) * 0.5;
             if (sc < bestRescueScore) {
               bestRescueScore = sc;
