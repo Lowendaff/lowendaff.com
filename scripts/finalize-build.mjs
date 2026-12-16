@@ -65,15 +65,17 @@ async function splitDeferredFontFaces(htmlFiles) {
   const deferredHref = `/_astro/${deferredFile}`;
   const injection = `<link rel="stylesheet" href="${deferredHref}" media="print" data-deferred-fonts><noscript><link rel="stylesheet" href="${deferredHref}"></noscript>`;
 
-  for (const htmlPath of htmlFiles) {
-    const html = await readFile(htmlPath, 'utf8');
-    if (!html.includes(baseHref) || html.includes(deferredHref)) continue;
-    const targetTag = new RegExp(
-      `(<link[^>]*href="${baseHref.replace('.', '\\.')}"[^>]*>)`,
-    );
-    const updated = html.replace(targetTag, `$1${injection}`);
-    if (updated !== html) await writeFile(htmlPath, updated);
-  }
+  const targetTag = new RegExp(
+    `(<link[^>]*href="${baseHref.replace('.', '\\.')}"[^>]*>)`,
+  );
+  await Promise.all(
+    htmlFiles.map(async (htmlPath) => {
+      const html = await readFile(htmlPath, 'utf8');
+      if (!html.includes(baseHref) || html.includes(deferredHref)) return;
+      const updated = html.replace(targetTag, `$1${injection}`);
+      if (updated !== html) await writeFile(htmlPath, updated);
+    }),
+  );
 }
 
 /**
@@ -81,60 +83,62 @@ async function splitDeferredFontFaces(htmlFiles) {
  * page into a local <symbol> sprite when an identical icon body repeats >= 3x.
  */
 async function deduplicatePageSvgIcons(htmlFiles) {
-  const svgRe = /<svg\b([^>]*)>([\s\S]*?)<\/svg>/g;
-  for (const htmlPath of htmlFiles) {
-    const html = await readFile(htmlPath, 'utf8');
-    // Protect <template> blocks from replacement so cloneNode templates keep standalone SVGs.
-    const templates = [];
-    const masked = html.replace(/<template\b[\s\S]*?<\/template>/g, (tpl) => {
-      const idx = templates.push(tpl) - 1;
-      return `__TPL_MASK_${idx}__`;
-    });
+  await Promise.all(
+    htmlFiles.map(async (htmlPath) => {
+      const svgRe = /<svg\b([^>]*)>([\s\S]*?)<\/svg>/g;
+      const html = await readFile(htmlPath, 'utf8');
+      // Protect <template> blocks from replacement so cloneNode templates keep standalone SVGs.
+      const templates = [];
+      const masked = html.replace(/<template\b[\s\S]*?<\/template>/g, (tpl) => {
+        const idx = templates.push(tpl) - 1;
+        return `__TPL_MASK_${idx}__`;
+      });
 
-    const freq = new Map();
-    for (const m of masked.matchAll(svgRe)) {
-      const [, attrs, body] = m;
-      if (
-        !attrs.includes('viewBox="0 0 24 24"') ||
-        !attrs.includes('aria-hidden="true"') ||
-        /<(?:defs|linearGradient|radialGradient|clipPath|mask|symbol|use)\b/i.test(
-          body,
-        )
-      ) {
-        continue;
+      const freq = new Map();
+      for (const m of masked.matchAll(svgRe)) {
+        const [, attrs, body] = m;
+        if (
+          !attrs.includes('viewBox="0 0 24 24"') ||
+          !attrs.includes('aria-hidden="true"') ||
+          /<(?:defs|linearGradient|radialGradient|clipPath|mask|symbol|use)\b/i.test(
+            body,
+          )
+        ) {
+          continue;
+        }
+        freq.set(body, (freq.get(body) || 0) + 1);
       }
-      freq.set(body, (freq.get(body) || 0) + 1);
-    }
 
-    const spriteIds = new Map();
-    const symbols = [];
-    for (const [body, count] of freq) {
-      if (count < 3) continue;
-      const id = `mc-sym-${symbols.length}`;
-      spriteIds.set(body, id);
-      symbols.push(`<symbol id="${id}" viewBox="0 0 24 24">${body}</symbol>`);
-    }
-    if (!symbols.length) continue;
-
-    let rewritten = masked.replace(svgRe, (full, attrs, body) => {
-      if (
-        !attrs.includes('viewBox="0 0 24 24"') ||
-        !attrs.includes('aria-hidden="true"')
-      ) {
-        return full;
+      const spriteIds = new Map();
+      const symbols = [];
+      for (const [body, count] of freq) {
+        if (count < 3) continue;
+        const id = `mc-sym-${symbols.length}`;
+        spriteIds.set(body, id);
+        symbols.push(`<symbol id="${id}" viewBox="0 0 24 24">${body}</symbol>`);
       }
-      const id = spriteIds.get(body);
-      return id ? `<svg${attrs}><use href="#${id}"/></svg>` : full;
-    });
+      if (!symbols.length) return;
 
-    const spriteBlock = `<svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${symbols.join('')}</defs></svg>`;
-    rewritten = rewritten.replace(/(<body\b[^>]*>)/, `$1${spriteBlock}`);
-    rewritten = rewritten.replace(
-      /__TPL_MASK_(\d+)__/g,
-      (_, idx) => templates[Number(idx)],
-    );
-    await writeFile(htmlPath, rewritten);
-  }
+      let rewritten = masked.replace(svgRe, (full, attrs, body) => {
+        if (
+          !attrs.includes('viewBox="0 0 24 24"') ||
+          !attrs.includes('aria-hidden="true"')
+        ) {
+          return full;
+        }
+        const id = spriteIds.get(body);
+        return id ? `<svg${attrs}><use href="#${id}"/></svg>` : full;
+      });
+
+      const spriteBlock = `<svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden"><defs>${symbols.join('')}</defs></svg>`;
+      rewritten = rewritten.replace(/(<body\b[^>]*>)/, `$1${spriteBlock}`);
+      rewritten = rewritten.replace(
+        /__TPL_MASK_(\d+)__/g,
+        (_, idx) => templates[Number(idx)],
+      );
+      await writeFile(htmlPath, rewritten);
+    }),
+  );
 }
 
 const htmlFiles = await walkHtml(distDir);

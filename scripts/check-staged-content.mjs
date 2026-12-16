@@ -214,13 +214,8 @@ try {
   )
     .split('\0')
     .filter((file) => /^src\/content\/posts\/[^/]+\.mdx$/.test(file));
-  // Avoid shell globbing and command-line length limits on a large article library.
-  for (let offset = 0; offset < posts.length; offset += 50)
-    run(process.execPath, [
-      join(snapshot, 'node_modules/prettier/bin/prettier.cjs'),
-      '--check',
-      ...posts.slice(offset, offset + 50),
-    ]);
+  if (posts.length > 0)
+    run(process.execPath, ['scripts/format.mjs', '--check', ...posts]);
   run(process.execPath, ['scripts/check-review-urls.mjs'], {
     ...cleanEnv,
     ...Object.fromEntries(

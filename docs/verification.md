@@ -32,11 +32,16 @@ bun run verify:fonts
 
 ## GitHub CI 文章检查
 
-工作流 `.github/workflows/content-validation.yml` 在每次 push、PR 及手工触发时运行，检查名为 `Article format and build`：
+工作流 `.github/workflows/content-validation.yml` 在每次 push、PR 及手工触发时并行启动 5 组独立作业，并汇聚至统一门禁检查 `Article format and build`：
 
-1. Bun 1.4.5 + `bun install --frozen-lockfile` 安装锁定依赖。
-2. `format:check`、`urls:check`、`verify:urls`、`verify:map`、`check` 与正式 `build` 校验全部源码及 `src/content/posts/*.mdx`（含草稿）。
-3. `verify:release`、`verify:readable`、`verify:bench`、`verify:seo`、`verify:analytics`、`verify:indexnow`、`verify:fonts`、`verify:hooks`、`verify:pipeline`、`verify:templates` 与 `tests/deployment` 全量通过后，确认工作区无残留文件，再生成部署清单并上传 `main` 静态产物。
+1. 每个并发作业均使用 Bun 1.4.5 + `bun install --frozen-lockfile` 安装锁定依赖（仅 URL 历史比对作业拉取完整 Git 历史，其余作业使用 `fetch-depth: 1` 浅克隆提速）。
+2. 5 组并发作业分别执行：
+   - `lint-and-unit`：并行 Prettier 格式检查（`format:check`）、`urls:check` 及 `verify:urls`、`verify:map`、`verify:readable`、`verify:bench`、`verify:seo`、`verify:analytics`、`verify:indexnow`、`verify:fonts`、`tests/deployment` 单元契约。
+   - `typecheck`：`bun run check` 全量 Astro / TypeScript / Content Schema 类型校验。
+   - `hooks`：`bun run verify:hooks` 隔离仓库 Git pre-commit 钩子回归。
+   - `fixtures`：`verify:pipeline`（双索引模式并发构建）与 `verify:templates`（正反例并发构建）隔离夹具回归。
+   - `build`：正式 `bun run build`、`verify:release` 与工作区洁净度校验，并在 `main` 分支生成部署清单、上传 `site-dist-<sha>-<attempt>` 静态产物。
+3. 汇总作业 `Article format and build`（`if: always()`）仅在上述 5 组作业全部 `success` 时通过，任一上游失败或取消即判定失败，阻断下游 `Deploy static site` 发布。
 
 ## 字体构建验证
 

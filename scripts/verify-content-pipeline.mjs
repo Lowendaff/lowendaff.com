@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createIsolatedWorkspace } from './isolated-workspace.mjs';
+import {
+  cloneIsolatedWorkspace,
+  createIsolatedWorkspace,
+  execFileAsync,
+} from './isolated-workspace.mjs';
 
 const content = (draft) => `---
 permalink: '/reviews/pipeline-verification-${draft ? 'draft' : 'published'}-20261101/'
@@ -26,18 +29,18 @@ This paragraph must render through the MDX collection.
 <BenchmarkTerminal title="Fixture CPU" output="1 vCPU" />
 `;
 
-let workDir;
+const tempDirs = [];
 try {
-  workDir = await createIsolatedWorkspace('lowendaff-pipeline-');
-  const build = (indexable) =>
-    execFileSync(process.execPath, ['run', 'build'], {
-      cwd: workDir,
+  const workDir = await createIsolatedWorkspace('lowendaff-pipeline-');
+  tempDirs.push(workDir);
+  const buildAsync = (cwd, indexable) =>
+    execFileAsync(process.execPath, ['run', 'build'], {
+      cwd,
       env: {
         ...process.env,
         ASTRO_TELEMETRY_DISABLED: '1',
         PUBLIC_SITE_INDEXABLE: String(indexable),
       },
-      stdio: 'pipe',
       maxBuffer: 8 * 1024 * 1024,
     });
 
@@ -48,7 +51,13 @@ try {
     );
     await writeFile(file, content(draft), { flag: 'wx' });
   }
-  build(true);
+  const previewDir = await cloneIsolatedWorkspace(
+    workDir,
+    'lowendaff-pipeline-preview-',
+  );
+  tempDirs.push(previewDir);
+
+  await Promise.all([buildAsync(workDir, true), buildAsync(previewDir, false)]);
   const article = await readFile(
     join(
       workDir,
@@ -117,30 +126,28 @@ try {
     ),
     { code: 'ENOENT' },
   );
-  console.log(
-    execFileSync(
+  const [indexableRelease, previewRelease, sitemap] = await Promise.all([
+    execFileAsync(
       process.execPath,
       ['scripts/verify-release.mjs', '--indexable'],
-      {
-        cwd: workDir,
-        encoding: 'utf8',
-      },
+      { cwd: workDir, encoding: 'utf8' },
     ),
-  );
-  const sitemap = await readFile(join(workDir, 'dist/sitemap.xml'), 'utf8');
-  assert(sitemap.includes('<lastmod>2026-11-09</lastmod>'));
-  assert(article.includes('2026-11-09 更新'));
-  build(false);
-  console.log(
-    execFileSync(process.execPath, ['scripts/verify-release.mjs'], {
-      cwd: workDir,
+    execFileAsync(process.execPath, ['scripts/verify-release.mjs'], {
+      cwd: previewDir,
       encoding: 'utf8',
       env: { ...process.env, PUBLIC_SITE_INDEXABLE: 'false' },
     }),
-  );
+    readFile(join(workDir, 'dist/sitemap.xml'), 'utf8'),
+  ]);
+  console.log(indexableRelease.stdout);
+  assert(sitemap.includes('<lastmod>2026-11-09</lastmod>'));
+  assert(article.includes('2026-11-09 更新'));
+  console.log(previewRelease.stdout);
   console.log(
     'PASS: native MDX, component rendering, TOC, directory, RSS, sitemap and draft exclusion.',
   );
 } finally {
-  if (workDir) await rm(workDir, { recursive: true, force: true });
+  await Promise.all(
+    tempDirs.map((dir) => rm(dir, { recursive: true, force: true })),
+  );
 }

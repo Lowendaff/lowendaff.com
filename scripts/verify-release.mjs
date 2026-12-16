@@ -47,14 +47,23 @@ assert.deepEqual(
   new Set(urls),
   'Search index matches sitemap',
 );
-for (const url of urls) {
-  const html = await read(new URL(url).pathname.slice(1) + 'index.html');
-  assert.equal(
-    searchIndex.entries[url],
-    await pageFingerprint(html, root),
-    'Search content fingerprint',
-  );
-}
+const htmlCache = new Map(
+  await Promise.all(pages.map(async (file) => [file, await read(file)])),
+);
+const readCached = (file) => htmlCache.get(file) ?? read(file);
+const imageHashCache = new Map();
+await Promise.all(
+  urls.map(async (url) => {
+    const html = await readCached(
+      new URL(url).pathname.slice(1) + 'index.html',
+    );
+    assert.equal(
+      searchIndex.entries[url],
+      await pageFingerprint(html, root, imageHashCache),
+      'Search content fingerprint',
+    );
+  }),
+);
 const keyName = `${searchConfig.indexNow.key}.txt`;
 if (indexable && searchConfig.indexNow.enabled)
   assert.equal(
@@ -85,7 +94,7 @@ const urlToPageFile = (href) =>
 const hreflangByFile = new Map();
 const expectedUrls = new Set();
 for (const file of pages) {
-  const html = await read(file);
+  const html = await readCached(file);
   const isEnPage = file.startsWith('en/');
   assert(!html.includes('mcp.figma.com'), `${file}: capture script leaked`);
   assert(
@@ -378,7 +387,7 @@ for (const file of [...reviewPages, ...enReviewPages]) {
     indexable,
     `${file}: AI directory policy`,
   );
-  const html = await read(file);
+  const html = await readCached(file);
   if (html.includes('id="routing"')) {
     assert(
       html.includes('https://www.nxtrace.org/') &&

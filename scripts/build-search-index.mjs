@@ -13,9 +13,7 @@ function find(node, predicate) {
   }
 }
 
-/** Rendered content, not asset hashes or style attributes, determines updates. */
-export function contentFingerprint(html) {
-  const document = parse(html);
+function contentFingerprintFromDoc(document) {
   const main = find(document, (node) => node.tagName === 'main');
   if (!main) throw new Error('Search page has no main content');
   const tokens = [];
@@ -65,8 +63,14 @@ export function contentFingerprint(html) {
   return hash(JSON.stringify(tokens));
 }
 
+/** Rendered content, not asset hashes or style attributes, determines updates. */
+export function contentFingerprint(html) {
+  return contentFingerprintFromDoc(parse(html));
+}
+
 /** Replacing a local evidence image at the same URL is a content update too. */
-export async function pageFingerprint(html, root) {
+export async function pageFingerprint(html, root, imageHashCache) {
+  const document = parse(html);
   const sources = new Set();
   function collect(node) {
     const src = attr(node, 'src');
@@ -74,19 +78,26 @@ export async function pageFingerprint(html, root) {
       sources.add(src);
     for (const child of children(node)) collect(child);
   }
-  const main = find(parse(html), (node) => node.tagName === 'main');
+  const main = find(document, (node) => node.tagName === 'main');
   if (main) collect(main);
-  const images = [];
-  for (const src of [...sources].sort()) {
-    const pathname = decodeURIComponent(
-      new URL(src, 'https://lowendaff.com').pathname,
-    );
-    const file = new URL(pathname.slice(1), root);
-    if (!file.href.startsWith(root.href))
-      throw new Error('Image escaped the build directory');
-    images.push([src, hash(await readFile(file))]);
-  }
-  return hash(JSON.stringify([contentFingerprint(html), images]));
+  const sortedSources = [...sources].sort();
+  const images = await Promise.all(
+    sortedSources.map(async (src) => {
+      const pathname = decodeURIComponent(
+        new URL(src, 'https://lowendaff.com').pathname,
+      );
+      const file = new URL(pathname.slice(1), root);
+      if (!file.href.startsWith(root.href))
+        throw new Error('Image escaped the build directory');
+      let digestPromise = imageHashCache?.get(file.href);
+      if (!digestPromise) {
+        digestPromise = readFile(file).then(hash);
+        imageHashCache?.set(file.href, digestPromise);
+      }
+      return [src, await digestPromise];
+    }),
+  );
+  return hash(JSON.stringify([contentFingerprintFromDoc(document), images]));
 }
 
 export async function buildSearchIndex(
@@ -102,16 +113,29 @@ export async function buildSearchIndex(
   );
   const indexable = process.env.PUBLIC_SITE_INDEXABLE === 'true';
   const sitemap = await readFile(new URL('sitemap.xml', root), 'utf8');
-  const entries = {};
-  for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {
-    const url = match[1];
+  const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  for (const url of urls) {
     if (!indexable || !validPage(url, config.site))
       throw new Error('Unexpected search index URL');
-    const relative = new URL(url).pathname.slice(1) + 'index.html';
-    entries[url] = await pageFingerprint(
-      await readFile(new URL(relative, root), 'utf8'),
-      root,
-    );
+  }
+  const imageHashCache = new Map();
+  const fingerprints = new Array(urls.length);
+  let nextIdx = 0;
+  const concurrency = Math.min(8, Math.max(1, urls.length));
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      while (nextIdx < urls.length) {
+        const idx = nextIdx++;
+        const url = urls[idx];
+        const relative = new URL(url).pathname.slice(1) + 'index.html';
+        const html = await readFile(new URL(relative, root), 'utf8');
+        fingerprints[idx] = await pageFingerprint(html, root, imageHashCache);
+      }
+    }),
+  );
+  const entries = {};
+  for (let i = 0; i < urls.length; i++) {
+    entries[urls[i]] = fingerprints[i];
   }
   const index = { schema: 1, site: config.site, indexable, entries };
   await writeFile(

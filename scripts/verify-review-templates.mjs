@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
@@ -102,114 +101,119 @@ try {
     )}\n## 买\n\n中文套餐段落\n\n## 评\n\n中文评价段落\n\n## 系统信息\n\n| 项目 | 结果 |\n| --- | --- |\n| CPU | Dual Xeon |\n`,
   );
 
-  execFileSync(process.execPath, ['run', 'build'], {
-    cwd: positiveDir,
-    env: {
-      ...process.env,
-      ASTRO_TELEMETRY_DISABLED: '1',
-      PUBLIC_SITE_INDEXABLE: 'false',
-    },
-    stdio: 'pipe',
-    maxBuffer: 8 * 1024 * 1024,
-  });
+  const runPositiveSuite = async () => {
+    await execFileAsync(process.execPath, ['run', 'build'], {
+      cwd: positiveDir,
+      env: {
+        ...process.env,
+        ASTRO_TELEMETRY_DISABLED: '1',
+        PUBLIC_SITE_INDEXABLE: 'false',
+      },
+      maxBuffer: 8 * 1024 * 1024,
+    });
 
-  const readDist = (relPath) => readFile(join(positiveDir, relPath), 'utf8');
+    const readDist = (relPath) => readFile(join(positiveDir, relPath), 'utf8');
 
-  for (const name of ['vps', 'dedicated-server']) {
-    const html = await readDist(
-      `dist/reviews/template-check-${name}-20261108/index.html`,
-    );
-    assert(html.includes('class="full-review"'));
-    assert(html.includes('data-route-explorer="return-route"'));
-    assert(html.includes('data-route-explorer="return-tcp-route"'));
-    assert(html.includes('data-review-tab="ip-quality"'));
-    assert(html.includes('data-review-tab="tcping"'));
-    assert(html.includes('data-review-panels="unlock"'));
-    assert(html.includes('ASN 类型'));
-    assert(html.includes('解锁方式'));
-    assert(!html.includes('href="#speed"') || html.includes('id="speed"'));
-    const heading = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1];
-    assert.equal((heading.match(/测试记录/g) || []).length, 1);
-    if (name === 'vps') {
-      assert(html.includes('data-vm-telemetry-root'));
+    for (const name of ['vps', 'dedicated-server']) {
+      const html = await readDist(
+        `dist/reviews/template-check-${name}-20261108/index.html`,
+      );
+      assert(html.includes('class="full-review"'));
+      assert(html.includes('data-route-explorer="return-route"'));
+      assert(html.includes('data-route-explorer="return-tcp-route"'));
+      assert(html.includes('data-review-tab="ip-quality"'));
+      assert(html.includes('data-review-tab="tcping"'));
+      assert(html.includes('data-review-panels="unlock"'));
+      assert(html.includes('ASN 类型'));
+      assert(html.includes('解锁方式'));
+      assert(!html.includes('href="#speed"') || html.includes('id="speed"'));
+      const heading = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1];
+      assert.equal((heading.match(/测试记录/g) || []).length, 1);
+      if (name === 'vps') {
+        assert(html.includes('data-vm-telemetry-root'));
+      }
+      if (name === 'dedicated-server') {
+        assert(!heading.includes('VPS'));
+        assert(html.includes('SMART 与健康状态'));
+        assert(html.includes('data-component="BenchmarkTerminal"'));
+      }
+      await assert.rejects(
+        readDist(
+          `dist/reviews/template-check-${name}-draft-20261108/index.html`,
+        ),
+        { code: 'ENOENT' },
+      );
+      const enHtml = await readDist(
+        `dist/en/reviews/template-check-${name}-20261108/index.html`,
+      );
+      assert(enHtml.includes('lang="en"'));
+      assert(enHtml.includes('ASN Usage Type'));
+      assert(enHtml.includes('Mode'));
+      await assert.rejects(
+        readDist(
+          `dist/en/reviews/template-check-${name}-draft-20261108/index.html`,
+        ),
+        { code: 'ENOENT' },
+      );
     }
-    if (name === 'dedicated-server') {
-      assert(!heading.includes('VPS'));
-      assert(html.includes('SMART 与健康状态'));
-      assert(html.includes('data-component="BenchmarkTerminal"'));
-    }
-    await assert.rejects(
-      readDist(`dist/reviews/template-check-${name}-draft-20261108/index.html`),
-      { code: 'ENOENT' },
-    );
-    const enHtml = await readDist(
-      `dist/en/reviews/template-check-${name}-20261108/index.html`,
-    );
-    assert(enHtml.includes('lang="en"'));
-    assert(enHtml.includes('ASN Usage Type'));
-    assert(enHtml.includes('Mode'));
-    await assert.rejects(
-      readDist(
-        `dist/en/reviews/template-check-${name}-draft-20261108/index.html`,
-      ),
-      { code: 'ENOENT' },
-    );
-  }
-  const bilingualEn = await readDist(
-    'dist/en/reviews/template-check-bilingual-20261108/index.html',
-  );
-  assert(
-    bilingualEn.includes(
-      'Template Bilingual Dedicated Server Benchmark Review',
-    ),
-  );
-  assert(bilingualEn.includes('English Plan Sentinel'));
-  assert(bilingualEn.includes('English Verdict Body Sentinel.'));
-  assert(!bilingualEn.includes('中文套餐段落'));
-  assert(!bilingualEn.includes('中文评价段落'));
-  const minimal = await readDist(
-    'dist/reviews/template-check-minimal-20261108/index.html',
-  );
-  for (const id of ['purchase', 'unlock', 'speed', 'routing']) {
-    assert(!minimal.includes(`href="#${id}"`), `Empty TOC target ${id}`);
-    assert(!minimal.includes(`id="${id}"`), `Empty chapter ${id}`);
-  }
-  for (const id of ['cpu', 'disk', 'network'])
-    assert(!minimal.includes(`data-review-tab="${id}"`));
-  assert(minimal.includes('RAW_TEMPLATE_SENTINEL &lt;script&gt;'));
-  const terminal = minimal.match(
-    /<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/,
-  )[1];
-  assert(!terminal.includes('<script>'));
-  assert(terminal.includes('{unexecuted}'));
-  assert(minimal.includes('独立服务器 测试记录'));
-  const raw = await readDist(
-    'dist/reviews/template-check-raw-network-20261108/index.html',
-  );
-  assert(
-    raw.includes('RAW_UNLOCK_SENTINEL') && raw.includes('RAW_ROUTE_SENTINEL'),
-  );
-  const images = await readDist(
-    'dist/reviews/template-check-images-20261108/index.html',
-  );
-  assert(images.includes('src="/archive-assets/template-check-topology.png"'));
-  assert(images.includes('src="/archive-assets/template-check-bgp.png"'));
-  for (const path of [
-    'index.html',
-    'tags/index.html',
-    'rss.xml',
-    'sitemap.xml',
-    'llms.txt',
-  ]) {
-    assert(
-      !(await readDist(`dist/${path}`)).includes('template-check-vps-draft'),
+    const bilingualEn = await readDist(
+      'dist/en/reviews/template-check-bilingual-20261108/index.html',
     );
     assert(
-      !(await readDist(`dist/${path}`)).includes(
-        'template-check-dedicated-server-draft',
+      bilingualEn.includes(
+        'Template Bilingual Dedicated Server Benchmark Review',
       ),
     );
-  }
+    assert(bilingualEn.includes('English Plan Sentinel'));
+    assert(bilingualEn.includes('English Verdict Body Sentinel.'));
+    assert(!bilingualEn.includes('中文套餐段落'));
+    assert(!bilingualEn.includes('中文评价段落'));
+    const minimal = await readDist(
+      'dist/reviews/template-check-minimal-20261108/index.html',
+    );
+    for (const id of ['purchase', 'unlock', 'speed', 'routing']) {
+      assert(!minimal.includes(`href="#${id}"`), `Empty TOC target ${id}`);
+      assert(!minimal.includes(`id="${id}"`), `Empty chapter ${id}`);
+    }
+    for (const id of ['cpu', 'disk', 'network'])
+      assert(!minimal.includes(`data-review-tab="${id}"`));
+    assert(minimal.includes('RAW_TEMPLATE_SENTINEL &lt;script&gt;'));
+    const terminal = minimal.match(
+      /<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/,
+    )[1];
+    assert(!terminal.includes('<script>'));
+    assert(terminal.includes('{unexecuted}'));
+    assert(minimal.includes('独立服务器 测试记录'));
+    const raw = await readDist(
+      'dist/reviews/template-check-raw-network-20261108/index.html',
+    );
+    assert(
+      raw.includes('RAW_UNLOCK_SENTINEL') && raw.includes('RAW_ROUTE_SENTINEL'),
+    );
+    const images = await readDist(
+      'dist/reviews/template-check-images-20261108/index.html',
+    );
+    assert(
+      images.includes('src="/archive-assets/template-check-topology.png"'),
+    );
+    assert(images.includes('src="/archive-assets/template-check-bgp.png"'));
+    for (const path of [
+      'index.html',
+      'tags/index.html',
+      'rss.xml',
+      'sitemap.xml',
+      'llms.txt',
+    ]) {
+      assert(
+        !(await readDist(`dist/${path}`)).includes('template-check-vps-draft'),
+      );
+      assert(
+        !(await readDist(`dist/${path}`)).includes(
+          'template-check-dedicated-server-draft',
+        ),
+      );
+    }
+  };
 
   // Exercise the actual Astro build gate (not a separate CI-only schema) across
   // bounded parallel isolated workers so negative checks remain O(1) as real
@@ -405,8 +409,9 @@ try {
 
   let nextIdx = 0;
   const logs = new Array(negativeCases.length);
-  await Promise.all(
-    workerDirs.map(async (workerDir) => {
+  await Promise.all([
+    runPositiveSuite(),
+    ...workerDirs.map(async (workerDir) => {
       while (nextIdx < negativeCases.length) {
         const idx = nextIdx++;
         const item = negativeCases[idx];
@@ -452,7 +457,7 @@ try {
         }
       }
     }),
-  );
+  ]);
 
   for (const line of logs) console.log(line);
   console.log(
