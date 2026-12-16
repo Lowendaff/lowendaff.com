@@ -27,56 +27,57 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: '24'
-          cache: npm
+          bun-version: '1.4.5'
       - name: Install locked dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Check source and article formatting
-        run: npm run format:check
+        run: bun run format:check
       - name: Check unique and immutable article URLs
         env:
           URL_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: npm run urls:check
+        run: bun run urls:check
       - name: Test URL generation and rejection rules
-        run: npm run verify:urls
+        run: bun run verify:urls
       - name: Test map coordinates and published review aggregation
-        run: npm run verify:map
+        run: bun run verify:map
       - name: Check types and content schema
-        run: npm run check
+        run: bun run check
       - name: Validate all articles through the production build
-        run: npm run build
+        run: bun run build
       - name: Check generated publication metadata
-        run: npm run verify:release
+        run: bun run verify:release
       - name: Test Markdown parser rules
-        run: npm run verify:readable
+        run: bun run verify:readable
       - name: Test benchmark report importer and v0.1.2 contracts
-        run: npm run verify:bench
+        run: bun run verify:bench
       - name: Test structured metadata and safe serialization
-        run: npm run verify:seo
+        run: bun run verify:seo
       - name: Test analytics configuration and production gates
-        run: npm run verify:analytics
+        run: bun run verify:analytics
       - name: Test IndexNow content changes and deployment gates
-        run: npm run verify:indexnow
+        run: bun run verify:indexnow
+      - name: Test font subsetting rules
+        run: bun run verify:fonts
       # Fixture suites execute inside isolated temporary workspaces without
       # touching real articles or the production dist/ directory.
       - name: Test staged article commit hooks
-        run: npm run verify:hooks
+        run: bun run verify:hooks
       - name: Test draft exclusion and both indexing modes
-        run: npm run verify:pipeline
+        run: bun run verify:pipeline
       - name: Test both review templates and invalid article rejection
-        run: npm run verify:templates
+        run: bun run verify:templates
       - name: Test artifact deployment rules
         run: python3 -m unittest discover -s tests/deployment -v
       - name: Verify production dist and worktree stayed clean
         run: |
           test -z "$(git status --porcelain)"
-          npm run verify:release
+          bun run verify:release
       - name: Identify the deployable build
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: node scripts/create-deploy-manifest.mjs
+        run: bun scripts/create-deploy-manifest.mjs
       - name: Upload static site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

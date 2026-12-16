@@ -19,16 +19,12 @@ const source = (extra = '') =>
   `---\n# Keep this comment\ntitle: '${title}'\ntestedAt: '2026-11-10 23:43 CST'\npublishedAt: '2026-11-11'\n${extra}---\n\n## 路由追踪\n\nBody must remain byte-for-byte unchanged.\n`;
 const script = (name) => fileURLToPath(new URL(name, import.meta.url));
 function run(name, cwd, args = [], env = {}) {
-  return execFileSync(
-    process.execPath,
-    ['--experimental-strip-types', script(name), ...args],
-    {
-      cwd,
-      encoding: 'utf8',
-      stdio: 'pipe',
-      env: { ...process.env, CI: '', URL_BASE_REF: 'HEAD', ...env },
-    },
-  );
+  return execFileSync(process.execPath, [script(name), ...args], {
+    cwd,
+    encoding: 'utf8',
+    stdio: 'pipe',
+    env: { ...process.env, CI: '', URL_BASE_REF: 'HEAD', ...env },
+  });
 }
 function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' });
@@ -46,23 +42,26 @@ function commit(cwd) {
     'Fixture baseline',
   );
 }
-async function fixture(t) {
+async function withFixture(fn) {
   const directory = await mkdtemp(path.join(tmpdir(), 'lowendaff-url-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  await mkdir(path.join(directory, 'src/content/posts'), { recursive: true });
-  git(directory, 'init', '-q');
-  await writeFile(
-    path.join(directory, 'README.md'),
-    'Temporary URL test repository',
-  );
-  commit(directory);
-  const file = 'src/content/posts/sample.mdx';
-  return {
-    directory,
-    file,
-    write: (content) => writeFile(path.join(directory, file), content),
-    read: () => readFile(path.join(directory, file), 'utf8'),
-  };
+  try {
+    await mkdir(path.join(directory, 'src/content/posts'), { recursive: true });
+    git(directory, 'init', '-q');
+    await writeFile(
+      path.join(directory, 'README.md'),
+      'Temporary URL test repository',
+    );
+    commit(directory);
+    const file = 'src/content/posts/sample.mdx';
+    return await fn({
+      directory,
+      file,
+      write: (content) => writeFile(path.join(directory, file), content),
+      read: () => readFile(path.join(directory, file), 'utf8'),
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 function fails(fn, pattern) {
   assert.throws(fn, (error) => {
@@ -135,163 +134,163 @@ test('canonical addresses are unique including drafts and legacy URL fields are 
   }
 });
 
-test('fill supports dry-run, targeted files, preserves all existing bytes and is idempotent', async (t) => {
-  const f = await fixture(t);
-  await f.write(source());
-  assert.match(
-    run('fill-review-urls.mjs', f.directory, ['--dry-run', f.file]),
-    /Would fill/,
-  );
-  assert.equal(await f.read(), source());
-  run('fill-review-urls.mjs', f.directory, [f.file]);
-  const once = await f.read();
-  assert.equal(once, insertPermalink(source(), address));
-  assert.equal(parsePost(once, f.file).data.permalink, address);
-  run('check-review-urls.mjs', f.directory);
-  run('fill-review-urls.mjs', f.directory);
-  assert.equal(await f.read(), once);
-  fails(
-    () => run('fill-review-urls.mjs', f.directory, ['not-an-article']),
-    /Not a review source/,
-  );
-});
+test('fill supports dry-run, targeted files, preserves all existing bytes and is idempotent', () =>
+  withFixture(async (f) => {
+    await f.write(source());
+    assert.match(
+      run('fill-review-urls.mjs', f.directory, ['--dry-run', f.file]),
+      /Would fill/,
+    );
+    assert.equal(await f.read(), source());
+    run('fill-review-urls.mjs', f.directory, [f.file]);
+    const once = await f.read();
+    assert.equal(once, insertPermalink(source(), address));
+    assert.equal(parsePost(once, f.file).data.permalink, address);
+    run('check-review-urls.mjs', f.directory);
+    run('fill-review-urls.mjs', f.directory);
+    assert.equal(await f.read(), once);
+    fails(
+      () => run('fill-review-urls.mjs', f.directory, ['not-an-article']),
+      /Not a review source/,
+    );
+  }));
 
-test('duplicate plans fail before any file changes, never append a random suffix', async (t) => {
-  const f = await fixture(t);
-  await f.write(source());
-  const other = path.join(f.directory, 'src/content/posts/other.mdx');
-  await writeFile(other, source('draft: true\n'));
-  fails(() => run('fill-review-urls.mjs', f.directory), /Duplicate/);
-  assert.equal(await f.read(), source());
-  assert.equal(await readFile(other, 'utf8'), source('draft: true\n'));
-});
+test('duplicate plans fail before any file changes, never append a random suffix', () =>
+  withFixture(async (f) => {
+    await f.write(source());
+    const other = path.join(f.directory, 'src/content/posts/other.mdx');
+    await writeFile(other, source('draft: true\n'));
+    fails(() => run('fill-review-urls.mjs', f.directory), /Duplicate/);
+    assert.equal(await f.read(), source());
+    assert.equal(await readFile(other, 'utf8'), source('draft: true\n'));
+  }));
 
-test('CI rejects missing URLs, mismatched initial titles, invalid dates and missing comparison base', async (t) => {
-  const f = await fixture(t);
-  await f.write(source('draft: true\n'));
-  fails(
-    () => run('check-review-urls.mjs', f.directory),
-    /missing or invalid permalink/,
-  );
-  await f.write(insertPermalink(source(), '/reviews/wrong-title-20261110/'));
-  fails(() => run('check-review-urls.mjs', f.directory), /initial permalink/);
-  await f.write(
-    insertPermalink(
-      source().replace('2026-11-10 23:43 CST', '2026-02-29'),
-      address,
-    ),
-  );
-  fails(() => run('check-review-urls.mjs', f.directory), /testedAt/);
-  fails(
-    () =>
-      run('check-review-urls.mjs', f.directory, [], {
-        CI: 'true',
-        URL_BASE_REF: '',
-        GITHUB_EVENT_NAME: 'push',
-      }),
-    /URL_BASE_REF is required/,
-  );
-});
-
-test('published URLs survive title/date changes and file renames, while URL rewrites fail', async (t) => {
-  const f = await fixture(t);
-  await f.write(insertPermalink(source(), address));
-  commit(f.directory);
-  const edited = insertPermalink(
-    source()
-      .replace(title, '修正后的标题')
-      .replace('2026-11-10 23:43 CST', '2026-11-09'),
-    address,
-  );
-  await f.write(edited);
-  run('fill-review-urls.mjs', f.directory);
-  assert.equal(await f.read(), edited);
-  run('check-review-urls.mjs', f.directory);
-  await f.write(edited.replace(address, '/reviews/other-20261110/'));
-  fails(() => run('check-review-urls.mjs', f.directory), /immutable/);
-  await f.write(edited);
-  git(f.directory, 'mv', f.file, 'src/content/posts/renamed.mdx');
-  run('check-review-urls.mjs', f.directory);
-
-  git(f.directory, 'branch', '-M', 'main');
-  commit(f.directory);
-  git(f.directory, 'checkout', '-qb', 'feat/new-branch');
-  run('check-review-urls.mjs', f.directory, [], {
-    CI: 'true',
-    URL_BASE_REF: '0000000000000000000000000000000000000000',
-    GITHUB_EVENT_NAME: 'push',
-  });
-  await writeFile(
-    path.join(f.directory, 'src/content/posts/renamed.mdx'),
-    edited.replace(address, '/reviews/other-20261110/'),
-  );
-  fails(
-    () =>
-      run('check-review-urls.mjs', f.directory, [], {
-        CI: 'true',
-        URL_BASE_REF: '0000000000000000000000000000000000000000',
-        GITHUB_EVENT_NAME: 'push',
-      }),
-    /immutable/,
-  );
-});
-
-test('existing content can receive a canonical URL without preserving a filename alias', async (t) => {
-  const f = await fixture(t);
-  await f.write(source());
-  commit(f.directory);
-  run('fill-review-urls.mjs', f.directory);
-  run('check-review-urls.mjs', f.directory);
-  assert.equal(parsePost(await f.read(), f.file).data.permalink, address);
-  for (const extra of [
-    "redirectFrom: ['/reviews/sample/']\n",
-    "originalUrl: 'https://lowendaff.com/2026/11/10/sample/'\n",
-  ]) {
-    await f.write(insertPermalink(source(extra), address));
+test('CI rejects missing URLs, mismatched initial titles, invalid dates and missing comparison base', () =>
+  withFixture(async (f) => {
+    await f.write(source('draft: true\n'));
     fails(
       () => run('check-review-urls.mjs', f.directory),
-      /legacy URL fields are not supported/,
+      /missing or invalid permalink/,
     );
-  }
-});
+    await f.write(insertPermalink(source(), '/reviews/wrong-title-20261110/'));
+    fails(() => run('check-review-urls.mjs', f.directory), /initial permalink/);
+    await f.write(
+      insertPermalink(
+        source().replace('2026-11-10 23:43 CST', '2026-02-29'),
+        address,
+      ),
+    );
+    fails(() => run('check-review-urls.mjs', f.directory), /testedAt/);
+    fails(
+      () =>
+        run('check-review-urls.mjs', f.directory, [], {
+          CI: 'true',
+          URL_BASE_REF: '',
+          GITHUB_EVENT_NAME: 'push',
+        }),
+      /URL_BASE_REF is required/,
+    );
+  }));
 
-test('invalid YAML and duplicate keys are rejected instead of rewritten', async (t) => {
-  const f = await fixture(t);
-  const invalid = source('title: Duplicate\n');
-  await f.write(invalid);
-  fails(() => run('fill-review-urls.mjs', f.directory), /unique|duplicate/i);
-  assert.equal(await f.read(), invalid);
-});
+test('published URLs survive title/date changes and file renames, while URL rewrites fail', () =>
+  withFixture(async (f) => {
+    await f.write(insertPermalink(source(), address));
+    commit(f.directory);
+    const edited = insertPermalink(
+      source()
+        .replace(title, '修正后的标题')
+        .replace('2026-11-10 23:43 CST', '2026-11-09'),
+      address,
+    );
+    await f.write(edited);
+    run('fill-review-urls.mjs', f.directory);
+    assert.equal(await f.read(), edited);
+    run('check-review-urls.mjs', f.directory);
+    await f.write(edited.replace(address, '/reviews/other-20261110/'));
+    fails(() => run('check-review-urls.mjs', f.directory), /immutable/);
+    await f.write(edited);
+    git(f.directory, 'mv', f.file, 'src/content/posts/renamed.mdx');
+    run('check-review-urls.mjs', f.directory);
 
-test('English review permalinks fill deterministically, reject Chinese characters, and freeze once published', async (t) => {
-  const f = await fixture(t);
-  const enBlock =
-    "en:\n  title: '100TB Los Angeles CN2 VPS Benchmark Review'\n  description: 'English summary'\n  location: 'Los Angeles, US'\n  city: 'Los Angeles'\n  tags: ['KVM']\n";
-  const expectedEn =
-    '/en/reviews/100tb-los-angeles-cn2-vps-benchmark-review-20261110/';
-  await f.write(source(enBlock));
-  run('fill-review-urls.mjs', f.directory);
-  const filled = await f.read();
-  const parsed = parsePost(filled, f.file);
-  assert.equal(parsed.data.permalink, address);
-  assert.equal(parsed.data.en.permalink, expectedEn);
-  run('check-review-urls.mjs', f.directory);
+    git(f.directory, 'branch', '-M', 'main');
+    commit(f.directory);
+    git(f.directory, 'checkout', '-qb', 'feat/new-branch');
+    run('check-review-urls.mjs', f.directory, [], {
+      CI: 'true',
+      URL_BASE_REF: '0000000000000000000000000000000000000000',
+      GITHUB_EVENT_NAME: 'push',
+    });
+    await writeFile(
+      path.join(f.directory, 'src/content/posts/renamed.mdx'),
+      edited.replace(address, '/reviews/other-20261110/'),
+    );
+    fails(
+      () =>
+        run('check-review-urls.mjs', f.directory, [], {
+          CI: 'true',
+          URL_BASE_REF: '0000000000000000000000000000000000000000',
+          GITHUB_EVENT_NAME: 'push',
+        }),
+      /immutable/,
+    );
+  }));
 
-  commit(f.directory);
-  // Changing English title after publish keeps en.permalink immutable
-  const retitled = filled.replace(
-    '100TB Los Angeles CN2 VPS Benchmark Review',
-    'Updated 100TB Los Angeles Review Title',
-  );
-  await f.write(retitled);
-  run('check-review-urls.mjs', f.directory);
+test('existing content can receive a canonical URL without preserving a filename alias', () =>
+  withFixture(async (f) => {
+    await f.write(source());
+    commit(f.directory);
+    run('fill-review-urls.mjs', f.directory);
+    run('check-review-urls.mjs', f.directory);
+    assert.equal(parsePost(await f.read(), f.file).data.permalink, address);
+    for (const extra of [
+      "redirectFrom: ['/reviews/sample/']\n",
+      "originalUrl: 'https://lowendaff.com/2026/11/10/sample/'\n",
+    ]) {
+      await f.write(insertPermalink(source(extra), address));
+      fails(
+        () => run('check-review-urls.mjs', f.directory),
+        /legacy URL fields are not supported/,
+      );
+    }
+  }));
 
-  // Rewriting published en.permalink fails
-  await f.write(
-    retitled.replace(expectedEn, '/en/reviews/rewritten-20261110/'),
-  );
-  fails(
-    () => run('check-review-urls.mjs', f.directory),
-    /published en\.permalink is immutable/,
-  );
-});
+test('invalid YAML and duplicate keys are rejected instead of rewritten', () =>
+  withFixture(async (f) => {
+    const invalid = source('title: Duplicate\n');
+    await f.write(invalid);
+    fails(() => run('fill-review-urls.mjs', f.directory), /unique|duplicate/i);
+    assert.equal(await f.read(), invalid);
+  }));
+
+test('English review permalinks fill deterministically, reject Chinese characters, and freeze once published', () =>
+  withFixture(async (f) => {
+    const enBlock =
+      "en:\n  title: '100TB Los Angeles CN2 VPS Benchmark Review'\n  description: 'English summary'\n  location: 'Los Angeles, US'\n  city: 'Los Angeles'\n  tags: ['KVM']\n";
+    const expectedEn =
+      '/en/reviews/100tb-los-angeles-cn2-vps-benchmark-review-20261110/';
+    await f.write(source(enBlock));
+    run('fill-review-urls.mjs', f.directory);
+    const filled = await f.read();
+    const parsed = parsePost(filled, f.file);
+    assert.equal(parsed.data.permalink, address);
+    assert.equal(parsed.data.en.permalink, expectedEn);
+    run('check-review-urls.mjs', f.directory);
+
+    commit(f.directory);
+    // Changing English title after publish keeps en.permalink immutable
+    const retitled = filled.replace(
+      '100TB Los Angeles CN2 VPS Benchmark Review',
+      'Updated 100TB Los Angeles Review Title',
+    );
+    await f.write(retitled);
+    run('check-review-urls.mjs', f.directory);
+
+    // Rewriting published en.permalink fails
+    await f.write(
+      retitled.replace(expectedEn, '/en/reviews/rewritten-20261110/'),
+    );
+    fails(
+      () => run('check-review-urls.mjs', f.directory),
+      /published en\.permalink is immutable/,
+    );
+  }));

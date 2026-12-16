@@ -30,7 +30,7 @@ let workDir;
 try {
   workDir = await createIsolatedWorkspace('lowendaff-pipeline-');
   const build = (indexable) =>
-    execFileSync('npm', ['run', 'build'], {
+    execFileSync(process.execPath, ['run', 'build'], {
       cwd: workDir,
       env: {
         ...process.env,
@@ -118,17 +118,21 @@ try {
     { code: 'ENOENT' },
   );
   console.log(
-    execFileSync('node', ['scripts/verify-release.mjs', '--indexable'], {
-      cwd: workDir,
-      encoding: 'utf8',
-    }),
+    execFileSync(
+      process.execPath,
+      ['scripts/verify-release.mjs', '--indexable'],
+      {
+        cwd: workDir,
+        encoding: 'utf8',
+      },
+    ),
   );
   const sitemap = await readFile(join(workDir, 'dist/sitemap.xml'), 'utf8');
   assert(sitemap.includes('<lastmod>2026-11-09</lastmod>'));
   assert(article.includes('2026-11-09 更新'));
   build(false);
   console.log(
-    execFileSync('node', ['scripts/verify-release.mjs'], {
+    execFileSync(process.execPath, ['scripts/verify-release.mjs'], {
       cwd: workDir,
       encoding: 'utf8',
       env: { ...process.env, PUBLIC_SITE_INDEXABLE: 'false' },

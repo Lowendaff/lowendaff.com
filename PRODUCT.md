@@ -21,9 +21,9 @@ LowEndAFF：我们评测全世界，让每一次选择都有依据。
 ## Operating Context
 
 - 读者在桌面与移动端浏览测试记录，通过类型（全部 / VPS / 独立服务器）、奇葩小国、商家/国家聚合页、星云标签云与 3D 测评地球发现内容。
-- 新测评优先由 `lowendaff-bench` JSON 报告经 `npm run review:import` 合成标准 `.mdx` 与脱敏 BGP SVG（亦可从 `templates/reviews/` 手工创建）；通过格式、Schema、固定链接与构建门禁后发布。
+- 新测评优先由 `lowendaff-bench` JSON 报告经 `bun run review:import` 合成标准 `.mdx` 与脱敏 BGP SVG（亦可从 `templates/reviews/` 手工创建）；通过格式、Schema、固定链接与构建门禁后发布。
 - 站点使用 Astro 7、Content Collections、MDX、Tailwind CSS v4 与 ECharts 6；静态正文优先，按需渐进增强。
-- GitHub Actions 构建静态产物，经签名 Webhook 原子发布到 1Panel / OpenResty；服务器无需安装 Node.js 或 npm。
+- GitHub Actions 构建静态产物，经签名 Webhook 原子发布到 1Panel / OpenResty；服务器无需安装 Node.js 或 Bun。
 
 ## Capabilities and Constraints
 

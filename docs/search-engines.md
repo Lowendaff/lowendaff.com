@@ -11,7 +11,7 @@ Google 和 Bing 的站点验证及 Sitemap 提交已完成，回执见 `changes/
 - `indexNow.key`：32 位小写十六进制所有权验证值，由构建生成根目录下同名 `.txt` 文件。它不是服务器密码或站长后台登录凭据，不需要额外 GitHub Secret。轮换必须先部署新验证文件。
 - `indexNow.endpoint`：限定为官方统一端点 `https://api.indexnow.org/indexnow`。
 
-构建与 Actions 共用严格校验，不接受任意外部端点或跨域 URL。所有通知只在 GitHub Actions 执行；浏览器不发送 IndexNow 请求，服务器不增加 Node.js/npm 或常驻程序。
+构建与 Actions 共用严格校验，不接受任意外部端点或跨域 URL。所有通知只在 GitHub Actions 执行；浏览器不发送 IndexNow 请求，服务器不增加 Node.js/Bun 或常驻程序。
 
 ## 发布与差异通知
 
@@ -34,9 +34,9 @@ IndexNow 步骤失败会显示 Actions warning 和步骤摘要，不回滚网站
 ## 检查
 
 ```sh
-npm run verify:indexnow
-PUBLIC_SITE_INDEXABLE=true npm run build
-PUBLIC_SITE_INDEXABLE=true npm run verify:release
+bun run verify:indexnow
+PUBLIC_SITE_INDEXABLE=true bun run build
+PUBLIC_SITE_INDEXABLE=true bun run verify:release
 ```
 
 CI 同时运行上述通知规则测试和发布模式验证。部署后检查公网 `deployment.json`、`search-index.json` 及验证文件，再查看 Actions 摘要中的实际 HTTP 状态；不能以单元测试或 Sitemap 成功代替 IndexNow 提交回执。

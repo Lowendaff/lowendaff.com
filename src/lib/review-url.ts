@@ -114,7 +114,7 @@ export function assertUniqueReviewUrls(
     if (data.kind === 'archive-reference') continue;
     if (!isReviewPermalink(data.permalink))
       throw new Error(
-        `${id}: missing or invalid permalink; run npm run urls:fill`,
+        `${id}: missing or invalid permalink; run bun run urls:fill`,
       );
     const previous = owners.get(data.permalink);
     if (previous)
@@ -126,7 +126,7 @@ export function assertUniqueReviewUrls(
     if (data.en !== undefined) {
       if (!isEnglishReviewPermalink(data.en.permalink))
         throw new Error(
-          `${id}: missing or invalid en.permalink; run npm run urls:fill`,
+          `${id}: missing or invalid en.permalink; run bun run urls:fill`,
         );
       const prevEn = enOwners.get(data.en.permalink);
       if (prevEn)

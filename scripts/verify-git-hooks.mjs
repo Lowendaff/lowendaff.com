@@ -119,112 +119,113 @@ async function cloneHookRepo(baseRoot) {
   return workerRoot;
 }
 
-await test('native pre-commit validates the actual index in an isolated build', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'lowendaff-hook-test-'));
-  const tempDirs = [root];
-  let baseline;
-  try {
-    const files = new Set(
-      execFileSync(
-        'git',
-        ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
-        { cwd: source, encoding: 'utf8' },
-      )
-        .split('\0')
-        .filter(Boolean),
-    );
-    for (const path of [
-      '.githooks/pre-commit',
-      'scripts/install-git-hooks.mjs',
-      'scripts/check-staged-content.mjs',
-    ])
-      files.add(path);
-    const deleted = new Set(
-      execFileSync('git', ['ls-files', '--deleted', '-z'], {
-        cwd: source,
-        encoding: 'utf8',
-      })
-        .split('\0')
-        .filter(Boolean),
-    );
-    for (const path of files) {
-      if (
-        (path.startsWith('src/content/posts/') &&
-          path !== 'src/content/posts/.gitkeep') ||
-        path.startsWith('public/archive-assets/') ||
-        path.startsWith('test-results/') ||
-        deleted.has(path)
-      ) {
-        continue;
-      }
-      await mkdir(dirname(join(root, path)), { recursive: true });
-      await cp(join(source, path), join(root, path));
+const allOutcomes = [];
+const root = await mkdtemp(join(tmpdir(), 'lowendaff-hook-test-'));
+const tempDirs = [root];
+let baseline;
+try {
+  const files = new Set(
+    execFileSync(
+      'git',
+      ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
+      { cwd: source, encoding: 'utf8' },
+    )
+      .split('\0')
+      .filter(Boolean),
+  );
+  for (const path of [
+    '.githooks/pre-commit',
+    'scripts/install-git-hooks.mjs',
+    'scripts/check-staged-content.mjs',
+  ])
+    files.add(path);
+  const deleted = new Set(
+    execFileSync('git', ['ls-files', '--deleted', '-z'], {
+      cwd: source,
+      encoding: 'utf8',
+    })
+      .split('\0')
+      .filter(Boolean),
+  );
+  for (const path of files) {
+    if (
+      (path.startsWith('src/content/posts/') &&
+        path !== 'src/content/posts/.gitkeep') ||
+      path.startsWith('public/archive-assets/') ||
+      path.startsWith('test-results/') ||
+      deleted.has(path)
+    ) {
+      continue;
     }
-    await symlink(
-      join(source, 'node_modules'),
-      join(root, 'node_modules'),
-      'dir',
-    );
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await cp(join(source, path), join(root, path));
+  }
+  await symlink(
+    join(source, 'node_modules'),
+    join(root, 'node_modules'),
+    'dir',
+  );
 
-    const initH = makeHarness(root, null);
-    await initH.git('init', '-q');
-    await initH.put('.git/info/exclude', 'node_modules\n');
-    await initH.git('config', 'user.name', 'Hook Test');
-    await initH.git('config', 'user.email', 'hook-test@example.invalid');
-    await initH.git('config', 'commit.gpgsign', 'false');
+  const initH = makeHarness(root, null);
+  await initH.git('init', '-q');
+  await initH.put('.git/info/exclude', 'node_modules\n');
+  await initH.git('config', 'user.name', 'Hook Test');
+  await initH.git('config', 'user.email', 'hook-test@example.invalid');
+  await initH.git('config', 'commit.gpgsign', 'false');
 
-    await t.test(
-      'installer preserves existing hook configuration and is idempotent',
-      async () => {
-        await initH.git(
-          'config',
-          '--local',
-          'core.hooksPath',
-          'existing-hooks',
-        );
-        assert.notEqual((await initH.install()).status, 0);
-        assert.equal(
-          await initH.git('config', '--get', 'core.hooksPath'),
-          'existing-hooks',
-        );
-        await initH.git('config', '--unset', 'core.hooksPath');
-        await initH.put('.git/hooks/pre-commit', '# existing hook\n');
-        assert.notEqual((await initH.install()).status, 0);
-        await rm(join(root, '.git/hooks/pre-commit'));
-        assert.equal((await initH.install()).status, 0);
-        assert.equal((await initH.install()).status, 0);
-        assert.equal(
-          await initH.git('config', '--get', 'core.hooksPath'),
-          '.githooks',
-        );
-      },
-    );
-    await t.test(
-      'valid initial commit builds without HEAD and preserves local caches',
-      async () => {
-        await initH.put(article, valid);
-        await initH.put('.astro/sentinel', 'preview cache');
-        await initH.put('dist/sentinel', 'preview output');
-        await initH.git('add', '.');
-        const result = await initH.commit();
-        assert.equal(result.status, 0, initH.output(result));
-        assert.match(initH.output(result), /暂存文章校验通过/);
-        assert.equal(
-          await readFile(join(root, '.astro/sentinel'), 'utf8'),
-          'preview cache',
-        );
-        assert.equal(
-          await readFile(join(root, 'dist/sentinel'), 'utf8'),
-          'preview output',
-        );
-        baseline = await initH.git('rev-parse', 'HEAD');
-      },
-    );
-    assert.ok(
-      baseline,
-      'The initial commit must pass before remaining scenarios',
-    );
+  await (async () => {
+    const name =
+      'installer preserves existing hook configuration and is idempotent';
+    try {
+      await initH.git('config', '--local', 'core.hooksPath', 'existing-hooks');
+      assert.notEqual((await initH.install()).status, 0);
+      assert.equal(
+        await initH.git('config', '--get', 'core.hooksPath'),
+        'existing-hooks',
+      );
+      await initH.git('config', '--unset', 'core.hooksPath');
+      await initH.put('.git/hooks/pre-commit', '# existing hook\n');
+      assert.notEqual((await initH.install()).status, 0);
+      await rm(join(root, '.git/hooks/pre-commit'));
+      assert.equal((await initH.install()).status, 0);
+      assert.equal((await initH.install()).status, 0);
+      assert.equal(
+        await initH.git('config', '--get', 'core.hooksPath'),
+        '.githooks',
+      );
+      allOutcomes.push({ name, error: null });
+    } catch (error) {
+      allOutcomes.push({ name, error });
+    }
+  })();
 
+  await (async () => {
+    const name =
+      'valid initial commit builds without HEAD and preserves local caches';
+    try {
+      await initH.put(article, valid);
+      await initH.put('.astro/sentinel', 'preview cache');
+      await initH.put('dist/sentinel', 'preview output');
+      await initH.git('add', '.');
+      const result = await initH.commit();
+      assert.equal(result.status, 0, initH.output(result));
+      assert.match(initH.output(result), /暂存文章校验通过/);
+      assert.equal(
+        await readFile(join(root, '.astro/sentinel'), 'utf8'),
+        'preview cache',
+      );
+      assert.equal(
+        await readFile(join(root, 'dist/sentinel'), 'utf8'),
+        'preview output',
+      );
+      baseline = await initH.git('rev-parse', 'HEAD');
+      allOutcomes.push({ name, error: null });
+    } catch (error) {
+      allOutcomes.push({ name, error });
+    }
+  })();
+
+  if (baseline) {
     const scenarios = [
       [
         'staged invalid type is rejected even when the worktree fixes it',
@@ -388,7 +389,7 @@ await test('native pre-commit validates the actual index in an isolated build', 
           try {
             const result = await h.commit();
             assert.notEqual(result.status, 0, h.output(result));
-            assert.match(h.output(result), /npm ci/);
+            assert.match(h.output(result), /bun install --frozen-lockfile/);
             assert.equal(await h.git('rev-parse', 'HEAD'), baseline);
           } finally {
             await symlink(
@@ -403,12 +404,12 @@ await test('native pre-commit validates the actual index in an isolated build', 
         'changed dependency versions require a matching installation',
         async (h) => {
           await h.reset();
-          const lock = JSON.parse(
-            await readFile(join(h.cwd, 'package-lock.json'), 'utf8'),
+          const lock = globalThis.Bun.JSONC.parse(
+            await readFile(join(h.cwd, 'bun.lock'), 'utf8'),
           );
-          lock.packages['node_modules/astro'].version = '0.0.0';
-          await h.put('package-lock.json', JSON.stringify(lock));
-          await h.git('add', 'package-lock.json');
+          lock.packages.astro[0] = 'astro@0.0.0';
+          await h.put('bun.lock', JSON.stringify(lock, null, 2));
+          await h.git('add', 'bun.lock');
           const result = await h.commit();
           assert.notEqual(result.status, 0, h.output(result));
           assert.match(h.output(result), /已安装依赖与暂存锁文件不一致/);
@@ -476,14 +477,17 @@ await test('native pre-commit validates the actual index in an isolated build', 
       }),
     );
 
-    for (const { name, error } of outcomes) {
-      await t.test(name, () => {
-        if (error) throw error;
-      });
-    }
-  } finally {
-    await Promise.all(
-      tempDirs.map((dir) => rm(dir, { recursive: true, force: true })),
-    );
+    allOutcomes.push(...outcomes);
   }
-});
+} finally {
+  await Promise.all(
+    tempDirs.map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+}
+
+assert.ok(baseline, 'The initial commit must pass before remaining scenarios');
+for (const { name, error } of allOutcomes) {
+  test(name, () => {
+    if (error) throw error;
+  });
+}

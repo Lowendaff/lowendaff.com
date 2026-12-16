@@ -7,7 +7,7 @@
 拿到 `lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）生成的 JSON 报告后，优先通过官方导入命令生成标准草稿与脱敏 BGP SVG，不手工抄表：
 
 ```sh
-npm run review:import -- \
+bun run review:import -- \
   --report /path/to/report.json \
   --meta /path/to/editorial.json \
   --out src/content/posts/vendor-hk-vps.mdx
@@ -58,9 +58,9 @@ cp templates/reviews/dedicated-server.mdx src/content/posts/vendor-location-dedi
 URL 规则为 `/reviews/{规范化标题}-{YYYYMMDD}/`，保留中文与末尾 `/`；国旗/Emoji 和标点不进入地址，英文小写、空格变连字符。日期取 `testedAt` 开头的真实测试日期，不能用发布日期或构建时间代替。`testedAt` 例如 `'2026-11-25 18:06 CST'`，也允许只有 `'2026-11-25'`。
 
 ```sh
-npm run urls:fill -- --dry-run  # 预览所有缺失地址
-npm run urls:fill               # 补全所有缺失地址，写回 Frontmatter
-npm run urls:check              # 只检查，不改文件
+bun run urls:fill -- --dry-run  # 预览所有缺失地址
+bun run urls:fill               # 补全所有缺失地址，写回 Frontmatter
+bun run urls:check              # 只检查，不改文件
 ```
 
 生成后的 `permalink` 是唯一地址来源，文件名仍可使用简短英文名称。已发布文章改标题或纠正日期必须保留原地址。站点不兼容旧地址，不提供别名或 301；`redirectFrom`、`originalUrl` 会被 CI 和构建拒绝。
@@ -70,7 +70,7 @@ npm run urls:check              # 只检查，不改文件
 每篇测评均同步生成简体中文（`/reviews/...`）与英文（`/en/reviews/...`）页面：
 
 - **客观基准章节自动英文化**：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`Cloudflare / Apple CDN Speedtest`、`路由追踪` 与 `TCP 大包回程路由` 由 AST 转换层（`src/lib/review-i18n.ts`）确定性转换为英文表头与节点名，单份 `.mdx` 数据源零重复维护；
-- **社论与套餐英文块（`en`）**：在 Frontmatter（或 `editorial.json` 的 `"en"` 对象）中提供 `en.title`、`en.description`、`en.location`、`en.price`、`en.verdict`、`en.tags`、`en.buyMarkdown` 与 `en.verdictMarkdown`。填写 `en.title` 后运行 `npm run urls:fill`，会自动生成纯 ASCII 英文固定地址 `/en/reviews/{english-slug}-{YYYYMMDD}/`，一旦 `draft: false` 发布即与中文 `permalink` 同等永久冻结（详见 `docs/i18n.md`）。
+- **社论与套餐英文块（`en`）**：在 Frontmatter（或 `editorial.json` 的 `"en"` 对象）中提供 `en.title`、`en.description`、`en.location`、`en.price`、`en.verdict`、`en.tags`、`en.buyMarkdown` 与 `en.verdictMarkdown`。填写 `en.title` 后运行 `bun run urls:fill`，会自动生成纯 ASCII 英文固定地址 `/en/reviews/{english-slug}-{YYYYMMDD}/`，一旦 `draft: false` 发布即与中文 `permalink` 同等永久冻结（详见 `docs/i18n.md`）。
 
 ## 地球地图坐标（必填）
 

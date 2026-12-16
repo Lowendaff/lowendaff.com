@@ -256,13 +256,13 @@ const posts = defineCollection({
         ctx.addIssue({
           code: 'custom',
           path: ['permalink'],
-          message: 'Missing permalink; run npm run urls:fill',
+          message: 'Missing permalink; run bun run urls:fill',
         });
       if (data.kind === 'review' && data.en && !data.en.permalink)
         ctx.addIssue({
           code: 'custom',
           path: ['en', 'permalink'],
-          message: 'Missing en.permalink; run npm run urls:fill',
+          message: 'Missing en.permalink; run bun run urls:fill',
         });
       if (data.updatedAt && data.updatedAt < data.publishedAt)
         ctx.addIssue({

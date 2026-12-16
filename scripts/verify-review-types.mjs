@@ -7,7 +7,7 @@ const created = [];
 const file = (path) => new URL(path, root);
 const read = (path) => readFile(file(path), 'utf8');
 const build = () =>
-  execFileSync('npm', ['run', 'build'], {
+  execFileSync(process.execPath, ['run', 'build'], {
     cwd: root,
     env: { ...process.env, PUBLIC_SITE_INDEXABLE: 'false' },
     stdio: 'pipe',

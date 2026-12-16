@@ -7,7 +7,7 @@ import { assertUniqueReviewUrls } from '../src/lib/review-url.ts';
 import { postsDirectory, readPosts } from './review-url-files.mjs';
 
 const usage = `用法:
-  npm run review:import -- --report <report.json> --meta <editorial.json> --out <output.mdx> [选项]
+  bun run review:import -- --report <report.json> --meta <editorial.json> --out <output.mdx> [选项]
 
 选项:
   --report <path>        lowendaff-bench --format json 生成的报告文件（必填）

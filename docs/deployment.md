@@ -1,6 +1,6 @@
 # CI 产物与 Webhook 部署
 
-站点只运行静态文件。Node.js/npm 仅在 GitHub Actions 中使用；服务器的 HTTP 接收器是 Debian 提供的 `adnanh/webhook`，由 systemd 管理。`deploy/deploy.py` 是一次性安装辅助程序，使用系统自带 Python 标准库校验 ZIP 与切换文件，不监听端口。
+站点只运行静态文件。Bun 仅在 GitHub Actions 中使用；服务器的 HTTP 接收器是 Debian 提供的 `adnanh/webhook`，由 systemd 管理。`deploy/deploy.py` 是一次性安装辅助程序，使用系统自带 Python 标准库校验 ZIP 与切换文件，不监听端口。
 
 ## 发布链路
 
@@ -11,7 +11,7 @@
 5. 安装程序校验来源、时间、产物 SHA-256、ZIP 文件类型/路径/大小及构建清单；加锁、拒绝重复和旧运行，再原子切换相对软链接。通过本机 OpenResty HTTPS 检查清单和首页；失败恢复原链接。
 6. CI 收到部署回执后核对公网版本和内容索引摘要，再执行 IndexNow 差异通知。通知失败不回滚网站，待办以 Actions 产物保留；手动运行 Deploy static site 只重试通知，不重新部署，详见 `search-engines.md`。
 
-服务器不保存 GitHub 长期令牌、源码或 npm 依赖。短期下载地址不会写入部署状态或日志。hook 请求临时文件由 webhook 清理；不要启用 debug 或记录请求正文。
+服务器不保存 GitHub 长期令牌、源码或前端构建依赖。短期下载地址不会写入部署状态或日志。hook 请求临时文件由 webhook 清理；不要启用 debug 或记录请求正文。
 
 自动更新范围只有静态产物。`deploy/` 内接收器配置、部署程序和 systemd unit 的修改，需要另行备份并安装到服务器，不会随网页产物自动替换。
 

@@ -1,6 +1,6 @@
 # 统计配置
 
-唯一配置入口是 `src/config/analytics.json`，不通过环境变量设置统计 ID，不在页面中粘贴平台脚本。修改 JSON 后提交 main，CI 构建并由 Webhook 发布后生效；服务器不需要 Node/npm。
+唯一配置入口是 `src/config/analytics.json`，不通过环境变量设置统计 ID，不在页面中粘贴平台脚本。修改 JSON 后提交 main，CI 构建并由 Webhook 发布后生效；服务器不需要 Node/Bun。
 
 ## Google Analytics 4
 
@@ -59,7 +59,7 @@ GA4 由适配器统一初始化，多个 GA4 目标共用一次脚本加载；�
 
 将 `src` 和 `attributes` 替换为对应平台控制台提供的实际值，然后开启这一项。脚本统一异步加载；不支持把任意 JavaScript 或 onload 等事件处理器塞入 JSON。需要特殊初始化的 SDK 应增加独立适配器，配置仍统一放在该文件。
 
-构建校验未知字段、错误 ID、非 HTTPS 脚本、重复目标和非法属性；不会静默忽略错误。运行 `npm run verify:analytics` 检查配置和加载规则，`npm run verify:release` 检查构建输出与 JSON 一致。
+构建校验未知字段、错误 ID、非 HTTPS 脚本、重复目标和非法属性；不会静默忽略错误。运行 `bun run verify:analytics` 检查配置和加载规则，`bun run verify:release` 检查构建输出与 JSON 一致。
 
 ## 验证数据
 

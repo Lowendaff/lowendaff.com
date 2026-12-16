@@ -102,7 +102,7 @@ try {
     )}\n## 买\n\n中文套餐段落\n\n## 评\n\n中文评价段落\n\n## 系统信息\n\n| 项目 | 结果 |\n| --- | --- |\n| CPU | Dual Xeon |\n`,
   );
 
-  execFileSync('npm', ['run', 'build'], {
+  execFileSync(process.execPath, ['run', 'build'], {
     cwd: positiveDir,
     env: {
       ...process.env,
@@ -422,15 +422,19 @@ try {
         try {
           let failedOutput = null;
           try {
-            await execFileAsync(process.execPath, [astroBin, 'build'], {
-              cwd: workerDir,
-              env: {
-                ...process.env,
-                ASTRO_TELEMETRY_DISABLED: '1',
-                PUBLIC_SITE_INDEXABLE: 'false',
+            await execFileAsync(
+              process.execPath,
+              ['--bun', astroBin, 'build'],
+              {
+                cwd: workerDir,
+                env: {
+                  ...process.env,
+                  ASTRO_TELEMETRY_DISABLED: '1',
+                  PUBLIC_SITE_INDEXABLE: 'false',
+                },
+                maxBuffer: 8 * 1024 * 1024,
               },
-              maxBuffer: 8 * 1024 * 1024,
-            });
+            );
           } catch (error) {
             failedOutput =
               String(error.stdout ?? '') + String(error.stderr ?? '');

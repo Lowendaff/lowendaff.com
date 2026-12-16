@@ -180,14 +180,14 @@ tags:
 
 ```bash
 # 1) 先 dry-run 校验固定链接唯一性、章节完整性与缺测声明
-npm run review:import -- \
+bun run review:import -- \
   --report test-results/bench-import/report.json \
   --meta test-results/bench-import/editorial.json \
   --out src/content/posts/<slug>.mdx \
   --dry-run
 
 # 2) 生成草稿（默认 draft: true）与 public/archive-assets/<slug>/bgp-*.svg
-npm run review:import -- \
+bun run review:import -- \
   --report test-results/bench-import/report.json \
   --meta test-results/bench-import/editorial.json \
   --out src/content/posts/<slug>.mdx \
@@ -196,7 +196,7 @@ npm run review:import -- \
 # 若用户明确要求直接正式发布，追加 --publish（设置 draft: false）
 ```
 
-> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.7`，全平台 16 插件 / VPS 15 插件，向下兼容 `v0.1.2`–`v0.1.6`）。若新版 `lowendaff-bench` 引入未知插件 ID、新结构体字段或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `npm run verify:bench` 后再导入。
+> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.7`，全平台 16 插件 / VPS 15 插件，向下兼容 `v0.1.2`–`v0.1.6`）。若新版 `lowendaff-bench` 引入未知插件 ID、新结构体字段或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `bun run verify:bench` 后再导入。
 
 ---
 
@@ -225,24 +225,26 @@ npm run review:import -- \
   3. `vm-cpu-telemetry` ECharts 折线图：滚轮/滑块缩放与亮暗主题切换正常；BGP SVG `naturalWidth > 0`。
 - **串行门禁验证**（夹具测试会临时写入测试文章，**严禁与构建或格式检查并行**）：
   ```bash
-  npm run format:check && \
-  npm run urls:check && \
-  npm run verify:urls && \
-  npm run verify:map && \
-  npm run verify:types && \
-  npm run check && \
-  PUBLIC_SITE_INDEXABLE=true npm run build && \
-  PUBLIC_SITE_INDEXABLE=true npm run verify:release && \
-  npm run build && \
-  npm run verify:release && \
-  npm run verify:readable && \
-  npm run verify:bench && \
-  npm run verify:seo && \
-  npm run verify:indexnow && \
-  npm run verify:analytics && \
-  npm run verify:templates && \
-  npm run verify:markdown && \
-  npm run verify:pipeline
+  bun run format:check && \
+  bun run urls:check && \
+  bun run verify:urls && \
+  bun run verify:hooks && \
+  bun run verify:map && \
+  bun run verify:types && \
+  bun run check && \
+  PUBLIC_SITE_INDEXABLE=true bun run build && \
+  PUBLIC_SITE_INDEXABLE=true bun run verify:release && \
+  bun run build && \
+  bun run verify:release && \
+  bun run verify:readable && \
+  bun run verify:bench && \
+  bun run verify:seo && \
+  bun run verify:indexnow && \
+  bun run verify:analytics && \
+  bun run verify:fonts && \
+  bun run verify:templates && \
+  bun run verify:markdown && \
+  bun run verify:pipeline
   ```
 - **提交与线上核验（仅在用户明确授权提交/发布时执行）**：
   1. `git status` 确认暂存范围不含 `test-results/` 临时文件。

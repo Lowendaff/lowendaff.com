@@ -3,7 +3,7 @@
 [![standard-readme compliant](https://img.shields.io/badge/readme%20style-standard-brightgreen.svg?style=flat-square)](https://github.com/RichardLitt/standard-readme)
 [![Article format and build](https://img.shields.io/github/actions/workflow/status/Lowendaff/lowendaff.com/content-validation.yml?branch=main&style=flat-square&label=build)](https://github.com/Lowendaff/lowendaff.com/actions/workflows/content-validation.yml)
 [![Astro](https://img.shields.io/badge/Astro-7.4-FF5D01?style=flat-square&logo=astro&logoColor=white)](https://astro.build/)
-[![Node.js](https://img.shields.io/badge/node-%3E%3D22.12.0-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Bun](https://img.shields.io/badge/bun-%3E%3D1.4.0-f9f1e1?style=flat-square&logo=bun&logoColor=14151a)](https://bun.sh/)
 [![Content License: CC BY 4.0](https://img.shields.io/badge/content-CC%20BY%204.0-lightgrey.svg?style=flat-square)](https://creativecommons.org/licenses/by/4.0/)
 
 > 基于 Astro 7 构建的全球 VPS 与独立服务器硬件跑分、IP 质量、流媒体解锁与回程路由静态测评站点。
@@ -31,9 +31,9 @@
 
 ## 安全
 
-- **被测机隐私强制脱敏**：`npm run review:import` 在导入 `lowendaff-bench` JSON 报告时，无论原报告 `show_ip` 是否开启，均强制掩码本机公网 IPv4/IPv6、宣告前缀、`ip.quality` 备注、`network.tcping` / `network.trace` 错误诊断及 BGP SVG 文本，并通过严格 XML 白名单拦截含 `<script>`、`<foreignObject>`、内联事件或外部 URL 引用的 SVG 资源。
+- **被测机隐私强制脱敏**：`bun run review:import` 在导入 `lowendaff-bench` JSON 报告时，无论原报告 `show_ip` 是否开启，均强制掩码本机公网 IPv4/IPv6、宣告前缀、`ip.quality` 备注、`network.tcping` / `network.trace` 错误诊断及 BGP SVG 文本，并通过严格 XML 白名单拦截含 `<script>`、`<foreignObject>`、内联事件或外部 URL 引用的 SVG 资源。
 - **前端脚本与统计门禁**：统计配置统一收敛于 [`src/config/analytics.json`](src/config/analytics.json)，构建期校验 HTTPS 地址与安全 `data-*` 属性，拒绝内联事件处理器，且仅在正式收录构建及白名单域名（`lowendaff.com`）下注入。
-- **零信任静态发布**：生产服务器不安装 Node.js、不保存 GitHub 长期凭据；`deploy/deploy.py` 校验 HMAC 签名、归档 SHA-256 摘要、路径穿越防护以及构建端 `SITE_INDEXABLE` 与服务端 `LOWENDAFF_SITE_INDEXABLE` 双重一致策略后才切换软链接。
+- **零信任静态发布**：生产服务器不安装 Node.js 或 Bun、不保存 GitHub 长期凭据；`deploy/deploy.py` 校验 HMAC 签名、归档 SHA-256 摘要、路径穿越防护以及构建端 `SITE_INDEXABLE` 与服务端 `LOWENDAFF_SITE_INDEXABLE` 双重一致策略后才切换软链接。
 
 ## 背景
 
@@ -50,15 +50,15 @@
 ```sh
 git clone https://github.com/Lowendaff/lowendaff.com.git
 cd lowendaff.com
-npm ci
-npm run hooks:install
+bun install --frozen-lockfile
+bun run hooks:install
 ```
 
 ### 依赖
 
-- [Node.js](https://nodejs.org/) `>= 22.12.0`（GitHub Actions CI 使用 Node.js `24`）与配套 `npm`（严禁混用非 `package-lock.json` 锁文件）。
+- [Bun](https://bun.sh/) `>= 1.4.0`（GitHub Actions CI 使用 Bun `1.4.5`，严禁混用非 `bun.lock` 锁文件）。
 - [Python 3](https://www.python.org/)（仅运行部署脚本单元测试 `tests/deployment/test_deploy.py` 或服务端 `deploy/deploy.py` 时需要）。
-- 每份克隆执行一次 `npm run hooks:install` 将本地 `core.hooksPath` 指向 [`.githooks`](docs/git-hooks.md)，在隔离临时索引中校验暂存内容，不会改写工作区或破坏开发缓存。
+- 每份克隆执行一次 `bun run hooks:install` 将本地 `core.hooksPath` 指向 [`.githooks`](docs/git-hooks.md)，在隔离临时索引中校验暂存内容，不会改写工作区或破坏开发缓存。
 
 ## 用法
 
@@ -66,11 +66,11 @@ npm run hooks:install
 
 ```sh
 # 本地热更新开发（默认 PUBLIC_SITE_INDEXABLE=false）
-npm run dev
+bun run dev
 
 # 生产模式构建与本地预览
-npm run build
-npm run preview -- --port 4323
+bun run build
+bun run preview -- --port 4323
 ```
 
 ### CLI
@@ -79,41 +79,41 @@ npm run preview -- --port 4323
 
 ```sh
 # 1. 从 lowendaff-bench JSON 报告预检并导入测评文章与脱敏 BGP SVG
-npm run review:import -- \
+bun run review:import -- \
   --report path/to/report.json \
   --meta path/to/editorial.json \
   --out src/content/posts/<slug>.mdx \
   --dry-run
 
-npm run review:import -- \
+bun run review:import -- \
   --report path/to/report.json \
   --meta path/to/editorial.json \
   --out src/content/posts/<slug>.mdx \
   --overwrite --publish
 
 # 2. 手工模板文章补齐缺失 permalink / 校验 URL 唯一性与冻结基线 / 主动校验暂存区
-npm run urls:fill
-npm run urls:check
-npm run check:staged
+bun run urls:fill
+bun run urls:check
+bun run check:staged
 
 # 3. 串行执行代码格式、类型、构建与契约测试（夹具测试严禁与构建并行）
-npm run format:check
-npm run verify:urls
-npm run verify:hooks
-npm run verify:map
-npm run verify:types
-npm run check
-PUBLIC_SITE_INDEXABLE=true npm run build && PUBLIC_SITE_INDEXABLE=true npm run verify:release
-npm run build && npm run verify:release
-npm run verify:readable
-npm run verify:bench
-npm run verify:seo
-npm run verify:indexnow
-npm run verify:analytics
-npm run verify:fonts
-npm run verify:templates
-npm run verify:markdown
-npm run verify:pipeline
+bun run format:check
+bun run verify:urls
+bun run verify:hooks
+bun run verify:map
+bun run verify:types
+bun run check
+PUBLIC_SITE_INDEXABLE=true bun run build && PUBLIC_SITE_INDEXABLE=true bun run verify:release
+bun run build && bun run verify:release
+bun run verify:readable
+bun run verify:bench
+bun run verify:seo
+bun run verify:indexnow
+bun run verify:analytics
+bun run verify:fonts
+bun run verify:templates
+bun run verify:markdown
+bun run verify:pipeline
 python3 -m unittest discover -s tests/deployment -v
 ```
 
@@ -197,7 +197,7 @@ python3 -m unittest discover -s tests/deployment -v
 
 仓库接受修正错误与改进工程质量的 Pull Request：
 
-1. 提交前请先运行 `npm run hooks:install` 并通过 `npm run format:check`、`npm run check`、`npm run build` 及相关 `npm run verify:*` 门禁（所有 PR 均须通过 `Article format and build` CI 检查）。
+1. 提交前请先运行 `bun run hooks:install` 并通过 `bun run format:check`、`bun run check`、`bun run build` 及相关 `bun run verify:*` 门禁（所有 PR 均须通过 `Article format and build` CI 检查）。
 2. 请勿在未获授权的情况下恢复已撤下的历史测评文章，或将模板占位内容设为 `draft: false`。
 3. 编辑 `README.md` 时，请遵循 [standard-readme](https://github.com/RichardLitt/standard-readme) 规范。
 

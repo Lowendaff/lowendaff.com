@@ -15,14 +15,92 @@ import { isDeepStrictEqual } from 'node:util';
 const git = (...args) =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
 const relevant = (file) =>
-  /^(src\/|public\/|scripts\/|\.githooks\/|package(?:-lock)?\.json$|astro\.config\.|tsconfig|\.prettier|\.npmrc$|\.github\/workflows\/content-validation\.yml$)/.test(
+  /^(src\/|public\/|scripts\/|\.githooks\/|package\.json$|bun\.lock$|bunfig\.toml$|astro\.config\.|tsconfig|\.prettier|\.github\/workflows\/content-validation\.yml$)/.test(
     file,
   );
+
+async function collectInstalledPackages(
+  modulesDir,
+  prefix = '',
+  out = new Map(),
+) {
+  const entries = await readdir(modulesDir, { withFileTypes: true }).catch(
+    (error) => {
+      if (error.code === 'ENOENT' && !prefix) {
+        throw new Error(
+          '缺少依赖安装目录 node_modules，请运行 bun install --frozen-lockfile 后重试。',
+        );
+      }
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    },
+  );
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue;
+    if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
+    if (entry.name.startsWith('@')) {
+      const scopeDir = join(modulesDir, entry.name);
+      const scopedEntries = await readdir(scopeDir, {
+        withFileTypes: true,
+      }).catch((error) => {
+        if (error.code === 'ENOENT') return [];
+        throw error;
+      });
+      for (const sub of scopedEntries) {
+        if (sub.name.startsWith('.')) continue;
+        if (!sub.isDirectory() && !sub.isSymbolicLink()) continue;
+        const pkgName = `${entry.name}/${sub.name}`;
+        const lockKey = prefix ? `${prefix}/${pkgName}` : pkgName;
+        const pkgDir = join(scopeDir, sub.name);
+        const pkgText = await readFile(
+          join(pkgDir, 'package.json'),
+          'utf8',
+        ).catch((error) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (!pkgText) continue;
+        out.set(lockKey, JSON.parse(pkgText).version);
+        await collectInstalledPackages(
+          join(pkgDir, 'node_modules'),
+          lockKey,
+          out,
+        );
+      }
+    } else {
+      const lockKey = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const pkgDir = join(modulesDir, entry.name);
+      const pkgText = await readFile(
+        join(pkgDir, 'package.json'),
+        'utf8',
+      ).catch((error) => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      if (!pkgText) continue;
+      out.set(lockKey, JSON.parse(pkgText).version);
+      await collectInstalledPackages(
+        join(pkgDir, 'node_modules'),
+        lockKey,
+        out,
+      );
+    }
+  }
+  return out;
+}
+
 let temporary;
 try {
-  const [major, minor] = process.versions.node.split('.').map(Number);
-  if (major < 22 || (major === 22 && minor < 12))
-    throw new Error('需要 Node.js >=22.12；请升级后运行 npm ci。');
+  const bunVersion = process.versions.bun;
+  if (!bunVersion)
+    throw new Error(
+      '需要 Bun >=1.4.0；请使用 bun 运行并执行 bun install --frozen-lockfile。',
+    );
+  const [major, minor] = bunVersion.split('.').map(Number);
+  if (major < 1 || (major === 1 && minor < 4))
+    throw new Error(
+      '需要 Bun >=1.4.0；请升级后运行 bun install --frozen-lockfile。',
+    );
   const root = git('rev-parse', '--show-toplevel').trim();
   process.chdir(root);
   let base = '0';
@@ -65,42 +143,44 @@ try {
 
   // Reuse installed packages, but keep .astro / .vite / .vite-temp caches local.
   // Linking the whole node_modules directory would corrupt preview caches.
-  const lock = JSON.parse(await readFile(join(snapshot, 'package-lock.json')));
-  const manifest = JSON.parse(await readFile(join(snapshot, 'package.json')));
-  const installed = JSON.parse(
-    await readFile(join(root, 'node_modules/.package-lock.json')).catch(() => {
-      throw new Error('缺少 npm 安装记录，请运行 npm ci 后重试。');
-    }),
+  const lockText = await readFile(join(snapshot, 'bun.lock'), 'utf8').catch(
+    () => {
+      throw new Error(
+        '缺少暂存的 bun.lock，请运行 bun install 后将 bun.lock 一并暂存。',
+      );
+    },
   );
+  const lock = globalThis.Bun.JSONC.parse(lockText);
+  const manifest = JSON.parse(
+    await readFile(join(snapshot, 'package.json'), 'utf8'),
+  );
+  const installed = await collectInstalledPackages(join(root, 'node_modules'));
+  const rootWorkspace = lock.workspaces?.[''] ?? {};
   for (const section of [
     'dependencies',
     'devDependencies',
     'optionalDependencies',
   ]) {
     if (
-      !isDeepStrictEqual(
-        manifest[section] ?? {},
-        lock.packages[''][section] ?? {},
-      )
+      !isDeepStrictEqual(manifest[section] ?? {}, rootWorkspace[section] ?? {})
     )
-      throw new Error('暂存的 package.json 与 package-lock.json 不一致。');
+      throw new Error('暂存的 package.json 与 bun.lock 不一致。');
     for (const name of Object.keys(manifest[section] ?? {})) {
-      if (
-        section !== 'optionalDependencies' &&
-        !installed.packages[`node_modules/${name}`]
-      )
-        throw new Error(`缺少依赖 ${name}，请运行 npm ci。`);
+      if (section !== 'optionalDependencies' && !installed.has(name))
+        throw new Error(
+          `缺少依赖 ${name}，请运行 bun install --frozen-lockfile。`,
+        );
     }
   }
-  for (const [name, pkg] of Object.entries(installed.packages)) {
-    const expected = lock.packages[name];
-    if (
-      !expected ||
-      ['version', 'resolved', 'integrity'].some(
-        (key) => pkg[key] !== expected[key],
-      )
-    )
-      throw new Error(`已安装依赖与暂存锁文件不一致：${name}。请运行 npm ci。`);
+  for (const [lockKey, installedVersion] of installed) {
+    const expected = lock.packages?.[lockKey];
+    const spec = Array.isArray(expected) ? expected[0] : '';
+    const atIndex = typeof spec === 'string' ? spec.lastIndexOf('@') : -1;
+    const expectedVersion = atIndex > 0 ? spec.slice(atIndex + 1) : '';
+    if (!expected || expectedVersion !== installedVersion)
+      throw new Error(
+        `已安装依赖与暂存锁文件不一致：${lockKey}。请运行 bun install --frozen-lockfile。`,
+      );
   }
   await mkdir(join(snapshot, 'node_modules'));
   for (const name of await readdir(join(root, 'node_modules'))) {
@@ -141,19 +221,15 @@ try {
       '--check',
       ...posts.slice(offset, offset + 50),
     ]);
-  run(
-    process.execPath,
-    ['--experimental-strip-types', 'scripts/check-review-urls.mjs'],
-    {
-      ...cleanEnv,
-      ...Object.fromEntries(
-        Object.entries(gitEnv).filter(([key]) => key.startsWith('GIT_')),
-      ),
-      URL_BASE_REF: base,
-      URL_TARGET_TREE: tree,
-    },
-  );
-  run('npm', ['run', 'build']);
+  run(process.execPath, ['scripts/check-review-urls.mjs'], {
+    ...cleanEnv,
+    ...Object.fromEntries(
+      Object.entries(gitEnv).filter(([key]) => key.startsWith('GIT_')),
+    ),
+    URL_BASE_REF: base,
+    URL_TARGET_TREE: tree,
+  });
+  run(process.execPath, ['run', 'build']);
   console.log('[pre-commit] 暂存文章校验通过。');
 } catch (error) {
   console.error(`\n[pre-commit] 提交已阻止：${error.message}`);

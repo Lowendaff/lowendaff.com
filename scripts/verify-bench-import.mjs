@@ -789,7 +789,6 @@ test('CLI review:import writes Prettier-clean MDX + BGP SVG and guards against a
     const stdout = execFileSync(
       process.execPath,
       [
-        '--experimental-strip-types',
         'scripts/import-bench-report.mjs',
         '--report',
         'tests/fixtures/bench/vps-v0.1.2.json',
@@ -822,7 +821,6 @@ test('CLI review:import writes Prettier-clean MDX + BGP SVG and guards against a
       execFileSync(
         process.execPath,
         [
-          '--experimental-strip-types',
           'scripts/import-bench-report.mjs',
           '--report',
           'tests/fixtures/bench/vps-v0.1.2.json',

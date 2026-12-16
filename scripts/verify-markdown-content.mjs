@@ -34,7 +34,7 @@ try {
   const file = (relPath) => join(workDir, relPath);
   const read = (relPath) => readFile(file(relPath), 'utf8');
   const build = () =>
-    execFileSync('npm', ['run', 'build'], {
+    execFileSync(process.execPath, ['run', 'build'], {
       cwd: workDir,
       env: {
         ...process.env,
@@ -228,15 +228,19 @@ Synthetic fixture; never published.
         try {
           let failure;
           try {
-            await execFileAsync(process.execPath, [astroBin, 'build'], {
-              cwd: negDir,
-              env: {
-                ...process.env,
-                ASTRO_TELEMETRY_DISABLED: '1',
-                PUBLIC_SITE_INDEXABLE: 'false',
+            await execFileAsync(
+              process.execPath,
+              ['--bun', astroBin, 'build'],
+              {
+                cwd: negDir,
+                env: {
+                  ...process.env,
+                  ASTRO_TELEMETRY_DISABLED: '1',
+                  PUBLIC_SITE_INDEXABLE: 'false',
+                },
+                maxBuffer: 8 * 1024 * 1024,
               },
-              maxBuffer: 8 * 1024 * 1024,
-            });
+            );
           } catch (error) {
             failure = String(error.stdout ?? '') + String(error.stderr ?? '');
           }

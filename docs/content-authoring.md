@@ -8,7 +8,7 @@ Astro 在开发时监听内容，在构建时生成静态页面。Markdown 改�
 
 ## 文章地址
 
-文章地址由 Frontmatter `permalink` 管理，采用 `/reviews/{规范化标题}-{测试日期YYYYMMDD}/`。填写标题和 `testedAt` 后运行 `npm run urls:fill`；已有地址不被覆盖。运行 `npm run urls:check` 可在提交前检查缺失、格式、重复及已发布地址变更。完整流程见 `templates/reviews/README.md`。
+文章地址由 Frontmatter `permalink` 管理，采用 `/reviews/{规范化标题}-{测试日期YYYYMMDD}/`。填写标题和 `testedAt` 后运行 `bun run urls:fill`；已有地址不被覆盖。运行 `bun run urls:check` 可在提交前检查缺失、格式、重复及已发布地址变更。完整流程见 `templates/reviews/README.md`。
 
 ## 测评地图
 
@@ -16,7 +16,7 @@ Astro 在开发时监听内容，在构建时生成静态页面。Markdown 改�
 
 ## 提交前校验
 
-每份克隆运行一次 `npm run hooks:install`。以后提交文章时会自动校验实际暂存的排版、URL、Schema 和 MDX；失败将阻止提交。修复后重新 `git add`，也可用 `npm run check:staged` 主动检查。详情见 [Git hooks](git-hooks.md)。
+每份克隆运行一次 `bun run hooks:install`。以后提交文章时会自动校验实际暂存的排版、URL、Schema 和 MDX；失败将阻止提交。修复后重新 `git add`，也可用 `bun run check:staged` 主动检查。详情见 [Git hooks](git-hooks.md)。
 
 ## 广告
 
@@ -111,7 +111,7 @@ import BenchmarkTerminal from '../../components/mdx/BenchmarkTerminal.astro';
 
 日期要加引号，避免 YAML 将其解析为日期对象。`draft: true` 从目录、文章路径、RSS、sitemap 和旧 URL 映射中排除。缺国家信息时 `country: ''`，标签显示未标注，不猜测地区。
 
-提交后 GitHub 的 `Content validation` 工作流会检查文章排版、Frontmatter、Markdown/MDX 语法和构建结果，草稿同样必须格式合法。可先本地运行 `npm run format:check && npm run check && npm run build`；失败时按日志中的文章路径、字段或行号修正，完整规则见 [验证指南](verification.md)。
+提交后 GitHub 的 `Content validation` 工作流会检查文章排版、Frontmatter、Markdown/MDX 语法和构建结果，草稿同样必须格式合法。可先本地运行 `bun run format:check && bun run check && bun run build`；失败时按日志中的文章路径、字段或行号修正，完整规则见 [验证指南](verification.md)。
 
 当前不附带历史 posts。解析器仍兼容结构化 MDX 与易读 Markdown 两种格式，新文章优先使用模板；不要为展示效果重新导入旧文章。
 
@@ -145,7 +145,7 @@ import BenchmarkTerminal from '../../components/mdx/BenchmarkTerminal.astro';
 - `showcase` 是组件展示页的可选样本配置，不是写每篇文章的必填项。`compatibility` 也不是新内容的必填项。新文章可删掉未测章节，无需历史来源 URL；目录和页签只显示实际内容。独服拓扑、SMART、dmidecode 等分别放系统和磁盘章节的子标题下。
 - 真实正文和跑分仍全部在这份 MDX 中；历史 JSON 只用于迁移对照，不参与应用加载。Markdown 正文改动会更新开发页面；静态部署仍需构建发布。
 
-运行 `npm run verify:readable` 检查解析规则；`npm run verify:markdown -- test-results/readable-mdx` 检查真实正文改动能否联动文章及组件展示页。后者会临时修改内容，结束后恢复，运行时暂停其他内容编辑。
+运行 `bun run verify:readable` 检查解析规则；`bun run verify:markdown -- test-results/readable-mdx` 检查真实正文改动能否联动文章及组件展示页。后者会临时修改内容，结束后恢复，运行时暂停其他内容编辑。
 
 只有目录信息时使用 `kind: archive-reference` 并提供 `archiveSnapshot`、元数据和证据路径。这类条目可在首页和标签云查找，但不生成虚构的本地全文、RSS 条目或 sitemap URL。补齐全文后改为 `review`。
 
@@ -153,4 +153,4 @@ import BenchmarkTerminal from '../../components/mdx/BenchmarkTerminal.astro';
 
 `showcase` 在文章内选择规格卡、终端摘要、路由和优惠样本。路由用 `tableId` 引用同篇文章的表格，修改原表即同步 UI Kit；不能引用其他 JSON。终端样本来自文章的 `showcase.terminal`。不要把真实规格、优惠码或跑分写回 `.astro`。
 
-修改后运行 `npm run check && npm run build`。结构变化再运行 `npm run verify:markdown`；添加文章可运行 `npm run verify:pipeline`。它们会临时改动测试内容并在结束时恢复，执行期间暂停其他内容编辑。
+修改后运行 `bun run check && bun run build`。结构变化再运行 `bun run verify:markdown`；添加文章可运行 `bun run verify:pipeline`。它们会临时改动测试内容并在结束时恢复，执行期间暂停其他内容编辑。
