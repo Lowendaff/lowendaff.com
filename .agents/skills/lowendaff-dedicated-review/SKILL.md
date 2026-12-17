@@ -3,7 +3,7 @@ name: lowendaff-dedicated-review
 description:
   Import, author, refine, preview, validate, and publish standardized bare-metal
   Dedicated Server benchmark review posts on LowEndAFF (lowendaff_ui) from lowendaff-bench
-  (v0.1.7+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use ONLY for 独立服务器 / 物理裸机
+  (v0.1.7+ / v0.1.8+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use ONLY for 独立服务器 / 物理裸机
   / 母鸡 / 单板物理机 reviews (reviewType=dedicated), never for VPS / VMs (use lowendaff-vps-review
   instead). Triggers when the user provides a dedicated server benchmark JSON report,
   bare-metal server offer/specs, IPMI/RAID/SMART details, or dedicated server verdicts
@@ -19,7 +19,7 @@ tags:
 
 # LowEndAFF 独立服务器测评导入与发布指南
 
-将 `lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）在物理裸机（`system.platform.kind === "dedicated"`，符合 `schemas/bench/lowendaff-bench-dedicated.schema.json` 16 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）上生成的 `--format json` 报告与硬件方案/验机评价合成为 `reviewType: 'dedicated'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
+将 `lowendaff-bench`（`v0.1.7+` / `v0.1.8+`，向下兼容 `v0.1.2`–`v0.1.6`）在物理裸机（`system.platform.kind === "dedicated"`，符合 `schemas/bench/lowendaff-bench-dedicated.schema.json` 16 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）上生成的 `--format json` 报告与硬件方案/验机评价合成为 `reviewType: 'dedicated'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
 
 > **类型边界**：本 Skill 仅处理 **独立服务器 / 物理裸机 / 单板物理机**（`reviewType: 'dedicated'`，含 `system.hardware`、`system.storage.raid`、`disk.health`、`memory.numa`，无 `vm_cpu_telemetry`）。若被测机为 KVM/Xen/LXC 等虚拟化实例，必须切换使用 `lowendaff-vps-review`。
 
@@ -32,6 +32,8 @@ tags:
    - **输入法错别字检查**：一旦以 `draft: false` 提交，`/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/` 即被 CI 永久冻结且全站禁止 301/别名跳转，生成正式链接前务必复核中文用字。
    - **已发布文章重跑更新规则**：若对已上线的 `draft: false` 独服测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式保留原 `permalink` 与原 `publishedAt`，并填写 `updatedAt: 'YYYY-MM-DD'`。
    - **国旗与产品 Emoji 规则**：标题中不重复写国旗 Emoji（页头由 `country` 自动渲染矢量国旗）；商家机型或方案自带的标识 Emoji 原样保留。
+   - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`，同商家同时拥有 VPS 与独服测评时自动标注类型徽标并汇总横向跑分表）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `MEJIRO Network`、`物语云`）；纯中文商家名须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册英文品牌名以生成纯 ASCII 聚合页 slug。
+   - **双语 SEO 标题、摘要与购买摘要（`price` / `terms` / `en.description`）**：`en.title` 自然包含商家名、地区、核心硬件与 `Dedicated Server Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 防 SERP 截断；推荐填写清晰的 `price` / `en.price` 与 `terms` / `en.terms`（计费方向、IPMI 权限、退款/换盘条款、付款方式），供商家聚合页直接提取购买要点。润色已发布文章的标题或摘要时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
 2. **地理位置与 3D 地球坐标（必填，禁止自动猜测）**：
    - `country`：两位大写 ISO 代码（如 `HK`、`JP`、`US`、`TW`、`NL`、`DE`）。
    - `location`：机房地区中文名（如 `香港`、`东京`、`法兰克福`）。
@@ -62,7 +64,7 @@ tags:
    - **强制 `shuorenhua-server-review` + `shuorenhua` 双语评价审校步骤（必跑）**：
      - 起草或改写中英文作者评价（`verdict`、`verdictParagraphs` / `## 评`、`en.verdict`、`en.verdictParagraphs` / `en.verdictMarkdown`）时，**必须同时加载并遵循 `shuorenhua-server-review`（说人话评论服务器）与 `shuorenhua`（通用去 AI 味保真审稿）两个 Skill**（本机 `~/.agents/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md` 或 OpenViking `viking://~/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md`）：
        1. **一意一段、严禁长段堆砌（硬红线）**：按「商家与独服定位 / 主板 CPU 与内存 ECC 核验 / 物理盘 SMART 健康与 fio / IP 与解锁 / 公网带宽 / 三网回程 / IPMI、条款与选购建议」拆成 **5–8 个短自然段**；**中文单段控制在 80–220 字（硬上限 ≤ 250 字），英文单段控制在 40–100 词（硬上限 ≤ 120 词）**，严禁把多个维度挤成五六百字密文。
-       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连与商业优化及中转建议。
+       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连与商业优化及中转建议（中文统一用 **「普通家庭带宽」** 指代 163/169/CMNET 常规宽带探针目标，禁用「居民宽带」，英文用 `standard home broadband targets`；常规机房原籍 IP 统一称 `原生 IP` / `Native IP`，严禁混称为 `Residential IP`）。
        3. **平实克制用词、去 AI 八股与生硬译词/怪词**：禁用 `顶层分配账本`（改用 `RIR 顶层分配记录` / `RIR top-level allocation records`）、`GreyNoise 无噪声 / 扫描噪声`（改用 `GreyNoise 未见扫描记录` / `no mass-scanning activity recorded on GreyNoise`）、`路数`、`露头`、`直落`、`妥妥的`、`千万别碰`、`老实配中转`、`残废`、`杀手锏` 等生硬直译词、歧义词或油滑黑话，同时拆掉段首公文总结帽与 `值得注意的是`、`流媒体方面，`、`Notably,`、`standout highlight` 等 AI 路标词。英文版使用地道裸机运维表达（`bare-metal dedicated server`、`out-of-band IPMI`、`exit node`），严禁出现任何汉字或中文全角标点。
        4. **100% 事实与解析器门禁**：完整保留硬件型号、SMBIOS/EDAC/RAID/SMART 实测数值、跑分项、ASN（`AS...`）、脱敏 IP、RIR 与原生/广播判定、欺诈评分、25 端口、解锁结果、价格/条款/IPMI/安全提醒及独立图片/Bilibili 视频行；仅使用普通段落、加粗、斜体、行内代码、显式链接、单段引用与独立图片/视频行（禁用列表与 HTML）。
 5. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：

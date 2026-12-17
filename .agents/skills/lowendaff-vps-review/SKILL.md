@@ -3,11 +3,11 @@ name: lowendaff-vps-review
 description:
   Import, author, refine, preview, validate, and publish standardized VPS
   / virtual machine / container benchmark review posts on LowEndAFF (lowendaff_ui)
-  from lowendaff-bench (v0.1.7+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use
+  from lowendaff-bench (v0.1.7+ / v0.1.8+, backward-compatible with v0.1.2–v0.1.6) JSON reports. Use
   ONLY for VPS / 云主机 / 虚拟机 / 容器 reviews (reviewType=vps), never for bare-metal Dedicated
   Servers (use lowendaff-dedicated-review instead). Triggers when the user provides
-  a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, or VPS verdicts
-  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、多源地理位置对照、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
+  a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, Residential IP / Native IP / Premium Network classification, or VPS verdicts
+  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、家宽 residentialIp 人工核验、多源地理位置对照、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
 tags:
   - lowendaff
   - vps
@@ -19,7 +19,7 @@ tags:
 
 # LowEndAFF VPS 测评导入与发布指南
 
-将 `lowendaff-bench`（`v0.1.7+`，向下兼容 `v0.1.2`–`v0.1.6`）在虚拟机或容器环境生成的 `--format json` 报告（符合 `schemas/bench/lowendaff-bench-vps.schema.json` 15 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）与套餐/评价信息合成为 `reviewType: 'vps'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
+将 `lowendaff-bench`（`v0.1.7+` / `v0.1.8+`，向下兼容 `v0.1.2`–`v0.1.6`）在虚拟机或容器环境生成的 `--format json` 报告（符合 `schemas/bench/lowendaff-bench-vps.schema.json` 15 插件定义与 `schemas/bench/lowendaff-bench-report.schema.json`）与套餐/评价信息合成为 `reviewType: 'vps'` 标准 `.mdx` 测评文章及脱敏 BGP SVG。
 
 > **类型边界**：本 Skill 仅处理 **VPS / 云主机 / 容器**（`system.platform.kind` 为 `vm` 或 `container`，`sockets`、`cores`、`raid`、`rotational` 恒为 `null`）。若报告 `system.platform.kind === "dedicated"` 或用户明确为物理裸机/独立服务器，必须切换使用 `lowendaff-dedicated-review`。
 
@@ -32,16 +32,23 @@ tags:
    - **输入法错别字检查**：一旦以 `draft: false` 提交，`/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/` 即被 CI 永久冻结且全站禁止 301/别名跳转。若发现疑似拼音误输（如“香港”误输为“相关”），必须在生成正式链接前确认修正。
    - **已发布文章重跑更新规则**：若对已上线的 `draft: false` 测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式锁定原 `permalink` 与原 `publishedAt`，并增补 `updatedAt: 'YYYY-MM-DD'`，绝不可因 `testedAt` 日期变化而改动已冻结 URL。
    - **国旗与产品 Emoji 规则**：标题中不写国旗 Emoji（页头与列表由 `country` 自动渲染 `@iconify-json/flagpack` 矢量国旗）；套餐名称或特性中的产品标识 Emoji（如 `🌋HKG.Turin.Mini`、`Windows-ready ⊞`）**必须完整保留**。
+   - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `筋斗雲`、`MEJIRO Network`、`Evoxt`）；纯中文商家名若需纯 ASCII 英文品牌名与聚合页 slug，须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册（如 `物语云: 'WuyuIDC'`、`筋斗雲: 'Nimbus'`）。
+   - **双语 SEO 标题与摘要（`description` / `en.title` / `en.description`）**：`en.title` 须自然包含商家名、城市/系列与 `VPS Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 以避免 SERP 截断，浓缩起步价、核心硬件/IOPS、RIR 原生/广播 IP 属性及回程/解锁结论。润色已发布文章的 `title` / `en.title` 或 `description` / `en.description` 时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
 2. **地理位置与 3D 地球坐标（必填，禁止自动猜测）**：
    - `country`：两位大写 ISO 代码（如 `HK`、`JP`、`US`、`SG`、`DE`）。
    - `location`：机房地区中文名（如 `香港`、`东京`）。
    - `geo`：`{ city, latitude, longitude }`。同城文章必须复用仓库内既有城市标准名称与经纬度（如香港 `22.27832, 114.17469`），确保 `/map/` 城市聚合一致。
-3. **时间、置顶与奇葩小国字段**：
+3. **时间、置顶、奇葩小国与 `residentialIp`（家宽 VPS 显式分类）字段**：
    - `testedAt`：取报告测试时间并标注时区（如 `'2026-11-26 23:56 CST'`），新文章首次生成时决定 URL 末尾 `YYYYMMDD`。
    - `publishedAt`：首次发布日期 `'YYYY-MM-DD'`（禁止使用构建时动态时间）；后续重测更新时额外填写 `updatedAt`。
    - `pinned`（可选布尔）：需置顶展示时设 `pinned: true`。前端按商家（`vendor`）去重随机抽取每家 1 篇置顶文乱序排在列表首位，同一商家其余置顶文自动回落至常规日期流并隐藏置顶徽标。
    - `exotic`（可选布尔）：默认无需手工填写，`src/lib/exotic.ts` 严格按《奇葩小国》正篇覆盖的 44 个国家/地区代码自动归入 `/exotic/`；仅在跨区机房或特殊专题需强制纳入/排除时显式声明。
-4. **VPS 多档位购买表格（`## 买`）**：
+   - **`residentialIp`（可选布尔，默认不填，严禁按风控库字段自动猜测）**：驱动双语 **`Residential IP VPS`（`/residential-ip-vps/` 与 `/en/residential-ip-vps/`）** 专题分类。
+     - **人工核验准入红线**：**仅当**核实商家母公司或实际接入上游为真实家庭光纤宽带（FTTH）、有线电视或本地居民宽带接入网 ISP，且实例直接共享该家宽自治域或真实居民接入地址池（如乌克兰利沃夫本土 FTTH/有线电视运营商 PC Astra-net `AS49824` 直营的 Astra Cloud），并经用户明确确认时，才显式设置 `residentialIp: true`。
+     - **严禁误判的三大伪信号**：① 商业风控库未命中 `机房属性（Datacenter）`（新注册 LIR 自播段或离岸机房段经常未命中，只会自动进入 `/native-ip-vps/` 的零机房标记分表，绝非家宽）；② 商业库把跨国广播段或 IDC 段误标为 `住宅宽带（Residential）` 或宽带商 `org`（典型反例：印度根段由云商自有 AS 在香港 IDC 广播，却被部分商业库标为 `HKBN / Residential`）；③ 本土商企专线 ISP 自营 IDC（如 NetFront `AS4658`）或独立登记在主机商名下、仅借家宽运营商代播上联且命中 `Datacenter` 的商业段。
+     - **术语隔离铁律（`Native IP` ≠ `Residential IP`）**：未设置 `residentialIp: true` 的常规机房原籍地址，中英文标题、摘要、评价与标签统一称作 **`原生 IP` / `Native IP`**（由 `src/lib/feature-hubs.ts` 自动聚合至 `/native-ip-vps/` 与 `/en/native-ip-vps/`），**严禁**泛写为 `Residential IP` / `Residential VPS`。
+4. **VPS 多档位购买表格（`## 买`）与聚合摘要字段（`price` / `terms`）**：
+   - **`price` / `en.price` 与 `terms` / `en.terms`（推荐必填，除非用户要求隐藏价格）**：商家聚合页（`src/lib/vendor-hub-summary.ts`）与三大对比专题页（`Residential IP VPS`、`Native IP VPS`、`Premium Network VPS`）直接从 Frontmatter 提取起步价（支持 `$`、`€`、`£`、`NT$`、`HK$`、`UAH`、`MYR` 等及 `/月`、`/年`、`/小时`）与购买须知（流量计费方向、超量限速/停机策略、KYC 等级、退款门槛、付款通道及官方 Telegram 频道/Looking Glass/ToS）。
    - **紧凑 6 列横向表（`plans`，VPS 首选）**：
      - 将流量配额与端口速率合并写入 `traffic`（如 `'1000GB @ 2Gbps'`、`'2000GB @ 2.5Gbps'`，**`@` 两侧保留空格**，避免外部 GFM/系统将 `@2.5Gbps` 等带小数点速率误识别为邮箱），省略 `port`，保持清爽的 6 列表头：`套餐 | CPU | 内存 | 硬盘 | 流量 | 购买`，确保 `1440px` 桌面端单行不换行、零横向溢出。
      - 若全系共享同一线路特性（如全系 `China Mainland Optimized Pro`），省略 `features` 列，改在 `## 评` 中集中强调，避免表格过宽；高档位专属特性（如 `Pro / Ultra 支持 Windows-ready ⊞`）同样写入 `## 评`。
@@ -59,7 +66,7 @@ tags:
    - **强制 `shuorenhua-server-review` + `shuorenhua` 双语评价审校步骤（必跑）**：
      - 起草或改写中英文作者评价（`verdict`、`verdictParagraphs` / `## 评`、`en.verdict`、`en.verdictParagraphs` / `en.verdictMarkdown`）时，**必须同时加载并遵循 `shuorenhua-server-review`（说人话评论服务器）与 `shuorenhua`（通用去 AI 味保真审稿）两个 Skill**（本机 `~/.agents/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md` 或 OpenViking `viking://~/skills/{shuorenhua-server-review,shuorenhua}/SKILL.md`）：
        1. **一意一段、严禁长段堆砌（硬红线）**：按「商家定位 / CPU 与宿主机负载 / 磁盘 I/O / IP 与解锁 / 公网带宽 / 三网回程 / 条款与选购建议」拆成 **5–8 个短自然段**；**中文单段控制在 80–220 字（硬上限 ≤ 250 字），英文单段控制在 40–100 词（硬上限 ≤ 120 词）**，严禁把多个维度挤成五六百字密文。
-       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连（163/4837/CMI）与商业优化（CN2 GIA/163PP/9929/CMIN2）及中转建议。
+       2. **技术克制与零臆测**：路由表中间跳 `*` 只能写「中间跳未响应（`*`）」，无抓包/官方封装证据时**严禁**写成「隧道 / tunnel / MPLS 隐藏」；引用路由跳点城市时严核真实行政区划（如 `河北廊坊`，严禁拼成 `北京廊坊`）；三网分网说明普通直连（163/4837/CMI）与商业优化（CN2 GIA/CTGNet/163PP/9929/CMIN2）及中转建议。判定某方向是否走商业精品回程（自动驱动 `/premium-network-vps/` 与 `/en/premium-network-vps/` `Premium Network VPS` 对比页）必须以**发往北上广普通家庭带宽常规探针（电信 163、联通 169、移动 CMNET）**的回程路径为准（单看发往 CN2/9929/CMIN2 专属探针最后一跳命中目标端 AS 不算优化线）；中文统一用 **「普通家庭带宽」** 指代 163/169/CMNET 常规宽带目标（禁用「居民宽带」，英文用 `standard home broadband targets`，避免与 `Residential IP` 概念混淆）。
        3. **平实克制用词、去 AI 八股与生硬译词/怪词**：禁用 `顶层分配账本`（改用 `RIR 顶层分配记录` / `RIR top-level allocation records`）、`GreyNoise 无噪声 / 扫描噪声`（改用 `GreyNoise 未见扫描记录` / `no mass-scanning activity recorded on GreyNoise`）、`路数`、`露头`、`直落`、`妥妥的`、`千万别碰`、`老实配中转`、`残废`、`杀手锏` 等生硬直译词、歧义词或油滑黑话，同时拆掉段首公文总结帽与 `值得注意的是`、`流媒体方面，`、`Notably,`、`standout highlight` 等 AI 路标词。英文版使用地道运维表达（`host node`、`China-optimized VPS`、`exit node`、`relay through`），严禁出现任何汉字或中文全角标点。
        4. **100% 事实与解析器门禁**：完整保留实测数值、硬件型号、ASN（`AS...`）、脱敏 IP、RIR 与原生/广播判定、欺诈评分、25 端口、解锁结果、价格/条款/安全提醒及独立图片/Bilibili 视频行；仅使用普通段落、加粗、斜体、行内代码、显式链接、单段引用与独立图片/视频行（禁用列表与 HTML）。
 6. **原生 IP 与广播 IP 权威核验（导入前后必跑，严禁盲信脚本结论）**：
@@ -117,6 +124,8 @@ tags:
   "tags": ["EPYC", "三网优化"],
   "affiliate": true,
   "purchaseUrl": "https://example.com/aff.php?aff=1&pid=14",
+  "price": "$29.00 / 月起",
+  "terms": "流量按出方向单向计费；支持每日整机备份至 AWS S3 及后台切换 CN2 GIA / 163PP；支持 Credit Card、Stripe Alipay 与 Crypto 付款",
   "plans": [
     {
       "name": "🌋HKG.Turin.Mini",
@@ -151,10 +160,13 @@ tags:
     "后台可切换 CN2 GIA 或 163PP，163PP 部分地区延迟低于 CN2 GIA。流量以出方向计算。"
   ],
   "en": {
-    "title": "Gomami Hong Kong Turin VPS Benchmark Review",
+    "title": "GoMami Hong Kong HKG.Turin VPS Benchmark Review",
+    "description": "Hands-on GoMami HKG.Turin VPS benchmark (EPYC 9575F, $29/mo): GB6 1941/3551, 0/100 HK Broadcast IP unlocking HK streaming, and CN2 GIA / 163PP return routes.",
     "location": "Hong Kong",
     "city": "Hong Kong",
     "tags": ["EPYC", "CN2 GIA", "163PP"],
+    "price": "From $29.00 / mo",
+    "terms": "Outbound-only traffic metering; includes daily full-instance backups to AWS S3 and control-panel switching between CN2 GIA and 163PP; Credit Card, Stripe Alipay & Crypto accepted",
     "plans": [
       {
         "name": "🌋HKG.Turin.Mini",
