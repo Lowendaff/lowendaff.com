@@ -1,5 +1,6 @@
 import type { CollectionEntry } from 'astro:content';
 import { localePath, vendorDisplayName, type Locale } from './i18n.ts';
+import { comparePostOrder } from './post-sort.ts';
 import { countryLabel, getRecords, postPath } from './records.ts';
 import {
   getReviewTypeLabel,
@@ -8,12 +9,28 @@ import {
 } from './review-types.ts';
 import {
   buildVendorHubSummary,
+  extractVendorCityRow,
+  type VendorCityRow,
   type VendorHubSummary,
 } from './vendor-hub-summary.ts';
 
 export const MIN_TYPE_HUB_POSTS = 1;
 export const MIN_COUNTRY_HUB_POSTS = 2;
 export const MIN_VENDOR_HUB_POSTS = 1;
+
+export interface TypeArchiveRow extends VendorCityRow {
+  vendorHref: string;
+}
+
+export interface TypeArchiveSummary {
+  rows: TypeArchiveRow[];
+  cityCount: number;
+  providerCount: number;
+  lowestUsdMonthly?: string;
+  nativeIpv4Count: number;
+  residentialIpCount: number;
+  premiumRouteCount: number;
+}
 
 export interface TopicHub {
   kind: 'type' | 'country' | 'vendor';
@@ -31,6 +48,7 @@ export interface TopicHub {
   posts: CollectionEntry<'posts'>[];
   records: ReturnType<typeof getRecords>;
   vendorSummary?: VendorHubSummary;
+  typeSummary?: TypeArchiveSummary;
 }
 
 const VENDOR_SLUG_OVERRIDES: Record<string, string> = {
@@ -74,6 +92,69 @@ function latestDate(posts: CollectionEntry<'posts'>[]): string {
   );
 }
 
+function buildTypeArchiveSummary(
+  matched: CollectionEntry<'posts'>[],
+  locale: Locale,
+): TypeArchiveSummary {
+  const ordered = [...matched].sort((a, b) =>
+    comparePostOrder(
+      {
+        id: a.id,
+        pinned: Boolean(a.data.pinned),
+        publishedAt: a.data.publishedAt,
+        updatedAt: a.data.updatedAt,
+        testedAt: a.data.testedAt,
+      },
+      {
+        id: b.id,
+        pinned: Boolean(b.data.pinned),
+        publishedAt: b.data.publishedAt,
+        updatedAt: b.data.updatedAt,
+        testedAt: b.data.testedAt,
+      },
+      { honorPinned: false },
+    ),
+  );
+
+  const usdMonthly: { amount: number; text: string }[] = [];
+  const rows: TypeArchiveRow[] = ordered.map((post) => {
+    const base = extractVendorCityRow(post, locale);
+    const vSlug = vendorHubSlug(post.data.vendor);
+    const vendorHref = vSlug
+      ? localePath(`/vendors/${vSlug}/`, locale)
+      : localePath('/tags/', locale);
+    if (base.shortPrice) {
+      const m = base.shortPrice.match(/^\$(\d+(?:\.\d+)?)\/(?:mo|月)$/i);
+      if (m?.[1]) {
+        usdMonthly.push({
+          amount: Number.parseFloat(m[1]),
+          text: base.shortPrice,
+        });
+      }
+    }
+    return {
+      ...base,
+      vendorHref,
+    };
+  });
+
+  usdMonthly.sort((a, b) => a.amount - b.amount);
+  const cities = new Set(rows.map((r) => r.city).filter(Boolean));
+  const providers = new Set(rows.map((r) => r.vendor).filter(Boolean));
+
+  return {
+    rows,
+    cityCount: cities.size,
+    providerCount: providers.size,
+    lowestUsdMonthly: usdMonthly[0]?.text,
+    nativeIpv4Count: rows.filter((r) => r.v4Native).length,
+    residentialIpCount: rows.filter((r) => r.isResidentialIp).length,
+    premiumRouteCount: rows.filter((r) =>
+      r.routes.some((c) => c.tier === 'premium'),
+    ).length,
+  };
+}
+
 export function buildTopicHubs(
   publishedReviewPosts: CollectionEntry<'posts'>[],
   locale: Locale = 'zh',
@@ -92,13 +173,14 @@ export function buildTopicHubs(
       matched.map(({ data }) => data.country).filter(Boolean),
     );
     const vendors = new Set(matched.map(({ data }) => data.vendor));
+    const typeSummary = buildTypeArchiveSummary(matched, locale);
     const description = isEn
       ? type === 'vps'
-        ? `Browse ${matched.length} published VPS & cloud server benchmarks across ${countries.size} countries/regions and ${vendors.size} providers, featuring Geekbench, fio IOPS, %st/%si steal telemetry, streaming unlock, and China return routes.`
-        : `Browse ${matched.length} bare-metal dedicated server benchmarks across ${countries.size} countries/regions and ${vendors.size} providers, featuring SMBIOS/SMART hardware verification, storage IOPS, streaming unlock, and China return routes.`
+        ? `Compare ${matched.length} hands-on VPS benchmarks across ${countries.size} countries & ${vendors.size} providers: sysbench CPU, %st steal, fio 4K IOPS, RIR Native IP & China routes.`
+        : `Compare ${matched.length} bare-metal dedicated server benchmarks across ${countries.size} countries & ${vendors.size} providers: SMBIOS/SMART, sysbench CPU, 4K IOPS & China routes.`
       : type === 'vps'
-        ? `汇总 LowEndAFF 已发布的 ${matched.length} 篇全球 VPS 云主机实测档案，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 CPU 基准、%st/%si 抢占曲线、原生流媒体解锁与全国三网回程路由。`
-        : `汇总 LowEndAFF 已发布的 ${matched.length} 篇独立服务器与物理裸机实测档案，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 SMBIOS/SMART 硬件验机、存储吞吐、原生解锁与全国三网回程路由。`;
+        ? `横向对比 LowEndAFF 已发布的 ${matched.length} 款全球 VPS 实测数据，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 sysbench 算力、%st 抢占、4K IOPS、原生 IP 与全国三网回程。`
+        : `横向对比 LowEndAFF 已发布的 ${matched.length} 台独立服务器物理裸机实测数据，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 SMBIOS/SMART 验机、4K IOPS 与全国三网回程。`;
 
     typeHubs.push({
       kind: 'type',
@@ -107,21 +189,26 @@ export function buildTopicHubs(
       path: localePath(`/${type}/`, locale),
       title: isEn ? `${label} Benchmarks` : `${label} 测评记录`,
       seoTitle: isEn
-        ? `${label} Benchmarks, BGP & Return Route Reviews · LowEndAFF`
-        : `${label} 测评与三网回程性能实测记录 · LowEndAFF`,
+        ? type === 'vps'
+          ? `VPS Benchmarks: ${matched.length} Tested Plans Compared (CPU, 4K IOPS & Routes) · LowEndAFF`
+          : `Dedicated Server Benchmarks (${matched.length} Tested): Bare-Metal, SMART & Routes · LowEndAFF`
+        : type === 'vps'
+          ? `VPS 测评与实测横向对比（${matched.length} 款机型算力 / 4K IOPS / 三网回程） · LowEndAFF`
+          : `独立服务器测评与物理裸机实测对比（${matched.length} 台验机 / 三网回程） · LowEndAFF`,
       heading: isEn ? `${label} Benchmark Archive` : `${label} 实测档案库`,
       description,
       lead: isEn
         ? type === 'vps'
-          ? 'Independent KVM and cloud server test records covering CPU suites, host steal (%st) telemetry, fio storage IOPS, streaming unlock, and Mainland China return routing.'
-          : 'Independent bare-metal server verifications covering SMBIOS memory slots, SMART drive health, bandwidth throughput, streaming unlock, and Mainland China return routing.'
+          ? 'Side-by-side KVM, Xen, and container VPS test records covering sysbench/UnixBench CPU suites, host steal (%st) telemetry, fio 4K storage IOPS, RIR IP provenance, and Mainland China return routing.'
+          : 'Independent bare-metal server verifications covering SMBIOS memory slots, SMART drive health, sysbench compute, bandwidth throughput, RIR IP provenance, and Mainland China return routing.'
         : type === 'vps'
-          ? '按真实交付机型记录 KVM / 容器云主机的处理器跑分、宿主机争抢曲线、磁盘 IOPS、原生解锁与全国三网回程。'
-          : '按真实上架物理裸机记录硬件规格核验、SMART 磁盘健康、带宽吞吐、原生解锁与全国三网回程。',
+          ? '横向汇总真实交付 KVM / Xen / 容器云主机的 sysbench 算力、宿主机 %st 争抢遥测、fio 4K IOPS、RIR 原生 IP 核验与全国三网回程。'
+          : '横向汇总真实上架物理裸机的 SMBIOS 硬件规格核验、SMART 磁盘健康、算力跑分、原生解锁与全国三网回程。',
       reviewType: type,
       lastmod: latestDate(matched),
       posts: matched,
       records: getRecords(matched, locale),
+      typeSummary,
     });
   }
 

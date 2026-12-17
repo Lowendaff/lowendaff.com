@@ -88,6 +88,7 @@ const pageTitle = seoTitle ?? `${title} · LowEndAFF`;
 const rssPath = isEn ? '/en/rss.xml' : '/rss.xml';
 const llmsPath = isEn ? '/en/llms.txt' : '/llms.txt';
 const homeHref = localePath('/', locale);
+const methodologyHref = localePath('/methodology/', locale);
 
 const schema = structuredData({
   title,
@@ -430,6 +431,10 @@ const navItems = [
                 </a>
               ))}
               <div class="mobile-nav-divider"></div>
+              <a href={methodologyHref}>
+                <Icon name="terminal-box-line" size={17} />
+                <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
+              </a>
               <a
                 href={isEn ? zhPath : enPath}
                 hreflang={isEn ? 'zh-Hans' : 'en'}
@@ -524,6 +529,10 @@ const navItems = [
       </div>
       <div class="footer-right">
         <div>
+          <a href={methodologyHref}>
+            <Icon name="terminal-box-line" size={16} />
+            <span>{isEn ? 'Methodology' : '测评口径'}</span>
+          </a>
           <a
             href={rssPath}
             target="_blank"

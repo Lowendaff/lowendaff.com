@@ -23,6 +23,8 @@ export interface CarrierRouteSummary {
 export interface VendorCityRow {
   id: string;
   href: string;
+  vendor: string;
+  displayVendor: string;
   country: string;
   location: string;
   city: string;
@@ -31,11 +33,18 @@ export interface VendorCityRow {
   reviewTypeLabel: string;
   testedDate: string;
   priceLabel: string;
+  shortPrice?: string;
   hasExplicitPrice: boolean;
   cpuLabel: string;
+  sysbenchLabel?: string;
+  stealLabel?: string;
   diskIopsLabel: string;
   routes: CarrierRouteSummary[];
   ipKindLabel: string;
+  isResidentialIp: boolean;
+  v4Native: boolean;
+  asnFull?: string;
+  asnCode?: string;
   netflix: UnlockCell;
   disney: UnlockCell;
 }
@@ -163,6 +172,61 @@ function formatIopsCount(raw: string | undefined): string | null {
     return `${k.replace(/\.0$/, '')}k`;
   }
   return String(Math.round(num));
+}
+
+function formatEventsCount(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const num = Number(raw.replace(/,/g, '').trim());
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return Math.round(num).toLocaleString('en-US');
+}
+
+function extractSysbenchLabel(review: Review | undefined): string | undefined {
+  const cpuSec = findSection(review, 'CPU 性能测试');
+  const sbTable = tableBlocks(cpuSec).find((t) =>
+    t.headings?.some((h) => /sysbench/i.test(h)),
+  );
+  if (!sbTable?.rows?.length) return undefined;
+  const first = formatEventsCount(sbTable.rows[0]?.[1]);
+  if (!first) return undefined;
+  if (sbTable.rows.length > 1) {
+    const lastRow = sbTable.rows.at(-1);
+    const threads = lastRow?.[0]?.trim();
+    const multi = formatEventsCount(lastRow?.[1]);
+    if (multi && threads && threads !== '1') {
+      return `sysbench ${first} / ${multi} (${threads}T)`;
+    }
+  }
+  return `sysbench ${first} ev/s`;
+}
+
+function extractStealLabel(
+  review: Review | undefined,
+  reviewType: ReviewType,
+  locale: Locale,
+): string | undefined {
+  if (reviewType !== 'vps') return undefined;
+  const sysSec = findSection(review, '系统信息');
+  const codeBlock = (sysSec?.blocks ?? []).find(
+    (b) => b.type === 'code' && b.language === 'vm-cpu-telemetry',
+  );
+  if (!codeBlock || codeBlock.type !== 'code' || !codeBlock.text)
+    return undefined;
+  try {
+    const parsed = JSON.parse(codeBlock.text) as {
+      st_pct?: { avg?: number; max?: number };
+    };
+    const avg = parsed?.st_pct?.avg;
+    const max = parsed?.st_pct?.max;
+    if (typeof avg !== 'number' || typeof max !== 'number') return undefined;
+    const avgStr = avg.toFixed(1);
+    const maxStr = max.toFixed(1);
+    return locale === 'en'
+      ? `%st ${avgStr}% / ${maxStr}%`
+      : `%st ${avgStr}% / 峰 ${maxStr}%`;
+  } catch {
+    return undefined;
+  }
 }
 
 function extractDiskIops(review: Review | undefined, locale: Locale): string {
@@ -388,7 +452,13 @@ function extractUnlockCell(
 function extractIpKind(
   review: Review | undefined,
   locale: Locale,
-): { ipKindLabel: string; asnFull?: string; asnCode?: string } {
+  residentialIp = false,
+): {
+  ipKindLabel: string;
+  v4Native: boolean;
+  asnFull?: string;
+  asnCode?: string;
+} {
   const isEn = locale === 'en';
   const netTables = tableBlocks(findSection(review, '网络信息'));
   const bgpTable = netTables.find((t) => t.headers?.includes('起源 ASN'));
@@ -427,7 +497,9 @@ function extractIpKind(
   const v6Broadcast = v6Raw.startsWith('广播');
 
   let ipKindLabel: string;
-  if (v4Native && (!v6Raw || v6Native)) {
+  if (residentialIp) {
+    ipKindLabel = isEn ? 'Residential ISP' : '家宽 ISP IP';
+  } else if (v4Native && (!v6Raw || v6Native)) {
     ipKindLabel = isEn ? 'Native IP' : '原生 IP';
   } else if (v4Broadcast && v6Native) {
     ipKindLabel = isEn ? 'v4 Broadcast · v6 Native' : 'v4 广播 · v6 原生';
@@ -439,7 +511,7 @@ function extractIpKind(
     ipKindLabel = isEn ? 'Datacenter IP' : '机房 IP';
   }
 
-  return { ipKindLabel, asnFull, asnCode };
+  return { ipKindLabel, v4Native, asnFull, asnCode };
 }
 
 interface TraceDigest {
@@ -809,6 +881,81 @@ function extractOfficialLinks(
   return [...found.values()].slice(0, 4);
 }
 
+export function extractVendorCityRow(
+  post: CollectionEntry<'posts'>,
+  locale: Locale = 'zh',
+): VendorCityRow {
+  const isEn = locale === 'en';
+  const vendor = post.data.vendor;
+  const displayVendor = vendorDisplayName(vendor, locale);
+  const review = post.data.review;
+  const sysTable = tableBlocks(findSection(review, '系统信息'))[0];
+  const sysMap = keyValueMap(sysTable);
+
+  const rawCpu =
+    sysMap['架构 / 处理器（系统可见）'] ??
+    sysMap['架构 / 处理器'] ??
+    sysMap['处理器型号'];
+  const rawCores =
+    sysMap['分配的 vCPU / 进程可用'] ??
+    sysMap['插槽 / 核心 / 逻辑 CPU'] ??
+    sysMap['拓扑 / 核心与线程'];
+
+  const cpuModel = cleanCpuModel(rawCpu);
+  const coreCount = extractCoreCount(rawCores, post.data.reviewType, locale);
+  const cpuLabel =
+    [coreCount, cpuModel].filter(Boolean).join(' · ') ||
+    (isEn ? 'See benchmark' : '见实测正文');
+
+  const sysbenchLabel = extractSysbenchLabel(review);
+  const stealLabel = extractStealLabel(review, post.data.reviewType, locale);
+  const diskIopsLabel = extractDiskIops(review, locale);
+  const priceInfo = extractCompactPrice(post, locale);
+  const isResidentialIp = Boolean(post.data.residentialIp);
+  const ipInfo = extractIpKind(review, locale, isResidentialIp);
+  const routes = classifyChinaReturnRoutes(post, locale);
+  const netflix = extractUnlockCell(review, 'Netflix', locale);
+  const disney = extractUnlockCell(review, 'Disney+', locale);
+
+  const location = isEn
+    ? (post.data.en?.location ?? post.data.location)
+    : post.data.location;
+  const city = isEn
+    ? (post.data.en?.city ?? post.data.geo?.city ?? location)
+    : (post.data.geo?.city ?? location);
+  const seriesLabel = extractSeriesLabel(post, vendor, city, location, locale);
+  const testedDate = post.data.testedAt?.slice(0, 10) ?? post.data.publishedAt;
+
+  return {
+    id: post.data.recordId ?? post.id,
+    href: postPath(post, locale),
+    vendor,
+    displayVendor,
+    country: post.data.country ?? '',
+    location,
+    city,
+    seriesLabel,
+    reviewType: post.data.reviewType,
+    reviewTypeLabel: getReviewTypeLabel(post.data.reviewType, locale),
+    testedDate,
+    priceLabel: priceInfo.label,
+    shortPrice: priceInfo.shortPrice,
+    hasExplicitPrice: priceInfo.explicit,
+    cpuLabel,
+    sysbenchLabel,
+    stealLabel,
+    diskIopsLabel,
+    routes,
+    ipKindLabel: ipInfo.ipKindLabel,
+    isResidentialIp,
+    v4Native: ipInfo.v4Native,
+    asnFull: ipInfo.asnFull,
+    asnCode: ipInfo.asnCode,
+    netflix,
+    disney,
+  };
+}
+
 export function buildVendorHubSummary(
   vendor: string,
   posts: CollectionEntry<'posts'>[],
@@ -840,81 +987,20 @@ export function buildVendorHubSummary(
   const shortPrices: { amount: number; text: string }[] = [];
 
   const rows: VendorCityRow[] = orderedPosts.map((post) => {
-    const review = post.data.review;
-    const sysTable = tableBlocks(findSection(review, '系统信息'))[0];
-    const sysMap = keyValueMap(sysTable);
-
-    const rawCpu =
-      sysMap['架构 / 处理器（系统可见）'] ??
-      sysMap['架构 / 处理器'] ??
-      sysMap['处理器型号'];
-    const rawCores =
-      sysMap['分配的 vCPU / 进程可用'] ??
-      sysMap['插槽 / 核心 / 逻辑 CPU'] ??
-      sysMap['拓扑 / 核心与线程'];
-
-    const cpuModel = cleanCpuModel(rawCpu);
-    const coreCount = extractCoreCount(rawCores, post.data.reviewType, locale);
-    const cpuLabel =
-      [coreCount, cpuModel].filter(Boolean).join(' · ') ||
-      (isEn ? 'See benchmark' : '见实测正文');
-
-    const diskIopsLabel = extractDiskIops(review, locale);
-    const priceInfo = extractCompactPrice(post, locale);
-    if (priceInfo.shortPrice) {
-      const numMatch = priceInfo.shortPrice.match(/\d+(?:\.\d+)?/);
+    const row = extractVendorCityRow(post, locale);
+    if (row.shortPrice) {
+      const numMatch = row.shortPrice.match(/\d+(?:\.\d+)?/);
       if (numMatch) {
         shortPrices.push({
           amount: parseFloat(numMatch[0]),
-          text: priceInfo.shortPrice,
+          text: row.shortPrice,
         });
       }
     }
-
-    const ipInfo = extractIpKind(review, locale);
-    if (ipInfo.asnFull)
-      asns.add(ipInfo.asnFull.replace(/（/g, ' (').replace(/）/g, ')'));
-    if (ipInfo.asnCode) asnCodes.add(ipInfo.asnCode);
-
-    const routes = classifyChinaReturnRoutes(post, locale);
-    const netflix = extractUnlockCell(review, 'Netflix', locale);
-    const disney = extractUnlockCell(review, 'Disney+', locale);
-
-    const location = isEn
-      ? (post.data.en?.location ?? post.data.location)
-      : post.data.location;
-    const city = isEn
-      ? (post.data.en?.city ?? post.data.geo?.city ?? location)
-      : (post.data.geo?.city ?? location);
-    const seriesLabel = extractSeriesLabel(
-      post,
-      vendor,
-      city,
-      location,
-      locale,
-    );
-    const testedDate =
-      post.data.testedAt?.slice(0, 10) ?? post.data.publishedAt;
-
-    return {
-      id: post.data.recordId ?? post.id,
-      href: postPath(post, locale),
-      country: post.data.country ?? '',
-      location,
-      city,
-      seriesLabel,
-      reviewType: post.data.reviewType,
-      reviewTypeLabel: getReviewTypeLabel(post.data.reviewType, locale),
-      testedDate,
-      priceLabel: priceInfo.label,
-      hasExplicitPrice: priceInfo.explicit,
-      cpuLabel,
-      diskIopsLabel,
-      routes,
-      ipKindLabel: ipInfo.ipKindLabel,
-      netflix,
-      disney,
-    };
+    if (row.asnFull)
+      asns.add(row.asnFull.replace(/（/g, ' (').replace(/）/g, ')'));
+    if (row.asnCode) asnCodes.add(row.asnCode);
+    return row;
   });
 
   const typeSet = new Set(orderedPosts.map((p) => p.data.reviewType));

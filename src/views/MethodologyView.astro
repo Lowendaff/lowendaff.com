@@ -1,0 +1,603 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { buildMethodologyOverview } from '../lib/methodology';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const info = buildMethodologyOverview(posts, locale);
+
+const homeHref = localePath('/', locale);
+const vpsHref = localePath('/vps/', locale);
+const dedicatedHref = localePath('/dedicated/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const adsHref = localePath('/ads/', locale);
+const tagsHref = localePath('/tags/', locale);
+
+const suiteRows = isEn
+  ? [
+      {
+        module: 'CPU Compute & Hypervisor Contention',
+        tools:
+          'sysbench 1.0.20, UnixBench 6.0.1, 7-Zip 26.06, PassMark 11, HPL 2.3, /proc/stat',
+        metrics:
+          '1-thread & multi-thread events/s, UnixBench index, MIPS, GFLOP/s, continuous %st steal & %si softirq (avg / p95 / max)',
+        scope:
+          'VPS posts require a vm-cpu-telemetry curve to separate sustained CPU isolation from short burst scores',
+      },
+      {
+        module: 'Disk Random 4K IOPS & Rate Limits',
+        tools: 'fio 3.x (direct I/O, mixed random & sequential)',
+        metrics: '4K, 64K, 512K, and 1M read/write IOPS and throughput (KiB/s)',
+        scope:
+          'Exposes Virtio IOPS or MB/s hypervisor throttling that sequential dd tests miss',
+      },
+      {
+        module: 'Bare-Metal Hardware Verification',
+        tools: 'SMBIOS / DMI, EDAC, mdadm / RAID, NUMA, smartctl',
+        metrics:
+          'Physical DIMM slot occupancy, DDR speed & ECC width, NUMA nodes, SMART wear & power-on hours',
+        scope:
+          'Mandatory on reviewType: dedicated; distinguishes new enterprise drives from retired datacenter pulls',
+      },
+      {
+        module: 'IP Provenance, Reputation & Port 25',
+        tools:
+          'RIR allocation stats (ARIN/RIPE/APNIC/LACNIC/AFRINIC), 5-source GeoIP, IPQS, Scamalytics, AbuseIPDB, GreyNoise, SMTP 25',
+        metrics:
+          'Native vs. Broadcast per stack (IPv4 & IPv6), fraud scores, Datacenter/Proxy/VPN flags, mass-scanning status, outbound port 25',
+        scope:
+          'Three-way check: parent RIR country × physical datacenter country × 5-source GeoIP consensus',
+      },
+      {
+        module: 'Streaming & AI Service Unlocks',
+        tools: 'Direct interface egress HTTP/TLS regional probes',
+        metrics:
+          'Netflix, Disney+, YouTube Premium, ChatGPT, Claude, TikTok, Spotify, and regional OTT libraries',
+        scope:
+          'Tested independently over IPv4 and IPv6; explicitly separates direct Native unlocks from provider DNS-proxy unlocks',
+      },
+      {
+        module: 'Public Bandwidth & China Return Routes',
+        tools:
+          'Multi-target speedtest / iperf3, TCP RTT probes, NextTrace (ICMP/TCP & large-packet), BGP upstream tools',
+        metrics:
+          'Upload/download Mbps, Telecom/Unicom/Mobile TCP median RTT, masked 6-column hop tables, sanitized BGP topology SVG',
+        scope:
+          'Separates standard direct (163/4837/CMI) from premium (CN2 GIA/9929/CMIN2); zero speculation on non-responding (*) hops',
+      },
+    ]
+  : [
+      {
+        module: '处理器算力与宿主机争抢遥测',
+        tools:
+          'sysbench 1.0.20、UnixBench 6.0.1、7-Zip 26.06、PassMark 11、HPL 2.3、/proc/stat',
+        metrics:
+          '单核与多核每秒事件数、UnixBench 综合指数、压缩 MIPS、GFLOP/s，以及全程 %st 抢占与 %si 软中断（均值 / P95 / 峰值）',
+        scope:
+          'VPS 强制附带 vm-cpu-telemetry 折线图，区分持续算力隔离与短时突发跑分',
+      },
+      {
+        module: '磁盘随机 4K IOPS 与限速识别',
+        tools: 'fio 3.x（Direct I/O 绕过页缓存，随机与顺序混合读写）',
+        metrics: '4K、64K、512K、1M 四档块大小读写吞吐（KiB/s）与读写 IOPS',
+        scope:
+          '直观暴露母鸡 Virtio IOPS 或带宽上限（如 5,000 IOPS 限速），避免单看顺序读写误判',
+      },
+      {
+        module: '物理独立服务器硬件底层验机',
+        tools: 'SMBIOS / DMI、EDAC、硬件/软阵列状态、NUMA、smartctl',
+        metrics:
+          '物理内存插槽占用、代数频率与 ECC 位宽、NUMA 拓扑、硬盘 SMART 健康度与累计通电时长',
+        scope:
+          'reviewType: dedicated 物理裸机必测，核验全新企业盘或高通电退役盘',
+      },
+      {
+        module: 'IP 顶层归属、风控画像与 25 端口',
+        tools:
+          '五大 RIR 顶层分配记录、5 源 GeoIP、IPQS、Scamalytics、AbuseIPDB、GreyNoise、SMTP 25 探测',
+        metrics:
+          'IPv4/IPv6 分栈原生/广播判定、欺诈评分、机房/代理/VPN 标记、GreyNoise 扫描记录与 25 端口出向连通性',
+        scope:
+          'RIR 顶层分配国 × 物理机房国 × 五源 GeoIP 三维交叉核验，拒绝盲信子段 WHOIS',
+      },
+      {
+        module: '流媒体与 AI 平台直出解锁',
+        tools: '本机网卡出口 HTTP/TLS 区域可用性实测',
+        metrics:
+          'Netflix、Disney+、YouTube、ChatGPT、Claude、TikTok、Spotify 及当地本土流媒体',
+        scope:
+          'IPv4 与 IPv6 独立判定，严格区分本机出口直出（原生）与商家内置 DNS 分流解锁',
+      },
+      {
+        module: '公网带宽与全国三网回程路由',
+        tools:
+          '多节点公网测速、三网 TCP 延迟探测、NextTrace（常规与 TCP 大包回程）、BGP 拓扑采集',
+        metrics:
+          '上下行实测速率、电信/联通/移动 TCP 中位延迟、6 列脱敏逐跳路由表与 BGP 上游矢量拓扑图',
+        scope:
+          '严格区分普通直连（163/4837/CMI）与商业精品网（CN2 GIA/9929/CMIN2），对未响应跳（*）零臆测',
+      },
+    ];
+
+const ipTiers = isEn
+  ? [
+      {
+        tier: 'Curated Residential ISP IP',
+        badge: `${info.residentialIpCount} verified`,
+        href: residentialIpHref,
+        rule: 'Manually audited (explicit residentialIp: true) to confirm the announcing ASN operates retail FTTH, cable, or DSL home broadband in the host city—never auto-tagged from commercial "ISP" database labels alone.',
+      },
+      {
+        tier: 'RIR-Verified Native IP',
+        badge: `${info.nativeIpCount} verified`,
+        href: nativeIpHref,
+        rule: 'Parent block in official RIR top-level allocation records (ARIN, RIPE, APNIC, LACNIC, or AFRINIC via rir-stats-country) matches the physical datacenter country confirmed by local first-hop RTT and 5-source GeoIP consensus (IPinfo, Cloudflare, IPWHOIS, DB-IP, ipapi.is).',
+      },
+      {
+        tier: 'Cross-Border Broadcast IP',
+        badge: 'Reported per stack',
+        href: undefined,
+        rule: 'Subnets announced in one country while their parent RIR top-level allocation belongs to another—including leased /24 blocks (such as IPXO) where a tenant edits child WHOIS country fields or publishes a custom Geofeed. Reported independently for IPv4 and IPv6.',
+      },
+    ]
+  : [
+      {
+        tier: '人工核验家宽 ISP IP',
+        badge: `已收录 ${info.residentialIpCount} 台`,
+        href: residentialIpHref,
+        rule: '仅限人工核验发包 ASN 确属当地真实家庭宽带（FTTH / Cable / DSL）运营商并显式标注 residentialIp: true 的机型，绝不根据第三方数据库中的「ISP」标签自动归入家宽。',
+      },
+      {
+        tier: 'RIR 顶层核验原生 IP',
+        badge: `已收录 ${info.nativeIpCount} 台`,
+        href: nativeIpHref,
+        rule: '核对五大 RIR（ARIN、RIPE、APNIC、LACNIC、AFRINIC）官方顶层分配记录中的母段注册国、本地首跳物理延迟确认的真实机房国，以及 IPinfo、Cloudflare、IPWHOIS、DB-IP、ipapi.is 五源定位共识三者一致。',
+      },
+      {
+        tier: '跨国广播宣告 IP',
+        badge: 'IPv4 / IPv6 分栈独立标注',
+        href: undefined,
+        rule: '凡母段 RIR 顶层分配国家与物理机房所在国不一致（含租用 IPXO 等 /24 子段自行修改子级 WHOIS country 或挂载 Geofeed 迁回本地定位的情形），均如实判定为广播 IP，并按 IPv4 与 IPv6 分别披露。',
+      },
+    ];
+
+const routeTiers = isEn
+  ? [
+      {
+        tier: 'Commercial Premium Backbones',
+        asns: 'CN2 GIA / CTGNet (AS4809 / AS23764) · 163PP · CUII (AS9929) · CMIN2 (AS58807)',
+        detail:
+          'Verified from return-path hop ASNs and 59.43.*.* / 210.51.*.* / 223.120.*.* backbone nodes. Reviews explicitly distinguish routes tested against standard home broadband targets from those requiring dedicated commercial premium endpoints.',
+        href: premiumNetworkHref,
+        cta: `Compare ${info.premiumNetworkCount} Premium Network VMs`,
+      },
+      {
+        tier: 'Standard Direct Backbones',
+        asns: 'China Telecom 163 (AS4134) · China Unicom 169 (AS4837) · China Mobile CMI (AS58453)',
+        detail:
+          'Direct regional or trans-Pacific entry into standard domestic carrier backbones without premium QoS tiers. Never labeled as "premium" or "GIA" even when off-peak latency looks low.',
+        href: vpsHref,
+        cta: `Browse ${info.vpsCount} VPS Benchmarks`,
+      },
+      {
+        tier: 'International Transit & Non-Responding (*) Hops',
+        asns: 'NTT (AS2914) · Lumen (AS3356) · Cogent (AS174) · Arelion (AS1299) · HE (AS6939)',
+        detail:
+          'Detours via US/European Tier-1 transit are flagged directly from hop geography and RTT jumps. When intermediate hops return "*", reviews report objectively that intermediate routers did not respond—never guessing "MPLS" or "hidden optimized tunnels" without provider proof.',
+        href: undefined,
+        cta: undefined,
+      },
+    ]
+  : [
+      {
+        tier: '商业精品网回程',
+        asns: 'CN2 GIA / CTGNet（AS4809 / AS23764）· 163PP · 联通 9929（AS9929）· 移动 CMIN2（AS58807）',
+        detail:
+          '严格依据回程逐跳 ASN 与 59.43.*.* / 210.51.*.* / 223.120.*.* 骨干节点判定，并在正文中明确区分「普通家庭带宽常规探针即走精品网」与「仅专属精品网探针触发精品网」两类场景。',
+        href: premiumNetworkHref,
+        cta: `查看 ${info.premiumNetworkCount} 台精品网回程机型`,
+      },
+      {
+        tier: '普通直连骨干网',
+        asns: '电信 163（AS4134）· 联通 169（AS4837）· 移动 CMI（AS58453）',
+        detail:
+          '直连进入三大运营商常规公众骨干网，不具备商业精品网晚高峰队列优先级；即便闲时延迟较低，也绝不混称为「精品网」或「GIA」。',
+        href: vpsHref,
+        cta: `浏览 ${info.vpsCount} 篇 VPS 实测`,
+      },
+      {
+        tier: '国际绕行与未响应跳（*）客观记录',
+        asns: 'NTT（AS2914）· Lumen（AS3356）· Cogent（AS174）· Arelion（AS1299）· HE（AS6939）',
+        detail:
+          '绕经欧美 Tier-1 国际骨干的路径按逐跳地理位置与 RTT 跃升如实标注；若中间跳返回「*」，仅客观说明中间节点未响应探测，绝不凭空臆测为「MPLS 内网隧道」或「隐藏加速链路」。',
+        href: undefined,
+        cta: undefined,
+      },
+    ];
+---
+
+<BaseLayout
+  title={info.title}
+  seoTitle={info.seoTitle}
+  description={info.description}
+  active="home"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: info.title, path: info.path },
+  ]}
+>
+  <div class="shell directory-page methodology-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{info.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{info.heading}</h1>
+        <p>{info.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${info.totalCount} published benchmarks (${info.vpsCount} VPS · ${info.dedicatedCount} Dedicated) · ${info.cityCount} cities · ${info.providerCount} providers · Engine lowendaff-bench ${info.latestBenchVersion}${info.lastmod ? ` · Updated ${info.lastmod}` : ''}`
+            : `已发布 ${info.totalCount} 篇单机实测（${info.vpsCount} 篇 VPS · ${info.dedicatedCount} 篇独立服务器） · 覆盖 ${info.cityCount} 座城市 · ${info.providerCount} 家服务商 · 引擎 lowendaff-bench ${info.latestBenchVersion}${info.lastmod ? ` · 最近更新 ${info.lastmod}` : ''}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={vpsHref}>
+          <Icon name="server-line" size={16} />
+          {isEn ? 'VPS Benchmarks' : 'VPS 实测库'}
+        </a>
+        <a class="button secondary" href={dedicatedHref}>
+          <Icon name="server-2-line" size={16} />
+          {isEn ? 'Dedicated Benchmarks' : '独立服务器库'}
+        </a>
+        <a
+          class="button secondary"
+          href="https://github.com/Lowendaff/lowendaff_bench"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="terminal-box-line" size={16} />
+          <span translate="no">lowendaff-bench</span>
+          <Icon name="arrow-right-up-line" size={13} />
+        </a>
+      </div>
+    </header>
+
+    <section
+      class="vendor-buying-panel panel methodology-summary-panel"
+      aria-labelledby="methodology-principles-heading"
+    >
+      <div class="vendor-panel-head">
+        <h2 id="methodology-principles-heading">
+          {isEn
+            ? 'Reproducible Static-Binary Benchmarking & Editorial Rules'
+            : '静态二进制开源采样与编辑独立性原则'}
+        </h2>
+        <div class="vendor-panel-actions">
+          <a
+            class="tag vendor-policy-tag"
+            href="https://github.com/Lowendaff/lowendaff_bench"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span translate="no">GitHub · MIT License</span>
+            <Icon name="arrow-right-up-line" size={12} />
+          </a>
+          <a class="tag vendor-policy-tag" href={adsHref}>
+            <span>
+              {isEn ? 'Advertising & Disclosure Policy' : '商业合作与披露规范'}
+            </span>
+            <Icon name="right-line" size={12} />
+          </a>
+        </div>
+      </div>
+
+      <dl class="vendor-buying-dl">
+        <div class="vendor-buying-row">
+          <dt>
+            <Icon name="terminal-box-line" size={15} />
+            <span>{isEn ? 'Test Engine' : '采样引擎'}</span>
+          </dt>
+          <dd>
+            {isEn ? (
+              <>
+                Compiled static Rust binaries (
+                <code translate="no">x86_64</code> &amp;{' '}
+                <code translate="no">aarch64</code> Linux) from{' '}
+                <code translate="no">
+                  lowendaff-bench {info.latestBenchVersion}
+                </code>{' '}
+                emit Draft 2020-12 JSON reports—avoiding opaque{' '}
+                <code translate="no">curl | bash</code> shell scripts while
+                validating every section against repository schemas at build
+                time.
+              </>
+            ) : (
+              <>
+                统一运行开源 MIT 许可的静态编译 Rust 测试程序{' '}
+                <code translate="no">
+                  lowendaff-bench {info.latestBenchVersion}
+                </code>
+                （支持 <code translate="no">x86_64</code> 与{' '}
+                <code translate="no">aarch64</code> Linux），输出结构化 JSON
+                原始报告并在构建期强校验章节与表头完整性，无需向终端管道执行不透明的{' '}
+                <code translate="no">curl | bash</code> 脚本。
+              </>
+            )}
+          </dd>
+        </div>
+
+        <div class="vendor-buying-row">
+          <dt>
+            <Icon name="time-line" size={15} />
+            <span>{isEn ? 'Sample Scope' : '单机时效边界'}</span>
+          </dt>
+          <dd>
+            {isEn ? (
+              <>
+                Each article records one delivered VM or bare-metal server on
+                its stated <code translate="no">testedAt</code> timestamp.
+                Unmeasured sections (such as skipped{' '}
+                <code translate="no">fio</code> runs on tiny disks) must be
+                declared in <code translate="no">omittedSections</code> rather
+                than hidden or estimated.
+              </>
+            ) : (
+              <>
+                每篇档案仅代表该台真实交付实例在标注{' '}
+                <code translate="no">testedAt</code>{' '}
+                采样时间点的实测表现，不作长期 SLA
+                背书；因磁盘容量或容器限制客观跳过的测试项，均在{' '}
+                <code translate="no">omittedSections</code>{' '}
+                显式声明，绝不静默丢弃或估算补齐。
+              </>
+            )}
+          </dd>
+        </div>
+
+        <div class="vendor-buying-row">
+          <dt>
+            <Icon name="shield-line" size={15} />
+            <span>{isEn ? 'Privacy & Masking' : '脱敏与可核验'}</span>
+          </dt>
+          <dd>
+            {isEn ? (
+              <>
+                Import pipelines automatically mask test host IPv4/IPv6
+                addresses, CIDR prefixes, and local identifiers across all
+                6-column traceroute tables, BGP topology SVGs, and raw{' '}
+                <code translate="no">/en/ai/reviews/*.md</code> CC BY 4.0
+                Markdown mirrors.
+              </>
+            ) : (
+              <>
+                导入流水线自动对本机 IP、CIDR
+                前缀与诊断备注执行强脱敏掩码，同时完整保留逐跳自治域（ASN）、运营商、地理位置、最小
+                RTT、脱敏 BGP 矢量拓扑图及{' '}
+                <code translate="no">/ai/reviews/*.md</code> CC BY 4.0
+                原文镜像。
+              </>
+            )}
+          </dd>
+        </div>
+
+        <div class="vendor-buying-row">
+          <dt>
+            <Icon name="shopping-bag-2-line" size={15} />
+            <span>{isEn ? 'Editorial Separation' : '商业与评测隔离'}</span>
+          </dt>
+          <dd>
+            {isEn ? (
+              <>
+                Affiliate links (
+                <code translate="no">rel="sponsored nofollow"</code>), five ad
+                placements, and sidebar sponsors fund server purchases and never
+                alter measured tables or soften hardware, routing, KYC, or
+                no-refund caveats. LowEndAFF publishes zero 5-star or 10/10
+                subjective ratings.
+              </>
+            ) : (
+              <>
+                推广链接（标注{' '}
+                <code translate="no">rel="sponsored nofollow"</code>
+                ）、五处独立广告位与侧栏赞助商仅用于补贴购机与运维成本，绝不修改实测表格或弱化超售抢占、磁盘限速、广播
+                IP、强制 KYC 与不退款等短板；全站不设主观星级或 10 分制打分。
+              </>
+            )}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section
+      class="vendor-compare-section feature-table-section"
+      id="test-suite-matrix"
+      aria-labelledby="test-suite-matrix-heading"
+    >
+      <div class="feature-section-head">
+        <div class="vendor-section-head">
+          <h2 id="test-suite-matrix-heading">
+            {isEn
+              ? 'Standardized Benchmark Suites & Interpretation Matrix'
+              : '六大标准化实测模块与判读口径'}
+          </h2>
+          <span class="subtle-label mono">
+            {isEn
+              ? `lowendaff-bench ${info.latestBenchVersion}`
+              : `lowendaff-bench ${info.latestBenchVersion} 标准套件`}
+          </span>
+        </div>
+        <p class="feature-section-note">
+          {isEn
+            ? 'Every review declaring a benchVersion is validated at build time against these six measurement modules and standardized table schemas.'
+            : '所有声明 benchVersion 的测评文章在构建发布时均按以下六大模块核验标准章节、遥测代码块与 6 列路由表头。'}
+        </p>
+      </div>
+
+      <div
+        class="data-table panel vendor-compare-table"
+        tabindex="0"
+        role="region"
+        aria-labelledby="test-suite-matrix-heading"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{isEn ? 'Benchmark Module' : '测试模块'}</th>
+              <th scope="col">
+                {isEn ? 'Tools & Data Sources' : '工具与数据源'}
+              </th>
+              <th scope="col">{isEn ? 'Recorded Metrics' : '核心采集指标'}</th>
+              <th scope="col">
+                {isEn ? 'Verification Rule' : '判读与强校验规则'}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {suiteRows.map((row) => (
+              <tr>
+                <th scope="row">
+                  <span class="vendor-cpu-text">{row.module}</span>
+                </th>
+                <td class="mono vendor-iops-text">{row.tools}</td>
+                <td>{row.metrics}</td>
+                <td>{row.scope}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="methodology-two-col">
+      <section
+        class="feature-method-panel panel"
+        id="ip-classification"
+        aria-labelledby="ip-classification-heading"
+      >
+        <h2 id="ip-classification-heading">
+          {isEn
+            ? 'Three-Tier IP Classification: Residential vs. Native vs. Broadcast'
+            : '三级 IP 属性严格隔离：家宽 ISP · 原生 IP · 广播 IP'}
+        </h2>
+        <div class="methodology-tier-list">
+          {ipTiers.map((item) => (
+            <div class="methodology-tier-item">
+              <div class="methodology-tier-head">
+                <strong>{item.tier}</strong>
+                {item.href ? (
+                  <a class="feature-vendor-pill" href={item.href}>
+                    <span>{item.badge}</span>
+                    <Icon name="right-line" size={12} />
+                  </a>
+                ) : (
+                  <span class="feature-tier-pill">{item.badge}</span>
+                )}
+              </div>
+              <p>{item.rule}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section
+        class="feature-method-panel panel"
+        id="route-classification"
+        aria-labelledby="route-classification-heading"
+      >
+        <h2 id="route-classification-heading">
+          {isEn
+            ? 'Mainland China Three-Carrier Return-Route Classification'
+            : '中国大陆三网回程路由分级与零臆测原则'}
+        </h2>
+        <div class="methodology-tier-list">
+          {routeTiers.map((item) => (
+            <div class="methodology-tier-item">
+              <div class="methodology-tier-head">
+                <strong>{item.tier}</strong>
+                {item.href && item.cta && (
+                  <a class="feature-vendor-pill" href={item.href}>
+                    <span>{item.cta}</span>
+                    <Icon name="right-line" size={12} />
+                  </a>
+                )}
+              </div>
+              <p class="methodology-asn-line mono">{item.asns}</p>
+              <p>{item.detail}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Explore benchmark hubs' : '浏览实测对比专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn
+            ? 'Explore Live Benchmarks Built on This Methodology'
+            : '按上述口径生成的实测专题与档案库'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={vpsHref}>
+          <Icon name="server-line" size={13} />
+          <span>{isEn ? 'VPS Benchmark Archive' : 'VPS 实测档案库'}</span>
+          <span class="mono">({info.vpsCount})</span>
+        </a>
+        <a class="tag" href={dedicatedHref}>
+          <Icon name="server-2-line" size={13} />
+          <span>
+            {isEn ? 'Dedicated Server Archive' : '独立服务器实测档案库'}
+          </span>
+          <span class="mono">({info.dedicatedCount})</span>
+        </a>
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+          <span class="mono">({info.residentialIpCount})</span>
+        </a>
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+          <span class="mono">({info.nativeIpCount})</span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+          <span class="mono">({info.premiumNetworkCount})</span>
+        </a>
+        <a class="tag" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={13} />
+          <span>{isEn ? 'All Provider Guides' : '全部商家聚合指南'}</span>
+          <span class="mono">({info.providerCount})</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

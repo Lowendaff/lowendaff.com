@@ -12,6 +12,7 @@ import {
   buildNativeIpHub,
   buildResidentialIpHub,
 } from '../src/lib/feature-hubs.ts';
+import { buildMethodologyOverview } from '../src/lib/methodology.ts';
 import { buildShareLinks } from '../src/lib/share.ts';
 import {
   defaultAlternatePath,
@@ -1155,4 +1156,194 @@ test('Feature comparison hubs derive RIR-verified Native IP and China-route tabl
   assert.equal(cnHub.premiumRows[0]?.vendor, 'GoMami');
   assert.equal(cnHub.premiumRows[0]?.latencies[0]?.label, '36 ms');
   assert.ok(cnHub.description.length <= 160);
+});
+
+test('Methodology overview and VPS archive cross-provider comparison table derive live metrics cleanly', () => {
+  const samplePosts = [
+    {
+      id: 'evoxt-osaka-vps',
+      data: {
+        kind: 'review',
+        draft: false,
+        benchVersion: '0.1.8',
+        reviewType: 'vps',
+        title: 'Evoxt 日本大阪 Premium VPS 测试记录',
+        permalink: '/reviews/evoxt-日本大阪-premium-vps-测试记录-20261216/',
+        description: '大阪实测',
+        vendor: 'Evoxt',
+        country: 'JP',
+        location: '日本大阪',
+        geo: { city: '大阪', latitude: 34.6937, longitude: 135.5023 },
+        publishedAt: '2026-12-16',
+        testedAt: '2026-12-16 22:21 CST',
+        price: '$2.99 / 月起',
+        en: {
+          permalink:
+            '/en/reviews/evoxt-osaka-japan-premium-vps-benchmark-review-20261216/',
+          title: 'Evoxt Osaka Japan Premium VPS Benchmark Review',
+          description: 'Osaka benchmark',
+          location: 'Osaka, Japan',
+          city: 'Osaka',
+          price: 'From $2.99 / mo',
+        },
+        review: {
+          sections: [
+            {
+              title: '系统信息',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '结果'],
+                  rows: [
+                    [
+                      '架构 / 处理器（系统可见）',
+                      'x86_64 / AMD EPYC-Genoa Processor',
+                    ],
+                    ['分配的 vCPU / 进程可用', '1 / 1'],
+                  ],
+                },
+                {
+                  type: 'code',
+                  language: 'vm-cpu-telemetry',
+                  text: JSON.stringify({
+                    st_pct: { avg: 0.42, p95: 1.5, max: 3.18 },
+                    si_pct: { avg: 0.8, p95: 2.1, max: 5.2 },
+                  }),
+                },
+              ],
+            },
+            {
+              title: 'CPU 性能测试',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['sysbench 1.0.20'],
+                  headers: ['线程', '每秒事件数'],
+                  rows: [['1', '3727.48']],
+                },
+              ],
+            },
+            {
+              title: '磁盘性能测试',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['fio 3.43'],
+                  headers: [
+                    '块大小',
+                    '读取（KiB/s）',
+                    '读取 IOPS',
+                    '写入（KiB/s）',
+                    '写入 IOPS',
+                  ],
+                  rows: [['4k', '47498', '11874', '47545', '11886']],
+                },
+              ],
+            },
+            {
+              title: 'IP 质量检测',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '检测结果'],
+                  rows: [['原生 / 广播判定', '广播 IP（注册地 US，定位 JP）']],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
+      id: 'astra-lviv-vps',
+      data: {
+        kind: 'review',
+        draft: false,
+        benchVersion: '0.1.7',
+        reviewType: 'vps',
+        residentialIp: true,
+        title: 'Astra Cloud 乌克兰利沃夫 VPS 测试记录',
+        permalink: '/reviews/astra-cloud-乌克兰利沃夫-vps-测试记录-20261214/',
+        description: '利沃夫家宽实测',
+        vendor: 'Astra Cloud',
+        country: 'UA',
+        location: '乌克兰利沃夫',
+        geo: { city: '利沃夫', latitude: 49.8397, longitude: 24.0297 },
+        publishedAt: '2026-12-14',
+        testedAt: '2026-12-14 20:00 CST',
+        price: '150 UAH / 月起',
+        en: {
+          permalink:
+            '/en/reviews/astra-cloud-lviv-ukraine-vps-benchmark-review-20261214/',
+          title: 'Astra Cloud Lviv, Ukraine VPS Benchmark Review',
+          description: 'Lviv residential ISP benchmark',
+          location: 'Lviv, Ukraine',
+          city: 'Lviv',
+          price: 'From 150 UAH / mo',
+        },
+        review: {
+          sections: [
+            {
+              title: 'CPU 性能测试',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['sysbench 1.0.20'],
+                  headers: ['线程', '每秒事件数'],
+                  rows: [
+                    ['1', '809.22'],
+                    ['2', '1613.37'],
+                  ],
+                },
+              ],
+            },
+            {
+              title: 'IP 质量检测',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '检测结果'],
+                  rows: [['原生 / 广播判定', '原生 IP（UA）']],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ];
+
+  const methodEn = buildMethodologyOverview(samplePosts, 'en');
+  assert.equal(methodEn.path, '/en/methodology/');
+  assert.equal(methodEn.latestBenchVersion, 'v0.1.8');
+  assert.equal(methodEn.vpsCount, 2);
+  assert.equal(methodEn.dedicatedCount, 0);
+  assert.equal(methodEn.residentialIpCount, 1);
+  assert.equal(methodEn.nativeIpCount, 1);
+  assert.ok(methodEn.description.length <= 160);
+
+  const methodZh = buildMethodologyOverview(samplePosts, 'zh');
+  assert.equal(methodZh.path, '/methodology/');
+  assert.ok(methodZh.description.length <= 160);
+
+  const vpsHubEn = buildTopicHubs(samplePosts, 'en').typeHubs.find(
+    (h) => h.key === 'vps',
+  );
+  assert.ok(vpsHubEn?.typeSummary);
+  assert.ok(vpsHubEn.description.length <= 160);
+  assert.ok(!/Geekbench/i.test(vpsHubEn.description));
+  assert.equal(vpsHubEn.typeSummary.lowestUsdMonthly, '$2.99/mo');
+  assert.equal(vpsHubEn.typeSummary.residentialIpCount, 1);
+  assert.equal(vpsHubEn.typeSummary.nativeIpv4Count, 1);
+  assert.equal(
+    vpsHubEn.typeSummary.rows[0]?.sysbenchLabel,
+    'sysbench 3,727 ev/s',
+  );
+  assert.equal(vpsHubEn.typeSummary.rows[0]?.stealLabel, '%st 0.4% / 3.2%');
+  assert.equal(vpsHubEn.typeSummary.rows[0]?.vendorHref, '/en/vendors/evoxt/');
+  assert.equal(
+    vpsHubEn.typeSummary.rows[1]?.sysbenchLabel,
+    'sysbench 809 / 1,613 (2T)',
+  );
+  assert.equal(vpsHubEn.typeSummary.rows[1]?.ipKindLabel, 'Residential ISP');
 });

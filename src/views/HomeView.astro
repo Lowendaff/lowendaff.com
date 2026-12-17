@@ -110,6 +110,13 @@ const featureHubLinks = getFeatureHubLinks(locale);
               </span>
             </a>
           )}
+          <a
+            class="tag quick-hub-pill"
+            href={localePath('/methodology/', locale)}
+          >
+            <Icon name="terminal-box-line" size={13} />
+            <span>{isEn ? 'Methodology' : '测评口径'}</span>
+          </a>
         </nav>
         <RecordList
           records={records}

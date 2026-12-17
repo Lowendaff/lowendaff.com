@@ -307,6 +307,10 @@ const featuredVendors = vendorHubs.filter((v) =>
         </h2>
       </div>
       <div class="more-hubs-tags">
+        <a class="tag" href={localePath('/methodology/', locale)}>
+          <Icon name="terminal-box-line" size={13} />
+          <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
+        </a>
         <a class="tag" href={residentialIpHref}>
           <Icon name="home-4-line" size={13} />
           <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>

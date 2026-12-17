@@ -68,6 +68,7 @@ test('strict configuration and canonical URL boundaries', () => {
   for (const hubUrl of [
     `${home}ip/`,
     `${home}probe/`,
+    `${home}methodology/`,
     `${home}vps/`,
     `${home}dedicated/`,
     `${home}residential-ip-vps/`,
@@ -78,6 +79,7 @@ test('strict configuration and canonical URL boundaries', () => {
     `${home}en/`,
     `${home}en/ip/`,
     `${home}en/probe/`,
+    `${home}en/methodology/`,
     `${home}en/vps/`,
     `${home}en/residential-ip-vps/`,
     `${home}en/native-ip-vps/`,

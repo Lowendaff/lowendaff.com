@@ -45,7 +45,12 @@ const vendors = [
 const homeHref = localePath('/', locale);
 const tagsHref = localePath('/tags/', locale);
 const mapHref = localePath('/map/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const vendorSummary = hub.kind === 'vendor' ? hub.vendorSummary : undefined;
+const typeSummary = hub.kind === 'type' ? hub.typeSummary : undefined;
 const displayVendorName =
   hub.kind === 'vendor' ? vendorDisplayName(hub.key, locale) : '';
 const featureHubLinks = getFeatureHubLinks(locale);
@@ -101,6 +106,10 @@ const featureHubLinks = getFeatureHubLinks(locale);
               {fh.shortLabel}
             </a>
           ))}
+        <a class="button secondary" href={methodologyHref}>
+          <Icon name="terminal-box-line" size={16} />
+          {isEn ? 'Methodology' : '测评口径'}
+        </a>
         <a class="button secondary" href={mapHref}>
           <Icon name="earth-2-line" size={16} />
           {t.navMap}
@@ -387,6 +396,258 @@ const featureHubLinks = getFeatureHubLinks(locale);
           </div>
         </section>
       </>
+    )}
+
+    {typeSummary && typeSummary.rows.length > 0 && (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id="benchmark-index"
+        aria-labelledby="benchmark-index-heading"
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id="benchmark-index-heading">
+              {hub.reviewType === 'dedicated'
+                ? isEn
+                  ? `Bare-Metal Server Benchmark Comparison (${typeSummary.rows.length} Tested)`
+                  : `独立服务器物理裸机实测对比总表（${typeSummary.rows.length} 台）`
+                : isEn
+                  ? `Cross-Provider VPS Benchmark Comparison (${typeSummary.rows.length} Tested Plans)`
+                  : `跨商家 VPS 实测横向对比总表（${typeSummary.rows.length} 款机型）`}
+            </h2>
+            <a class="feature-vendor-pill" href={methodologyHref}>
+              <Icon name="terminal-box-line" size={12} />
+              <span>
+                {isEn
+                  ? 'How We Test (lowendaff-bench)'
+                  : '查看 lowendaff-bench 实测口径'}
+              </span>
+              <Icon name="right-line" size={12} />
+            </a>
+          </div>
+          <p class="feature-section-note">
+            {hub.reviewType === 'dedicated' ? (
+              isEn ? (
+                <>
+                  Hands-on single-machine test records across{' '}
+                  {typeSummary.cityCount}{' '}
+                  {typeSummary.cityCount === 1 ? 'city' : 'cities'} and{' '}
+                  {typeSummary.providerCount}{' '}
+                  {typeSummary.providerCount === 1 ? 'provider' : 'providers'}
+                  {typeSummary.lowestUsdMonthly
+                    ? `, starting from ${typeSummary.lowestUsdMonthly}`
+                    : ''}
+                  . Every server is audited at the hardware bus level for SMBIOS
+                  memory slots, SMART drive hours,{' '}
+                  <code translate="no">fio</code> 4K random IOPS, RIR IP
+                  provenance, and Mainland China return routes—see our{' '}
+                  <a class="table-cell-link" href={methodologyHref}>
+                    testing methodology
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  汇总 {typeSummary.cityCount} 座城市、
+                  {typeSummary.providerCount} 家服务商的物理裸机单机实测数据
+                  {typeSummary.lowestUsdMonthly
+                    ? `（美元套餐 ${typeSummary.lowestUsdMonthly}起）`
+                    : ''}
+                  。每台机器均核验 SMBIOS 内存插槽、SMART 硬盘通电健康、
+                  <code translate="no">fio</code> 4K 随机 IOPS、RIR 顶层 IP
+                  归属与全国三网回程，判读规则详见{' '}
+                  <a class="table-cell-link" href={methodologyHref}>
+                    测评方法与口径
+                  </a>
+                  。
+                </>
+              )
+            ) : isEn ? (
+              <>
+                Hands-on single-machine measurements across{' '}
+                {typeSummary.cityCount} cities and {typeSummary.providerCount}{' '}
+                providers
+                {typeSummary.lowestUsdMonthly
+                  ? `, with USD entry plans starting from ${typeSummary.lowestUsdMonthly}`
+                  : ''}
+                . This index includes{' '}
+                <a class="table-cell-link" href={residentialIpHref}>
+                  {typeSummary.residentialIpCount} verified Residential ISP{' '}
+                  {typeSummary.residentialIpCount === 1 ? 'node' : 'nodes'}
+                </a>
+                ,{' '}
+                <a class="table-cell-link" href={nativeIpHref}>
+                  {typeSummary.nativeIpv4Count} RIR-verified Native IPv4 nodes
+                </a>
+                , and{' '}
+                <a class="table-cell-link" href={premiumNetworkHref}>
+                  {typeSummary.premiumRouteCount} commercial premium China-route
+                  nodes
+                </a>
+                , all measured under our{' '}
+                <a class="table-cell-link" href={methodologyHref}>
+                  lowendaff-bench methodology
+                </a>
+                .
+              </>
+            ) : (
+              <>
+                汇总 {typeSummary.cityCount} 座城市、{typeSummary.providerCount}{' '}
+                家服务商的真实交付云主机单机实测数据
+                {typeSummary.lowestUsdMonthly
+                  ? `（美元起步套餐 ${typeSummary.lowestUsdMonthly}起）`
+                  : ''}
+                。当前档案库包含{' '}
+                <a class="table-cell-link" href={residentialIpHref}>
+                  {typeSummary.residentialIpCount} 台人工核验家宽 IP 机型
+                </a>
+                、
+                <a class="table-cell-link" href={nativeIpHref}>
+                  {typeSummary.nativeIpv4Count} 台 RIR 核验原生 IPv4 机型
+                </a>
+                与{' '}
+                <a class="table-cell-link" href={premiumNetworkHref}>
+                  {typeSummary.premiumRouteCount} 台商业精品网回程机型
+                </a>
+                ，完整采样规范见{' '}
+                <a class="table-cell-link" href={methodologyHref}>
+                  测评方法与口径
+                </a>
+                。
+              </>
+            )}
+          </p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby="benchmark-index-heading"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {hub.reviewType === 'dedicated'
+                    ? isEn
+                      ? 'CPU & sysbench'
+                      : '处理器与 sysbench'
+                    : isEn
+                      ? 'CPU, sysbench & %st (avg/max)'
+                      : '处理器、sysbench 与 %st'}
+                </th>
+                <th scope="col">
+                  {isEn ? '4K Disk IOPS & IP' : '4K IOPS 与 IP 属性'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'China Return Routes' : '中国大陆三网回程'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {typeSummary.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.displayVendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text" translate="no">
+                        {row.cpuLabel}
+                      </span>
+                      {(row.sysbenchLabel || row.stealLabel) && (
+                        <span class="vendor-iops-text mono" translate="no">
+                          {[row.sysbenchLabel, row.stealLabel]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text mono">
+                        {row.diskIopsLabel}
+                      </span>
+                      <div class="vendor-stream-row">
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            (row.isResidentialIp || row.v4Native) &&
+                              'is-highlight',
+                          ]}
+                        >
+                          {row.ipKindLabel}
+                        </span>
+                        <span
+                          class:list={[
+                            'vendor-stream-pill',
+                            `is-${row.netflix.status}`,
+                          ]}
+                        >
+                          <Icon
+                            name={
+                              row.netflix.status === 'ok'
+                                ? 'check-line'
+                                : row.netflix.status === 'no'
+                                  ? 'close-line'
+                                  : 'information-line'
+                            }
+                            size={13}
+                          />
+                          <span>NF {row.netflix.label}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <ul class="vendor-route-list">
+                      {row.routes.map((c) => (
+                        <li class:list={['vendor-route-item', `is-${c.tier}`]}>
+                          <span class="vendor-carrier-badge">
+                            {c.carrierLabel}
+                          </span>
+                          <span class="mono">{c.routeLabel}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     )}
 
     <RecordList

@@ -6,6 +6,7 @@ import {
   buildNativeIpHub,
   buildResidentialIpHub,
 } from '../lib/feature-hubs';
+import { buildMethodologyOverview } from '../lib/methodology';
 import { ipCheckLive, probeLive, siteIndexable } from '../lib/site';
 import { markdownText, siteIdentity } from '../lib/seo';
 import { reviewTypeLabels } from '../lib/review-types';
@@ -17,6 +18,9 @@ export const GET: APIRoute = async ({ site }) => {
   const resHub = siteIndexable ? buildResidentialIpHub(posts, 'zh') : null;
   const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'zh') : null;
   const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'zh') : null;
+  const methodOverview = siteIndexable
+    ? buildMethodologyOverview(posts, 'zh')
+    : null;
   const url = (path: string) => new URL(path, site).href;
   const lines = [
     `# ${siteIdentity.name}`,
@@ -28,6 +32,11 @@ export const GET: APIRoute = async ({ site }) => {
           '## 站点入口',
           '',
           `- [首页](${url('/')}): VPS 与独立服务器测试记录。`,
+          ...(methodOverview
+            ? [
+                `- [${markdownText(methodOverview.title)}](${url(methodOverview.path)}): ${markdownText(methodOverview.lead)}`,
+              ]
+            : []),
           `- [奇葩小国](${url('/exotic/')}): 冷门国家、孤岛海缆与稀有自治域测试记录。`,
           ...(posts.length
             ? [

@@ -10,6 +10,7 @@ import {
   buildNativeIpHub,
   buildResidentialIpHub,
 } from '../../lib/feature-hubs';
+import { buildMethodologyOverview } from '../../lib/methodology';
 
 /** Optional English discovery aid; canonical HTML pages remain the source of truth. */
 export const GET: APIRoute = async ({ site }) => {
@@ -18,6 +19,9 @@ export const GET: APIRoute = async ({ site }) => {
   const resHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
   const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
   const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
+  const methodOverview = siteIndexable
+    ? buildMethodologyOverview(posts, 'en')
+    : null;
   const url = (path: string) => new URL(path, site).href;
   const lines = [
     `# ${siteIdentity.name} (English)`,
@@ -29,6 +33,11 @@ export const GET: APIRoute = async ({ site }) => {
           '## Entry Points',
           '',
           `- [Home](${url('/en/')}): Global VPS & dedicated server benchmark archive.`,
+          ...(methodOverview
+            ? [
+                `- [${markdownText(methodOverview.title)}](${url(methodOverview.path)}): ${markdownText(methodOverview.lead)}`,
+              ]
+            : []),
           `- [Exotic Atlas](${url('/en/exotic/')}): Offbeat countries, submarine cables, and rare ASN benchmarks.`,
           `- [Globe Map](${url('/en/map/')}): Interactive 3D city-level benchmark locator.`,
           `- [Tag Cloud](${url('/en/tags/')}): Cross-filter benchmarks by provider, country, and server category.`,

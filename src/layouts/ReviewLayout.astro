@@ -116,6 +116,7 @@ const { articles: relatedRecords, inferredTopics } = buildRecommendations(
 
 const homeHref = localePath('/', locale);
 const tagsHref = localePath('/tags/', locale);
+const methodologyHref = localePath('/methodology/', locale);
 const typeSectionLabel = isEn ? `${typeLabel} Benchmarks` : `${typeLabel} 测评`;
 const ccDeedUrl = isEn
   ? 'https://creativecommons.org/licenses/by/4.0/'
@@ -339,8 +340,25 @@ const chapterIcon: Record<string, string> = {
                   <span>{isEn ? 'Sampled At' : '实测采样'}</span>
                 </dt>
                 <dd class="review-introduction">
-                  {isEn ? 'Tested: ' : '测试时间：'}
-                  <strong>{p.testedAt}</strong>
+                  <span class="notion-prop-inline">
+                    <span>
+                      {isEn ? 'Tested: ' : '测试时间：'}
+                      <strong>{p.testedAt}</strong>
+                    </span>
+                    <span class="prop-dot" aria-hidden="true">
+                      ·
+                    </span>
+                    <a class="notion-prop-link" href={methodologyHref}>
+                      <span class="mono" translate="no">
+                        {p.benchVersion
+                          ? `lowendaff-bench v${p.benchVersion}`
+                          : isEn
+                            ? 'Methodology'
+                            : '测评口径'}
+                      </span>
+                      <Icon name="right-line" size={13} />
+                    </a>
+                  </span>
                 </dd>
               </div>
             )}

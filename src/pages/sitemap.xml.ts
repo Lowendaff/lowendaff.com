@@ -50,6 +50,7 @@ export const GET: APIRoute = async ({ site }) => {
         { path: '/ip/', lastmod: undefined },
         { path: '/probe/', lastmod: undefined },
         { path: '/ads/', lastmod: undefined },
+        { path: '/methodology/', lastmod: latestAll },
         ...zhHubs.map((hub) => ({
           path: hub.path,
           lastmod: hub.lastmod || undefined,
@@ -77,6 +78,7 @@ export const GET: APIRoute = async ({ site }) => {
         { path: '/en/ip/', lastmod: undefined },
         { path: '/en/probe/', lastmod: undefined },
         { path: '/en/ads/', lastmod: undefined },
+        { path: '/en/methodology/', lastmod: latestAll },
         ...enHubs.map((hub) => ({
           path: hub.path,
           lastmod: hub.lastmod || undefined,
