@@ -1346,4 +1346,41 @@ test('Methodology overview and VPS archive cross-provider comparison table deriv
     'sysbench 809 / 1,613 (2T)',
   );
   assert.equal(vpsHubEn.typeSummary.rows[1]?.ipKindLabel, 'Residential ISP');
+
+  const multiCountryPosts = [
+    samplePosts[0],
+    {
+      ...samplePosts[0],
+      id: 'nnc-tokyo-vps',
+      data: {
+        ...samplePosts[0].data,
+        vendor: 'NNC',
+        country: 'JP',
+        reviewType: 'dedicated',
+        geo: { city: '东京', latitude: 35.6762, longitude: 139.6503 },
+        en: {
+          ...samplePosts[0].data.en,
+          city: 'Tokyo',
+          location: 'Tokyo, Japan',
+        },
+      },
+    },
+  ];
+  const jpHubEn = buildTopicHubs(multiCountryPosts, 'en').countryHubs.find(
+    (h) => h.key === 'JP',
+  );
+  assert.ok(jpHubEn?.typeSummary);
+  assert.equal(jpHubEn.countryName, 'Japan');
+  assert.equal(jpHubEn.typeSummary.rows.length, 2);
+  assert.equal(jpHubEn.typeSummary.cityCount, 2);
+  assert.equal(jpHubEn.typeSummary.providerCount, 2);
+  assert.equal(jpHubEn.typeSummary.hasMixedReviewTypes, true);
+  assert.ok(jpHubEn.description.length <= 160);
+  const jpHubZh = buildTopicHubs(multiCountryPosts, 'zh').countryHubs.find(
+    (h) => h.key === 'JP',
+  );
+  assert.equal(
+    jpHubZh?.seoTitle,
+    '日本 VPS 与独立服务器实测汇总（三网回程 / 流媒体解锁） · LowEndAFF',
+  );
 });

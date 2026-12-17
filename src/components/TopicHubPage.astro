@@ -50,7 +50,8 @@ const residentialIpHref = localePath('/residential-ip-vps/', locale);
 const nativeIpHref = localePath('/native-ip-vps/', locale);
 const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const vendorSummary = hub.kind === 'vendor' ? hub.vendorSummary : undefined;
-const typeSummary = hub.kind === 'type' ? hub.typeSummary : undefined;
+const typeSummary =
+  hub.kind === 'type' || hub.kind === 'country' ? hub.typeSummary : undefined;
 const displayVendorName =
   hub.kind === 'vendor' ? vendorDisplayName(hub.key, locale) : '';
 const featureHubLinks = getFeatureHubLinks(locale);
@@ -407,13 +408,17 @@ const featureHubLinks = getFeatureHubLinks(locale);
         <div class="feature-section-head">
           <div class="vendor-section-head">
             <h2 id="benchmark-index-heading">
-              {hub.reviewType === 'dedicated'
+              {hub.kind === 'country'
                 ? isEn
-                  ? `Bare-Metal Server Benchmark Comparison (${typeSummary.rows.length} Tested)`
-                  : `独立服务器物理裸机实测对比总表（${typeSummary.rows.length} 台）`
-                : isEn
-                  ? `Cross-Provider VPS Benchmark Comparison (${typeSummary.rows.length} Tested Plans)`
-                  : `跨商家 VPS 实测横向对比总表（${typeSummary.rows.length} 款机型）`}
+                  ? `${hub.countryName ?? hub.key} Server Benchmark Comparison (${typeSummary.rows.length} Tested Nodes)`
+                  : `${hub.countryName ?? hub.key} 服务器实测横向对比总表（${typeSummary.rows.length} 款机型）`
+                : hub.reviewType === 'dedicated'
+                  ? isEn
+                    ? `Bare-Metal Server Benchmark Comparison (${typeSummary.rows.length} Tested)`
+                    : `独立服务器物理裸机实测对比总表（${typeSummary.rows.length} 台）`
+                  : isEn
+                    ? `Cross-Provider VPS Benchmark Comparison (${typeSummary.rows.length} Tested Plans)`
+                    : `跨商家 VPS 实测横向对比总表（${typeSummary.rows.length} 款机型）`}
             </h2>
             <a class="feature-vendor-pill" href={methodologyHref}>
               <Icon name="terminal-box-line" size={12} />
@@ -426,7 +431,76 @@ const featureHubLinks = getFeatureHubLinks(locale);
             </a>
           </div>
           <p class="feature-section-note">
-            {hub.reviewType === 'dedicated' ? (
+            {hub.kind === 'country' ? (
+              isEn ? (
+                <>
+                  Hands-on single-machine measurements in{' '}
+                  {hub.countryName ?? hub.key} ({cities.join(', ')}) across{' '}
+                  {typeSummary.providerCount}{' '}
+                  {typeSummary.providerCount === 1 ? 'provider' : 'providers'}
+                  {typeSummary.lowestUsdMonthly
+                    ? `, with USD entry plans starting from ${typeSummary.lowestUsdMonthly}`
+                    : ''}
+                  . Includes{' '}
+                  {typeSummary.residentialIpCount > 0 && (
+                    <>
+                      <a class="table-cell-link" href={residentialIpHref}>
+                        {typeSummary.residentialIpCount} verified Residential
+                        ISP{' '}
+                        {typeSummary.residentialIpCount === 1
+                          ? 'node'
+                          : 'nodes'}
+                      </a>
+                      ,{' '}
+                    </>
+                  )}
+                  <a class="table-cell-link" href={nativeIpHref}>
+                    {typeSummary.nativeIpv4Count} RIR-verified Native IPv4{' '}
+                    {typeSummary.nativeIpv4Count === 1 ? 'node' : 'nodes'}
+                  </a>
+                  , and{' '}
+                  <a class="table-cell-link" href={premiumNetworkHref}>
+                    {typeSummary.premiumRouteCount} commercial premium
+                    China-route{' '}
+                    {typeSummary.premiumRouteCount === 1 ? 'node' : 'nodes'}
+                  </a>
+                  , all measured under our{' '}
+                  <a class="table-cell-link" href={methodologyHref}>
+                    lowendaff-bench methodology
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  汇总{hub.countryName ?? hub.key}（{cities.join('、')}）
+                  {typeSummary.providerCount} 家服务商的单机实测数据
+                  {typeSummary.lowestUsdMonthly
+                    ? `（美元起步套餐 ${typeSummary.lowestUsdMonthly}起）`
+                    : ''}
+                  。当前地区包含{' '}
+                  {typeSummary.residentialIpCount > 0 && (
+                    <>
+                      <a class="table-cell-link" href={residentialIpHref}>
+                        {typeSummary.residentialIpCount} 台人工核验家宽 IP 机型
+                      </a>
+                      、
+                    </>
+                  )}
+                  <a class="table-cell-link" href={nativeIpHref}>
+                    {typeSummary.nativeIpv4Count} 台 RIR 核验原生 IPv4 机型
+                  </a>
+                  与{' '}
+                  <a class="table-cell-link" href={premiumNetworkHref}>
+                    {typeSummary.premiumRouteCount} 台商业精品网回程机型
+                  </a>
+                  ，完整采样规范见{' '}
+                  <a class="table-cell-link" href={methodologyHref}>
+                    测评方法与口径
+                  </a>
+                  。
+                </>
+              )
+            ) : hub.reviewType === 'dedicated' ? (
               isEn ? (
                 <>
                   Hands-on single-machine test records across{' '}
@@ -564,6 +638,11 @@ const featureHubLinks = getFeatureHubLinks(locale);
                       </span>
                     </a>
                     <div class="vendor-node-sub">
+                      {typeSummary.hasMixedReviewTypes && (
+                        <span class="review-type-label" translate="no">
+                          {row.reviewTypeLabel}
+                        </span>
+                      )}
                       <a class="feature-vendor-pill" href={row.vendorHref}>
                         <Icon name="building-2-line" size={12} />
                         <span>{isEn ? 'Provider Hub' : '商家页'}</span>
