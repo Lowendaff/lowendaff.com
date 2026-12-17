@@ -15,7 +15,12 @@ import { getReviewTypeLabel } from '../lib/review-types';
 import { postPath } from '../lib/posts';
 import { stripLeadingFlags } from '../lib/title-clean';
 import { buildRecommendations } from '../lib/related-posts';
-import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildTopicHubs, vendorHubSlug } from '../lib/topic-hubs';
+import {
+  postQualifiesForChinaRoutesHub,
+  postQualifiesForNativeIpHub,
+  postQualifiesForResidentialIpHub,
+} from '../lib/feature-hubs';
 import ArticleTopAds from '../components/ads/ArticleTopAds.astro';
 import ArticleBottomAds from '../components/ads/ArticleBottomAds.astro';
 import ArticleSidebarAds from '../components/ads/ArticleSidebarAds.astro';
@@ -70,6 +75,38 @@ const canonicalHref = new URL(currentPath, Astro.site).href;
 const allCollectionPosts = await getCollection('posts');
 const hubs = buildTopicHubs(allCollectionPosts, locale);
 const typeCategoryHref = hubs.typeHubHref(p.reviewType);
+const vendorSlug = vendorHubSlug(p.vendor);
+const vendorHub = hubs.vendorHubs.find((h) => h.slug === vendorSlug);
+const vendorHref = hubs.vendorHubHref(p.vendor);
+const countryHub = p.country
+  ? hubs.countryHubs.find((h) => h.key === p.country.trim().toUpperCase())
+  : undefined;
+const relatedComparisonHubs = [
+  ...(postQualifiesForResidentialIpHub(post)
+    ? [
+        {
+          href: localePath('/residential-ip-vps/', locale),
+          label: isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForNativeIpHub(post)
+    ? [
+        {
+          href: localePath('/native-ip-vps/', locale),
+          label: isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForChinaRoutesHub(post)
+    ? [
+        {
+          href: localePath('/premium-network-vps/', locale),
+          label: isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比',
+        },
+      ]
+    : []),
+];
 const { articles: relatedRecords, inferredTopics } = buildRecommendations(
   post,
   allCollectionPosts,
@@ -117,7 +154,12 @@ const chapterIcon: Record<string, string> = {
       name: typeSectionLabel,
       path: typeCategoryHref,
     },
-    { name: displayVendor, path: currentPath },
+    ...(vendorHub
+      ? [
+          { name: displayVendor, path: vendorHub.path },
+          { name: displayLocation, path: currentPath },
+        ]
+      : [{ name: displayVendor, path: currentPath }]),
   ]}
   article={{
     publishedAt: p.publishedAt,
@@ -140,9 +182,19 @@ const chapterIcon: Record<string, string> = {
       <Icon name="right-line" size={14} />
       <a href={typeCategoryHref}>{typeSectionLabel}</a>
       <Icon name="right-line" size={14} />
-      <span class="breadcrumb-current" translate="no">
-        {displayVendor}
-      </span>
+      {vendorHub ? (
+        <>
+          <a href={vendorHub.path} translate="no">
+            {displayVendor}
+          </a>
+          <Icon name="right-line" size={14} />
+          <span class="breadcrumb-current">{displayLocation}</span>
+        </>
+      ) : (
+        <span class="breadcrumb-current" translate="no">
+          {displayVendor}
+        </span>
+      )}
     </nav>
 
     <div class="review-grid complete-review-grid">
@@ -177,14 +229,70 @@ const chapterIcon: Record<string, string> = {
             </div>
             <div class="notion-prop-row">
               <dt>
+                <Icon name="building-2-line" size={15} />
+                <span>{isEn ? 'Provider' : '服务商'}</span>
+              </dt>
+              <dd>
+                <a class="notion-prop-link" href={vendorHref}>
+                  <span translate="no">{displayVendor}</span>
+                  {vendorHub && (
+                    <span class="notion-prop-count">
+                      {vendorHub.posts.length > 1
+                        ? isEn
+                          ? `${vendorHub.posts.length} benchmarks`
+                          : `${vendorHub.posts.length} 篇实测`
+                        : isEn
+                          ? 'Provider Guide'
+                          : '商家指南'}
+                    </span>
+                  )}
+                  <Icon name="right-line" size={13} />
+                </a>
+              </dd>
+            </div>
+            {relatedComparisonHubs.length > 0 && (
+              <div class="notion-prop-row">
+                <dt>
+                  <Icon name="sparkles-line" size={15} />
+                  <span>{isEn ? 'Comparison' : '对比专题'}</span>
+                </dt>
+                <dd>
+                  <span class="notion-prop-inline">
+                    {relatedComparisonHubs.map((item, idx) => (
+                      <>
+                        {idx > 0 && (
+                          <span class="prop-dot" aria-hidden="true">
+                            ·
+                          </span>
+                        )}
+                        <a class="notion-prop-link" href={item.href}>
+                          <span>{item.label}</span>
+                          <Icon name="right-line" size={13} />
+                        </a>
+                      </>
+                    ))}
+                  </span>
+                </dd>
+              </div>
+            )}
+            <div class="notion-prop-row">
+              <dt>
                 <Icon name="location-line" size={15} />
                 <span>{isEn ? 'Location' : '地区'}</span>
               </dt>
               <dd>
-                <span class="notion-prop-inline">
-                  <Flag code={p.country} size={14} />
-                  <span>{displayLocation}</span>
-                </span>
+                {countryHub ? (
+                  <a class="notion-prop-link" href={countryHub.path}>
+                    <Flag code={p.country} size={14} />
+                    <span>{displayLocation}</span>
+                    <Icon name="right-line" size={13} />
+                  </a>
+                ) : (
+                  <span class="notion-prop-inline">
+                    <Flag code={p.country} size={14} />
+                    <span>{displayLocation}</span>
+                  </span>
+                )}
               </dd>
             </div>
             <div class="notion-prop-row">

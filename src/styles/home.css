@@ -208,6 +208,23 @@
     gap: 8px 16px;
   }
 }
+.quick-hubs-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.quick-hub-pill {
+  background: var(--surface);
+  transition: var(--transition-ui);
+}
+.quick-hub-pill:hover {
+  background: var(--subtle);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
 @media (max-width: 520px) {
   .friend-grid {
     grid-template-columns: minmax(0, 1fr);

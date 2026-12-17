@@ -225,12 +225,16 @@ if (root) {
       document.querySelector<HTMLButtonElement>('[data-clear-tags]');
     if (reset) reset.disabled = !merchant && !country && !reviewType;
     const selection = document.querySelector('[data-selection-summary]');
+    const merchantChip = chips.find(
+      (chip) =>
+        chip.dataset.tagKind === 'merchant' &&
+        chip.dataset.tagValue === merchant,
+    );
+    const countryChip = chips.find(
+      (chip) =>
+        chip.dataset.tagKind === 'country' && chip.dataset.tagValue === country,
+    );
     if (selection) {
-      const countryChip = chips.find(
-        (chip) =>
-          chip.dataset.tagKind === 'country' &&
-          chip.dataset.tagValue === country,
-      );
       selection.textContent =
         [
           reviewType ? getReviewTypeLabel(reviewType, locale) : '',
@@ -239,6 +243,43 @@ if (root) {
         ]
           .filter(Boolean)
           .join(' · ') || (isEn ? 'All records' : '全部记录');
+    }
+    const merchantHubLink = document.querySelector<HTMLAnchorElement>(
+      '[data-merchant-hub-link]',
+    );
+    const merchantHubText = document.querySelector<HTMLElement>(
+      '[data-merchant-hub-text]',
+    );
+    if (merchantHubLink && merchantHubText) {
+      const hubHref = merchant ? merchantChip?.dataset.hubHref : '';
+      if (merchant && hubHref) {
+        merchantHubLink.href = hubHref;
+        merchantHubText.textContent = isEn
+          ? `Open ${merchant} Hub`
+          : `进入 ${merchant} 商家聚合页`;
+        merchantHubLink.hidden = false;
+      } else {
+        merchantHubLink.hidden = true;
+      }
+    }
+    const countryHubLink = document.querySelector<HTMLAnchorElement>(
+      '[data-country-hub-link]',
+    );
+    const countryHubText = document.querySelector<HTMLElement>(
+      '[data-country-hub-text]',
+    );
+    if (countryHubLink && countryHubText) {
+      const hubHref = country ? countryChip?.dataset.hubHref : '';
+      const countryLabelText = countryChip?.dataset.tagLabel || country;
+      if (country && hubHref) {
+        countryHubLink.href = hubHref;
+        countryHubText.textContent = isEn
+          ? `Open ${countryLabelText} Hub`
+          : `进入${countryLabelText}地区聚合页`;
+        countryHubLink.hidden = false;
+      } else {
+        countryHubLink.hidden = true;
+      }
     }
     const url = new URL(location.href);
     // Retired search parameters must not leave invisible filters behind.
@@ -288,7 +329,7 @@ if (root) {
     tab.addEventListener('click', () => selectTab(tab));
   });
   bindRovingTabs(tabs, (_, tab) => selectTab(tab));
-  chips.forEach((chip) =>
+  chips.forEach((chip) => {
     chip.addEventListener('click', () => {
       const value = chip.dataset.tagValue || '';
       if (chip.dataset.tagKind === 'merchant')
@@ -296,8 +337,12 @@ if (root) {
       else country = country === value ? '' : value;
       page = 1;
       render('push');
-    }),
-  );
+    });
+    chip.addEventListener('dblclick', () => {
+      const hubHref = chip.dataset.hubHref;
+      if (hubHref) location.assign(hubHref);
+    });
+  });
   allCountriesButtons.forEach((button) =>
     button.addEventListener('click', () => {
       if (!country) return;

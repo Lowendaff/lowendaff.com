@@ -5,8 +5,10 @@ import Icon from '../components/Icon.astro';
 import Flag from '../components/Flag.astro';
 import RecordList from '../components/RecordList.astro';
 import ReviewTypeFilter from '../components/ReviewTypeFilter.astro';
-import { localePath, ui, type Locale } from '../lib/i18n';
+import { localePath, ui, vendorDisplayName, type Locale } from '../lib/i18n';
 import { recordTags, countryLabel, getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { getFeatureHubLinks } from '../lib/feature-hubs';
 import '../styles/directory.css';
 
 interface Props {
@@ -17,7 +19,14 @@ const locale: Locale = Astro.props.locale ?? 'zh';
 const isEn = locale === 'en';
 const t = ui(locale);
 
-const records = getRecords(await getCollection('posts'), locale);
+const allPosts = await getCollection('posts');
+const records = getRecords(allPosts, locale);
+const { vendorHubs, countryHubs, typeHubs } = buildTopicHubs(allPosts, locale);
+const featureHubLinks = getFeatureHubLinks(locale);
+const vendorHubByDisplay = new Map(
+  vendorHubs.map((hub) => [vendorDisplayName(hub.key, locale), hub]),
+);
+const countryHubByCode = new Map(countryHubs.map((hub) => [hub.key, hub]));
 const merchants = recordTags(records, 'merchant', locale);
 const countries = recordTags(records, 'countryTag', locale);
 const maxCount = Math.max(
@@ -119,8 +128,8 @@ const tagsHref = localePath('/tags/', locale);
                 <Icon name="hand-grab-line" size={14} />
                 <span>
                   {isEn
-                    ? 'Drag canvas to pan · Drag nodes freely'
-                    : '按住星空漫游 · 标签可自由拖动'}
+                    ? 'Click to combine filters · Double-click or use bar below for hub'
+                    : '点击组合筛选 · 双击或点下方按钮进入聚合页'}
                 </span>
               </span>
               <button
@@ -158,6 +167,7 @@ const tagsHref = localePath('/tags/', locale);
                   ]}
                   data-tag-kind="merchant"
                   data-tag-value={value}
+                  data-hub-href={vendorHubByDisplay.get(value)?.path}
                   aria-pressed="false"
                 >
                   <Icon name="building-2-line" size={14} />
@@ -178,6 +188,7 @@ const tagsHref = localePath('/tags/', locale);
                   data-tag-kind="country"
                   data-tag-value={value}
                   data-tag-label={countryLabel(value, locale)}
+                  data-hub-href={countryHubByCode.get(value)?.path}
                   aria-pressed="false"
                 >
                   <Flag code={value} size={14} />
@@ -198,6 +209,26 @@ const tagsHref = localePath('/tags/', locale);
               <p data-selection-summary aria-live="polite">
                 {isEn ? 'All records' : '全部记录'}
               </p>
+              <a
+                href={tagsHref}
+                class="tag-hub-entry"
+                data-merchant-hub-link
+                hidden
+              >
+                <Icon name="building-2-line" size={14} />
+                <span data-merchant-hub-text></span>
+                <Icon name="arrow-right-line" size={14} />
+              </a>
+              <a
+                href={tagsHref}
+                class="tag-hub-entry is-secondary"
+                data-country-hub-link
+                hidden
+              >
+                <Icon name="earth-2-line" size={14} />
+                <span data-country-hub-text></span>
+                <Icon name="arrow-right-line" size={14} />
+              </a>
               <a href="#reviews" class="text-action" data-tag-results>
                 {isEn
                   ? `View ${records.length} ${records.length === 1 ? 'record' : 'records'}`
@@ -210,6 +241,92 @@ const tagsHref = localePath('/tags/', locale);
             </button>
           </div>
         </section>
+
+        {vendorHubs.length > 0 && (
+          <section
+            class="hub-directory-panel panel"
+            id="provider-hubs"
+            aria-labelledby="hub-directory-heading"
+          >
+            <div class="hub-directory-head">
+              <h2 id="hub-directory-heading">
+                {isEn
+                  ? 'Provider & Topic Aggregation Hubs'
+                  : '商家与专题聚合页直达'}
+              </h2>
+              <span class="subtle-label">
+                {isEn
+                  ? `${vendorHubs.length} provider hubs · ${countryHubs.length} region hubs`
+                  : `${vendorHubs.length} 个商家专题 · ${countryHubs.length} 个地区专题`}
+              </span>
+            </div>
+
+            <div class="hub-directory-group">
+              <span class="hub-directory-label">
+                {isEn ? 'Comparison & Categories' : '对比与分类专题'}
+              </span>
+              <div class="hub-directory-tags">
+                {featureHubLinks.map((fh) => (
+                  <a class="tag hub-dir-tag is-feature" href={fh.href}>
+                    <Icon name={fh.icon} size={13} />
+                    <span>{fh.title}</span>
+                  </a>
+                ))}
+                {typeHubs.map((th) => (
+                  <a class="tag hub-dir-tag" href={th.path}>
+                    <Icon name="server-line" size={13} />
+                    <span>{th.title}</span>
+                    <span class="mono">{th.posts.length}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            <div class="hub-directory-group">
+              <span class="hub-directory-label">
+                {isEn
+                  ? `All Providers (${vendorHubs.length})`
+                  : `全部商家（${vendorHubs.length}）`}
+              </span>
+              <div class="hub-directory-tags">
+                {vendorHubs.map((vh) => (
+                  <a class="tag hub-dir-tag" href={vh.path}>
+                    <Icon name="building-2-line" size={13} />
+                    <span translate="no">
+                      {vendorDisplayName(vh.key, locale)}
+                    </span>
+                    <span class="mono">{vh.posts.length}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+
+            {countryHubs.length > 0 && (
+              <div class="hub-directory-group">
+                <span class="hub-directory-label">
+                  {isEn
+                    ? `Countries & Regions (${countryHubs.length})`
+                    : `国家与地区（${countryHubs.length}）`}
+                </span>
+                <div class="hub-directory-tags">
+                  {countryHubs.map((ch) => (
+                    <a class="tag hub-dir-tag" href={ch.path}>
+                      {ch.countryCode && (
+                        <Flag code={ch.countryCode} size={13} />
+                      )}
+                      <span>
+                        {ch.countryCode
+                          ? countryLabel(ch.countryCode, locale)
+                          : ch.title}
+                      </span>
+                      <span class="mono">{ch.posts.length}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
       </>
     )}
     <RecordList

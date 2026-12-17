@@ -7,6 +7,11 @@ import {
   toIsoDateTimeCst,
 } from '../src/lib/seo.ts';
 import { buildTopicHubs } from '../src/lib/topic-hubs.ts';
+import {
+  buildChinaRoutesHub,
+  buildNativeIpHub,
+  buildResidentialIpHub,
+} from '../src/lib/feature-hubs.ts';
 import { buildShareLinks } from '../src/lib/share.ts';
 import {
   defaultAlternatePath,
@@ -160,9 +165,12 @@ test('Topic hubs enforce quality thresholds before emitting crawlable country or
     ['/vps/'],
   );
   assert.equal(single.countryHubs.length, 0);
-  assert.equal(single.vendorHubs.length, 0);
+  assert.deepEqual(
+    single.vendorHubs.map((h) => h.path),
+    ['/vendors/gomami/'],
+  );
   assert.equal(single.countryHubHref('HK'), '/tags/?country=HK');
-  assert.equal(single.vendorHubHref('GoMami'), '/tags/?merchant=GoMami');
+  assert.equal(single.vendorHubHref('GoMami'), '/vendors/gomami/');
 
   const multi = buildTopicHubs([
     makePost('one', 'HK', 'GoMami'),
@@ -511,7 +519,7 @@ test('Bilingual English structured data, topic hubs, share intents and path help
     ['/en/vps/'],
   );
   assert.equal(singleEn.countryHubHref('HK'), '/en/tags/?country=HK');
-  assert.equal(singleEn.vendorHubHref('物语云'), '/en/tags/?merchant=WuyuIDC');
+  assert.equal(singleEn.vendorHubHref('物语云'), '/en/vendors/wuyuidc/');
 
   const multiEn = buildTopicHubs(
     [makePost('one', 'HK', '物语云'), makePost('two', 'HK', '物语云')],
@@ -648,4 +656,503 @@ test('Title search cleans flags, ranks multi-token title matches deterministical
     { text: '(10Gbps)', match: true },
     { text: ' VPS', match: false },
   ]);
+});
+
+test('Vendor topic hubs derive comparison rows, buying summary, and SERP-fit descriptions from post data', () => {
+  const samplePosts = [
+    {
+      id: 'evoxt-jp-osaka-premium-vps',
+      data: {
+        kind: 'review',
+        draft: false,
+        pinned: true,
+        reviewType: 'vps',
+        title: 'Evoxt 日本大阪 Premium VPS 测试记录',
+        permalink: '/reviews/evoxt-日本大阪-premium-vps-测试记录-20261216/',
+        description: '大阪实测',
+        vendor: 'Evoxt',
+        country: 'JP',
+        location: '日本大阪',
+        geo: { city: '大阪', latitude: 34.6937, longitude: 135.5023 },
+        publishedAt: '2026-12-16',
+        testedAt: '2026-12-16 22:21 CST',
+        price: '$2.99 / 月起',
+        coupon: 'AFF160-lowendaff',
+        affiliate: true,
+        purchaseUrl: 'https://console.evoxt.com/aff.php?aff=160',
+        tags: ['日本', '大陆优化'],
+        terms:
+          '全系标配每周自动异地备份；新用户享 7 天退款保障；支持 Credit Card、PayPal 与 AliPay',
+        en: {
+          permalink:
+            '/en/reviews/evoxt-osaka-japan-premium-vps-benchmark-review-20261216/',
+          title: 'Evoxt Osaka Japan Premium VPS Benchmark Review',
+          description: 'Osaka benchmark',
+          location: 'Osaka, Japan',
+          city: 'Osaka',
+          tags: ['Japan', 'China Optimized'],
+          price: 'From $2.99 / mo',
+          terms:
+            'Includes weekly offsite backups; 7-day money-back guarantee; accepts Credit Card, PayPal, and AliPay',
+        },
+        review: {
+          id: 'evoxt-jp-osaka-premium-vps',
+          legacyAnchors: {},
+          sections: [
+            {
+              id: 'sys',
+              title: '系统信息',
+              level: 2,
+              line: 1,
+              blocks: [
+                {
+                  type: 'table',
+                  id: 'sys-t',
+                  line: 2,
+                  headings: ['实测平台'],
+                  headers: ['项目', '结果'],
+                  rows: [
+                    [
+                      '架构 / 处理器（系统可见）',
+                      'x86_64 / AMD EPYC-Genoa Processor',
+                    ],
+                    ['分配的 vCPU / 进程可用', '1 / 1（配额无额外限制）'],
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'disk',
+              title: '磁盘性能测试',
+              level: 2,
+              line: 10,
+              blocks: [
+                {
+                  type: 'table',
+                  id: 'fio-t',
+                  line: 11,
+                  headings: ['fio 3.43'],
+                  headers: [
+                    '块大小',
+                    '读取（KiB/s）',
+                    '读取 IOPS',
+                    '写入（KiB/s）',
+                    '写入 IOPS',
+                  ],
+                  rows: [['4k', '47498', '11874', '47545', '11886']],
+                },
+              ],
+            },
+            {
+              id: 'ipq',
+              title: 'IP 质量检测',
+              level: 2,
+              line: 20,
+              blocks: [
+                {
+                  type: 'table',
+                  id: 'ipq-t',
+                  line: 21,
+                  headings: ['IPv4 基础属性与归属'],
+                  headers: ['项目', '检测结果'],
+                  rows: [
+                    ['路由宣告 ASN', 'AS149440'],
+                    ['RIR 网段登记标识（org）', 'Evoxt Sdn. Bhd.'],
+                    ['原生 / 广播判定', '广播 IP（注册地 US，定位 JP）'],
+                  ],
+                },
+              ],
+            },
+            {
+              id: 'unlock',
+              title: '服务解锁测试',
+              level: 2,
+              line: 30,
+              blocks: [
+                {
+                  type: 'table',
+                  id: 'unlock-t',
+                  line: 31,
+                  headings: ['IPv4', 'Multination'],
+                  headers: ['服务', '状态', '区域', '解锁方式', '检测备注'],
+                  rows: [
+                    ['Netflix', '可用', 'JP', '原生', '—'],
+                    ['Disney+', '可用', 'JP', '原生', '—'],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
+      id: 'evoxt-my-kl-premium-vps',
+      data: {
+        kind: 'review',
+        draft: false,
+        pinned: true,
+        reviewType: 'vps',
+        title: 'Evoxt 马来西亚吉隆坡 Malaysia Premium VPS 测试记录',
+        permalink:
+          '/reviews/evoxt-马来西亚吉隆坡-malaysia-premium-vps-测试记录-20261203/',
+        description: '吉隆坡实测',
+        vendor: 'Evoxt',
+        country: 'MY',
+        location: '马来西亚吉隆坡',
+        geo: { city: '吉隆坡', latitude: 3.139, longitude: 101.6869 },
+        publishedAt: '2026-12-03',
+        testedAt: '2026-12-03 18:39 CST',
+        price: '$2.99 / 月起',
+        coupon: 'AFF160-lowendaff',
+        en: {
+          permalink:
+            '/en/reviews/evoxt-kuala-lumpur-malaysia-premium-vps-benchmark-review-20261203/',
+          title: 'Evoxt Kuala Lumpur Malaysia Premium VPS Benchmark Review',
+          description: 'KL benchmark',
+          location: 'Kuala Lumpur, Malaysia',
+          city: 'Kuala Lumpur',
+          price: 'From $2.99 / mo',
+        },
+      },
+    },
+  ];
+
+  const enHub = buildTopicHubs(samplePosts, 'en').vendorHubs[0];
+  assert.ok(enHub);
+  assert.equal(enHub.heading, 'Evoxt VPS Review & City Benchmarks');
+  assert.match(
+    enHub.seoTitle,
+    /Evoxt VPS Review & Benchmarks: Osaka & Kuala Lumpur/,
+  );
+  assert.ok(
+    enHub.description.length <= 160,
+    `Expected concise EN meta description <= 160 chars, got ${enHub.description.length}`,
+  );
+  assert.equal(enHub.vendorSummary?.buying.coupon, 'AFF160-lowendaff');
+  assert.match(enHub.vendorSummary?.buying.asnLabel ?? '', /AS149440/);
+  assert.equal(
+    enHub.vendorSummary?.rows[0]?.diskIopsLabel,
+    '11.9k / 11.9k IOPS',
+  );
+  assert.equal(enHub.vendorSummary?.rows[0]?.netflix.label, 'JP');
+});
+
+test('Feature comparison hubs derive RIR-verified Native IP and China-route tables from post data', () => {
+  const samplePosts = [
+    {
+      id: 'isp-native-ua',
+      data: {
+        kind: 'review',
+        draft: false,
+        reviewType: 'vps',
+        title: 'Astra Cloud 乌克兰利沃夫 VPS 测试记录',
+        permalink: '/reviews/astra-cloud-乌克兰利沃夫-vps-测试记录-20261214/',
+        description: '利沃夫家宽实测',
+        vendor: 'Astra Cloud',
+        country: 'UA',
+        location: '乌克兰利沃夫',
+        geo: { city: '利沃夫', latitude: 49.8397, longitude: 24.0297 },
+        tags: ['家宽', '原生IP'],
+        publishedAt: '2026-12-14',
+        testedAt: '2026-12-14 20:00 CST',
+        price: '150 UAH / 月起',
+        en: {
+          permalink:
+            '/en/reviews/astra-cloud-lviv-ukraine-vps-benchmark-review-20261214/',
+          title: 'Astra Cloud Lviv, Ukraine VPS Benchmark Review',
+          description: 'Lviv residential ISP benchmark',
+          location: 'Lviv, Ukraine',
+          city: 'Lviv',
+          tags: ['Residential ISP', 'Native IP'],
+          price: 'From 150 UAH / mo',
+        },
+        review: {
+          sections: [
+            {
+              title: '系统信息',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '结果'],
+                  rows: [
+                    ['架构 / 处理器', 'x86_64 · QEMU Virtual CPU'],
+                    ['分配的 vCPU / 进程可用', '1 vCPU / 1'],
+                  ],
+                },
+              ],
+            },
+            {
+              title: 'IP 质量检测',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '检测结果'],
+                  rows: [
+                    ['原生 / 广播判定', '原生 IP（UA）'],
+                    ['路由宣告 ASN', 'AS49824'],
+                    ['RIR 网段登记标识（org）', 'PC Astra-net'],
+                    ['区域互联网注册机构（RIR）', 'RIPE'],
+                    ['ASN 类型', '商业网络（Business）'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headers: ['数据源', '评估结果'],
+                  rows: [
+                    ['Scamalytics', '0 / 100（低风险）'],
+                    ['ProxyCheck', '0 / 100（低风险）'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headers: ['风险维度', '核验源数', '标记情况'],
+                  rows: [
+                    ['代理（Proxy）', '2', '未命中'],
+                    ['VPN', '2', '未命中'],
+                    ['机房属性（Datacenter）', '1', '未命中'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headers: ['邮件服务商', '连通状态'],
+                  rows: [
+                    ['Gmail', '可达（SMTP 220）'],
+                    ['Outlook', '可达（SMTP 220）'],
+                  ],
+                },
+              ],
+            },
+            {
+              title: '路由追踪',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['IPv4', '北京联通 169'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    [
+                      '2',
+                      '129.250.*.*',
+                      'AS1299',
+                      'Arelion',
+                      'Frankfurt',
+                      '24.5',
+                    ],
+                    [
+                      '5',
+                      '219.158.*.*',
+                      'AS4837',
+                      'China Unicom',
+                      'Beijing',
+                      '155.4',
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    {
+      id: 'premium-jp',
+      data: {
+        kind: 'review',
+        draft: false,
+        reviewType: 'vps',
+        title: 'GoMami 日本东京 JPN.Pulse VPS 测试记录',
+        permalink: '/reviews/gomami-日本东京-jpn-pulse-vps-测试记录-20261201/',
+        description: '东京精品网实测',
+        vendor: 'GoMami',
+        country: 'JP',
+        location: '日本东京',
+        geo: { city: '东京', latitude: 35.6762, longitude: 139.6503 },
+        publishedAt: '2026-12-01',
+        testedAt: '2026-12-01 12:00 CST',
+        price: '$29.00 / 月起',
+        en: {
+          permalink:
+            '/en/reviews/gomami-tokyo-jpn-pulse-vps-benchmark-review-20261201/',
+          title: 'GoMami Tokyo JPN.Pulse VPS Benchmark Review',
+          description: 'Tokyo CN2/9929/CMIN2 benchmark',
+          location: 'Tokyo, Japan',
+          city: 'Tokyo',
+          price: 'From $29.00 / mo',
+        },
+        review: {
+          sections: [
+            {
+              title: 'IP 质量检测',
+              blocks: [
+                {
+                  type: 'table',
+                  headers: ['项目', '检测结果'],
+                  rows: [['原生 / 广播判定', '广播 IP（注册地 US，定位 JP）']],
+                },
+              ],
+            },
+            {
+              title: '路由追踪',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海电信 163'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    ['3', '59.43.*.*', 'AS4809', 'CN2 GIA', 'Tokyo', '2.1'],
+                    ['7', '59.43.*.*', 'AS4809', 'CN2 GIA', 'Shanghai', '36.4'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州电信 163'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    [
+                      '7',
+                      '59.43.*.*',
+                      'AS4809',
+                      'CN2 GIA',
+                      'Guangzhou',
+                      '36.4',
+                    ],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海联通 169'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    ['3', '210.51.*.*', 'AS9929', 'CUII', 'Shanghai', '39.2'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州联通 169'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    ['3', '210.51.*.*', 'AS9929', 'CUII', 'Guangzhou', '40.1'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海移动 CMNET'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    [
+                      '3',
+                      '223.120.*.*',
+                      'AS58807',
+                      'CMIN2',
+                      'Shanghai',
+                      '41.8',
+                    ],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州移动 CMNET'],
+                  headers: [
+                    '跳数',
+                    '应答地址（脱敏）',
+                    'ASN',
+                    '运营商',
+                    '位置',
+                    '最小 RTT（ms）',
+                  ],
+                  rows: [
+                    [
+                      '3',
+                      '223.120.*.*',
+                      'AS58807',
+                      'CMIN2',
+                      'Guangzhou',
+                      '42.2',
+                    ],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ];
+
+  const nativeHub = buildNativeIpHub(samplePosts, 'en');
+  assert.equal(nativeHub.path, '/en/native-ip-vps/');
+  assert.equal(nativeHub.cleanNativeRows.length, 1);
+  assert.equal(nativeHub.cleanNativeRows[0]?.vendor, 'Astra Cloud');
+  assert.equal(nativeHub.cleanNativeRows[0]?.port25Label, 'Port 25: 2/2 open');
+  assert.ok(!/residential/i.test(nativeHub.seoTitle));
+  assert.ok(!/residential/i.test(nativeHub.description));
+  assert.ok(nativeHub.description.length <= 160);
+
+  const emptyResHub = buildResidentialIpHub(samplePosts, 'en');
+  assert.equal(emptyResHub.rows.length, 0);
+
+  const curatedPosts = [
+    {
+      ...samplePosts[0],
+      data: { ...samplePosts[0].data, residentialIp: true },
+    },
+    samplePosts[1],
+  ];
+  const resHub = buildResidentialIpHub(curatedPosts, 'en');
+  assert.equal(resHub.path, '/en/residential-ip-vps/');
+  assert.equal(resHub.title, 'Residential IP VPS');
+  assert.equal(resHub.rows.length, 1);
+  assert.equal(resHub.rows[0]?.vendor, 'Astra Cloud');
+  assert.ok(resHub.description.length <= 160);
+
+  const cnHub = buildChinaRoutesHub(samplePosts, 'en');
+  assert.equal(cnHub.path, '/en/premium-network-vps/');
+  assert.equal(cnHub.title, 'Premium Network VPS');
+  assert.equal(cnHub.premiumRows.length, 1);
+  assert.equal(cnHub.premiumRows[0]?.vendor, 'GoMami');
+  assert.equal(cnHub.premiumRows[0]?.latencies[0]?.label, '36 ms');
+  assert.ok(cnHub.description.length <= 160);
 });

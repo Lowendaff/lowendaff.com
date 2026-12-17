@@ -1,0 +1,366 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildNativeIpHub, type NativeIpRow } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildNativeIpHub(posts, locale);
+const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const tagsHref = localePath('/tags/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const exoticHref = localePath('/exotic/', locale);
+
+const sections: {
+  id: string;
+  heading: string;
+  note: string;
+  rows: NativeIpRow[];
+}[] = [
+  {
+    id: 'clean-native-ipv4',
+    heading: isEn
+      ? 'Zero-Datacenter-Flag Native IPv4 VPS'
+      : '零机房属性标记原生 IPv4 机型',
+    note: isEn
+      ? 'Top-level RIR allocation country matches the physical datacenter country with multi-source GeoIP consensus, and commercial risk databases trigger zero Datacenter flags.'
+      : 'IPv4 顶层 RIR 分配国家与物理机房一致且通过多源 GeoIP 共识核验，同时在风险特征检测中未命中机房属性（Datacenter）标记。',
+    rows: hub.cleanNativeRows,
+  },
+  {
+    id: 'rir-native-datacenter',
+    heading: isEn
+      ? 'RIR-Verified Standard Native IPv4 VPS'
+      : 'RIR 权威核验常规原生 IPv4 机型',
+    note: isEn
+      ? 'IPv4 parent block is natively allocated to the local country in APNIC, RIPE, ARIN, or LACNIC top-level records, and classified as hosting infrastructure in risk databases.'
+      : 'IPv4 母段在 APNIC、RIPE、ARIN 或 LACNIC 顶层记录中原属机房所在国，商业风控库按常规机房托管网络识别。',
+    rows: hub.datacenterNativeRows,
+  },
+  {
+    id: 'ipv6-native-hybrid',
+    heading: isEn
+      ? 'IPv4 Broadcast · IPv6 Native Dual-Stack VPS'
+      : 'IPv4 广播 · IPv6 原生双栈机型',
+    note: isEn
+      ? 'Dual-stack VMs where IPv4 uses a cross-border broadcast subnet while IPv6 carries an RIR-verified local Native allocation.'
+      : 'IPv4 为跨国广播宣告网段，但 IPv6 分配了机房所在国 RIR 顶层原生前缀的双栈机型。',
+    rows: hub.v6OnlyNativeRows,
+  },
+].filter((s) => s.rows.length > 0);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="tags"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTags, path: tagsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={tagsHref}>{t.navTags}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.totalNativeCount} RIR-verified Native IPv4 VMs · ${hub.cleanNativeRows.length} zero-Datacenter-flag nodes · Updated ${hub.lastmod}`
+            : `共 ${hub.totalNativeCount} 台 RIR 核验原生 IPv4 机型 · ${hub.cleanNativeRows.length} 台零机房标记节点 · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={residentialIpHref}>
+          <Icon name="home-4-line" size={16} />
+          {isEn ? 'Residential IP VPS' : '家宽 IP VPS'}
+        </a>
+        <a class="button secondary" href={premiumNetworkHref}>
+          <Icon name="route-line" size={16} />
+          {isEn ? 'Premium Network VPS' : '精品网回程 VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {sections.map((section) => (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id={section.id}
+        aria-labelledby={`${section.id}-heading`}
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id={`${section.id}-heading`}>{section.heading}</h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${section.rows.length} ${section.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${section.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">{section.note}</p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby={`${section.id}-heading`}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'RIR Allocation & GeoIP' : 'RIR 顶层归属与定位共识'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Risk Flags & Port 25' : '风险标记与 25 端口'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'IPv4 Native Unlock' : 'IPv4 流媒体直出'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {section.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text">{row.rirLabel}</span>
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.v4Native && row.v6Native && 'is-highlight',
+                          ]}
+                        >
+                          {row.stackProvenanceLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-iops-text mono" translate="no">
+                        {row.asnAndOrgLabel}
+                      </span>
+                      {row.geoVoteLabel && (
+                        <span class="feature-sub-note mono">
+                          {row.geoVoteLabel}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text mono">
+                        {row.riskScoresLabel}
+                      </span>
+                      <span
+                        class:list={[
+                          'feature-flag-status',
+                          row.datacenterClear && 'is-clean',
+                        ]}
+                      >
+                        {row.flagsSummaryLabel}
+                      </span>
+                      <span class="vendor-iops-text mono">
+                        {row.port25Label}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-stream-row">
+                      <span
+                        class:list={[
+                          'vendor-stream-pill',
+                          `is-${row.netflix.status}`,
+                        ]}
+                      >
+                        <Icon
+                          name={
+                            row.netflix.status === 'ok'
+                              ? 'check-line'
+                              : row.netflix.status === 'no'
+                                ? 'close-line'
+                                : 'information-line'
+                          }
+                          size={13}
+                        />
+                        <span>Netflix {row.netflix.label}</span>
+                      </span>
+                      <span
+                        class:list={[
+                          'vendor-stream-pill',
+                          `is-${row.disney.status}`,
+                        ]}
+                      >
+                        <Icon
+                          name={
+                            row.disney.status === 'ok'
+                              ? 'check-line'
+                              : row.disney.status === 'no'
+                                ? 'close-line'
+                                : 'information-line'
+                          }
+                          size={13}
+                        />
+                        <span>Disney+ {row.disney.label}</span>
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="native-ip-methodology-heading"
+    >
+      <h2 id="native-ip-methodology-heading">
+        {isEn
+          ? 'Three-Way Native IP Verification: RIR Top-Level Country × Datacenter × GeoIP'
+          : '测评口径说明：RIR 顶层分配国 × 物理机房国 × 多源 GeoIP 共识'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            LowEndAFF classifies an IP as Native only when its parent block in
+            official RIR top-level allocation records (ARIN, RIPE, APNIC,
+            LACNIC, or AFRINIC via <code>rir-stats-country</code>) matches the
+            physical datacenter country verified by local first-hop latency, and
+            aligns with multi-source GeoIP consensus (IPinfo, Cloudflare,
+            IPWHOIS, DB-IP, and ipapi.is).
+          </p>
+          <p>
+            Leased or sub-allocated prefixes (such as IPXO <code>/24</code>{' '}
+            blocks) where a tenant edits the child WHOIS <code>country</code>{' '}
+            field or attaches a custom Geofeed while the parent allocation
+            belongs to another country are classified strictly as Broadcast IPs,
+            and reported separately for IPv4 and IPv6.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            LowEndAFF 对「原生 IP / 广播 IP」统一执行三维交叉核验：核对五大
+            RIR（ARIN、RIPE、APNIC、LACNIC、AFRINIC）官方顶层分配记录中的母段注册国、通过本地首跳物理延迟确认机器真实落地国，并对照
+            IPinfo、Cloudflare、IPWHOIS、DB-IP 与 ipapi.is 五源地理定位投票。
+          </p>
+          <p>
+            凡上游 LIR 或 IPXO 拆分租用子段（如 <code>/23</code>、
+            <code>/24</code>）仅修改子对象 <code>country</code> 字段或挂载
+            Geofeed、而母段顶层分配国与物理机房国不一致的，一律按广播 IP
+            如实标注，并按 IPv4 与 IPv6 双栈独立披露。
+          </p>
+        </>
+      )}
+    </section>
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={exoticHref}>
+          <Icon name="planet-line" size={13} />
+          <span>{t.navExotic}</span>
+        </a>
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+        {countryHubs.slice(0, 6).map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

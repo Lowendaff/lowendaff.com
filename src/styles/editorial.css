@@ -81,6 +81,37 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.notion-prop-link {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--text);
+}
+.notion-prop-link svg:last-child {
+  color: var(--muted);
+  transition: var(--transition-ui);
+}
+.notion-prop-link:hover,
+.notion-prop-link:focus-visible {
+  color: var(--accent);
+}
+.notion-prop-link:hover svg:last-child,
+.notion-prop-link:focus-visible svg:last-child {
+  color: var(--accent);
+}
+.notion-prop-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
 .prop-dot {
   color: var(--faint);
 }

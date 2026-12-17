@@ -3,8 +3,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from './Icon.astro';
 import Flag from './Flag.astro';
 import RecordList from './RecordList.astro';
-import { localeFromPathname, localePath, ui, type Locale } from '../lib/i18n';
+import {
+  localeFromPathname,
+  localePath,
+  ui,
+  vendorDisplayName,
+  type Locale,
+} from '../lib/i18n';
 import type { TopicHub } from '../lib/topic-hubs';
+import { getFeatureHubLinks } from '../lib/feature-hubs';
 import { postPath } from '../lib/posts';
 import '../styles/directory.css';
 
@@ -38,6 +45,10 @@ const vendors = [
 const homeHref = localePath('/', locale);
 const tagsHref = localePath('/tags/', locale);
 const mapHref = localePath('/map/', locale);
+const vendorSummary = hub.kind === 'vendor' ? hub.vendorSummary : undefined;
+const displayVendorName =
+  hub.kind === 'vendor' ? vendorDisplayName(hub.key, locale) : '';
+const featureHubLinks = getFeatureHubLinks(locale);
 ---
 
 <BaseLayout
@@ -71,28 +82,312 @@ const mapHref = localePath('/map/', locale);
 
     <header class="directory-heading">
       <div>
-        <h1 style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h1 class="directory-title-row">
           {hub.countryCode && <Flag code={hub.countryCode} size={24} />}
           <span>{hub.heading}</span>
         </h1>
         <p>{hub.lead}</p>
-        <p class="subtle-label" style="margin-top:8px;">
+        <p class="subtle-label directory-meta-line">
           {isEn
             ? `${hub.posts.length} ${hub.posts.length === 1 ? 'review' : 'reviews'} · ${cities.length} ${cities.length === 1 ? 'city' : 'cities'} · ${vendors.length} ${vendors.length === 1 ? 'provider' : 'providers'} · Updated ${hub.lastmod}`
             : `共 ${hub.posts.length} 篇实测 · 覆盖 ${cities.length} 座城市 · ${vendors.length} 家服务商 · 最近更新 ${hub.lastmod}`}
         </p>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      <div class="directory-header-actions">
+        {hub.kind !== 'vendor' &&
+          featureHubLinks.map((fh) => (
+            <a class="button secondary" href={fh.href}>
+              <Icon name={fh.icon} size={16} />
+              {fh.shortLabel}
+            </a>
+          ))}
         <a class="button secondary" href={mapHref}>
           <Icon name="earth-2-line" size={16} />
           {t.navMap}
         </a>
-        <a class="button secondary" href={tagsHref}>
+        <a
+          class="button secondary"
+          href={hub.kind === 'vendor' ? `${tagsHref}#provider-hubs` : tagsHref}
+        >
           <Icon name="tag-line" size={16} />
-          {isEn ? 'Tag Cloud' : '星云筛选'}
+          {hub.kind === 'vendor'
+            ? isEn
+              ? 'All Providers'
+              : '全部商家'
+            : isEn
+              ? 'Tag Cloud'
+              : '星云筛选'}
         </a>
       </div>
     </header>
+
+    {vendorSummary && (
+      <>
+        <section
+          class="vendor-buying-panel panel"
+          aria-labelledby="vendor-buying-heading"
+        >
+          <div class="vendor-panel-head">
+            <h2 id="vendor-buying-heading">
+              {isEn ? 'Provider & Buying Summary' : '商家网络与购买要点'}
+            </h2>
+            <div class="vendor-panel-actions">
+              {vendorSummary.buying.officialLinks.map((item) => (
+                <a
+                  class="tag vendor-policy-tag"
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>{item.label}</span>
+                  <Icon name="arrow-right-up-line" size={12} />
+                </a>
+              ))}
+              {vendorSummary.buying.purchaseUrl && (
+                <a
+                  class="button secondary vendor-store-btn"
+                  href={vendorSummary.buying.purchaseUrl}
+                  target="_blank"
+                  rel={
+                    vendorSummary.buying.affiliate
+                      ? 'sponsored nofollow noopener noreferrer'
+                      : 'noopener noreferrer'
+                  }
+                >
+                  <span>
+                    {isEn
+                      ? `Visit ${displayVendorName}`
+                      : `前往 ${hub.key} 官网`}
+                  </span>
+                  <Icon name="arrow-right-up-line" size={14} />
+                </a>
+              )}
+            </div>
+          </div>
+
+          <dl class="vendor-buying-dl">
+            <div class="vendor-buying-row">
+              <dt>
+                <Icon name="earth-2-line" size={15} />
+                <span>{isEn ? 'Network (ASN)' : '网络与 ASN'}</span>
+              </dt>
+              <dd class="mono">{vendorSummary.buying.asnLabel}</dd>
+            </div>
+
+            <div class="vendor-buying-row">
+              <dt>
+                <Icon name="shopping-bag-2-line" size={15} />
+                <span>{isEn ? 'Payment & Rules' : '付款与验证'}</span>
+              </dt>
+              <dd>{vendorSummary.buying.paymentAndKycLabel}</dd>
+            </div>
+
+            <div class="vendor-buying-row">
+              <dt>
+                <Icon name="shield-line" size={15} />
+                <span>{isEn ? 'Billing & Refund' : '计费与退款'}</span>
+              </dt>
+              <dd>{vendorSummary.buying.billingAndRefundLabel}</dd>
+            </div>
+
+            <div class="vendor-buying-row">
+              <dt>
+                <Icon name="tag-line" size={15} />
+                <span>{isEn ? 'Promo Code' : '可用优惠码'}</span>
+              </dt>
+              <dd class="vendor-coupon-dd">
+                {vendorSummary.buying.coupon ? (
+                  <>
+                    <code class="vendor-coupon-code mono" translate="no">
+                      {vendorSummary.buying.coupon}
+                    </code>
+                    <button
+                      type="button"
+                      class="vendor-coupon-copy"
+                      data-copy={vendorSummary.buying.coupon}
+                      aria-label={
+                        isEn
+                          ? `Copy promo code ${vendorSummary.buying.coupon}`
+                          : `复制优惠码 ${vendorSummary.buying.coupon}`
+                      }
+                    >
+                      <Icon name="copy-2-line" size={13} />
+                      <span>{isEn ? 'Copy' : '复制'}</span>
+                    </button>
+                    <span
+                      class="vendor-copy-status"
+                      data-copy-status
+                      aria-live="polite"
+                    />
+                  </>
+                ) : (
+                  <span class="vendor-muted-value">
+                    {isEn
+                      ? 'None required — see plan tables inside each review'
+                      : '暂无常驻优惠码，详见下方各篇实测内套餐表'}
+                  </span>
+                )}
+                {vendorSummary.buying.affiliate && (
+                  <span class="vendor-aff-note">
+                    {isEn
+                      ? 'Purchases via links may earn LowEndAFF a commission.'
+                      : '通过推广链接购买，本站可能获得佣金。'}
+                  </span>
+                )}
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section
+          class="vendor-compare-section"
+          aria-labelledby="vendor-compare-heading"
+        >
+          <div class="vendor-section-head">
+            <h2 id="vendor-compare-heading">
+              {vendorSummary.rows.length > 1
+                ? isEn
+                  ? 'City & Node Benchmark Comparison'
+                  : '实测机房与横向跑分对比'
+                : isEn
+                  ? 'Tested Node Benchmark Snapshot'
+                  : '实测节点核心指标速览'}
+            </h2>
+          </div>
+
+          <div
+            class="data-table panel vendor-compare-table"
+            tabindex="0"
+            role="region"
+            aria-labelledby="vendor-compare-heading"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{isEn ? 'Tested Node' : '实测节点'}</th>
+                  <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                  <th scope="col">
+                    {isEn ? 'CPU & 4K Disk IOPS' : '处理器与 4K IOPS'}
+                  </th>
+                  <th scope="col">
+                    {isEn ? 'China Return Routes' : '中国大陆三网回程'}
+                  </th>
+                  <th scope="col">
+                    {isEn ? 'IP & Streaming (IPv4)' : 'IP 属性与流媒体'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {vendorSummary.rows.map((row) => (
+                  <tr>
+                    <th scope="row">
+                      <a class="vendor-node-link" href={row.href}>
+                        <Flag code={row.country} size={14} />
+                        <span class="vendor-node-name">
+                          <span>{row.city}</span>
+                          {row.seriesLabel && (
+                            <span class="vendor-node-series" translate="no">
+                              {row.seriesLabel}
+                            </span>
+                          )}
+                        </span>
+                      </a>
+                      <div class="vendor-node-sub">
+                        {vendorSummary.hasMixedReviewTypes && (
+                          <span class="review-type-label" translate="no">
+                            {row.reviewTypeLabel}
+                          </span>
+                        )}
+                        <span class="mono">{row.testedDate}</span>
+                      </div>
+                    </th>
+                    <td class="mono vendor-price-td">
+                      {row.hasExplicitPrice ? (
+                        row.priceLabel
+                      ) : (
+                        <a
+                          class="table-cell-link"
+                          href={`${row.href}#purchase`}
+                        >
+                          {row.priceLabel}
+                        </a>
+                      )}
+                    </td>
+                    <td>
+                      <div class="vendor-hw-stack">
+                        <span class="vendor-cpu-text" translate="no">
+                          {row.cpuLabel}
+                        </span>
+                        <span class="vendor-iops-text mono">
+                          {row.diskIopsLabel}
+                        </span>
+                      </div>
+                    </td>
+                    <td>
+                      <ul class="vendor-route-list">
+                        {row.routes.map((c) => (
+                          <li
+                            class:list={['vendor-route-item', `is-${c.tier}`]}
+                          >
+                            <span class="vendor-carrier-badge">
+                              {c.carrierLabel}
+                            </span>
+                            <span class="mono">{c.routeLabel}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td>
+                      <div class="vendor-unlock-stack">
+                        <span class="vendor-ip-kind">{row.ipKindLabel}</span>
+                        <div class="vendor-stream-row">
+                          <span
+                            class:list={[
+                              'vendor-stream-pill',
+                              `is-${row.netflix.status}`,
+                            ]}
+                          >
+                            <Icon
+                              name={
+                                row.netflix.status === 'ok'
+                                  ? 'check-line'
+                                  : row.netflix.status === 'no'
+                                    ? 'close-line'
+                                    : 'information-line'
+                              }
+                              size={13}
+                            />
+                            <span>Netflix {row.netflix.label}</span>
+                          </span>
+                          <span
+                            class:list={[
+                              'vendor-stream-pill',
+                              `is-${row.disney.status}`,
+                            ]}
+                          >
+                            <Icon
+                              name={
+                                row.disney.status === 'ok'
+                                  ? 'check-line'
+                                  : row.disney.status === 'no'
+                                    ? 'close-line'
+                                    : 'information-line'
+                              }
+                              size={13}
+                            />
+                            <span>Disney+ {row.disney.label}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </>
+    )}
 
     <RecordList
       records={hub.records}
@@ -103,15 +398,15 @@ const mapHref = localePath('/map/', locale);
 
     {otherHubs.length > 0 && (
       <section
-        style="margin-top:36px;padding-top:24px;border-top:1px solid var(--border);"
+        class="more-hubs-section"
         aria-label={isEn ? 'More topic hubs' : '更多聚合专题'}
       >
         <div class="section-heading">
-          <h2 style="font-size:16px;">
+          <h2 class="more-hubs-title">
             {isEn ? 'More Benchmark Topics' : '更多测评专题'}
           </h2>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
+        <div class="more-hubs-tags">
           {otherHubs.map((other) => (
             <a class="tag" href={other.path}>
               {other.countryCode ? (

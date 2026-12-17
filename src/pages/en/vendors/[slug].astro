@@ -5,12 +5,15 @@ import { buildTopicHubs, type TopicHub } from '../../../lib/topic-hubs';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
-  const { vendorHubs, allHubs } = buildTopicHubs(posts, 'en');
+  const { vendorHubs, countryHubs } = buildTopicHubs(posts, 'en');
   return vendorHubs.map((hub) => ({
     params: { slug: hub.slug },
     props: {
       hub,
-      otherHubs: allHubs.filter((h) => h.path !== hub.path).slice(0, 8),
+      otherHubs: [
+        ...vendorHubs.filter((h) => h.path !== hub.path).slice(0, 6),
+        ...countryHubs.slice(0, 4),
+      ],
     },
   }));
 }

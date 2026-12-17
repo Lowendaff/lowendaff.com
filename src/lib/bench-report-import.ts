@@ -105,6 +105,7 @@ export const benchEditorialSchema = z.object({
   draft: z.boolean().default(true),
   pinned: z.boolean().default(false),
   exotic: z.boolean().optional(),
+  residentialIp: z.boolean().optional(),
   title: z.string().trim().min(1).optional(),
   permalink: z
     .string()
@@ -3136,6 +3137,9 @@ export function renderBenchReport(
     draft: editorial.draft,
     ...(editorial.pinned ? { pinned: true } : {}),
     ...(editorial.exotic !== undefined ? { exotic: editorial.exotic } : {}),
+    ...(editorial.residentialIp !== undefined
+      ? { residentialIp: editorial.residentialIp }
+      : {}),
     permalink,
     title,
     description,

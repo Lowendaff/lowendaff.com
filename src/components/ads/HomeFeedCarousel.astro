@@ -1,6 +1,8 @@
 ---
 import { getAds } from '../../lib/commercial';
 import { localeFromPathname, type Locale } from '../../lib/i18n';
+import { getPublishedPosts } from '../../lib/posts';
+import { buildTopicHubs, vendorHubSlug } from '../../lib/topic-hubs';
 import BrandMark from './BrandMark.astro';
 import Icon from '../Icon.astro';
 
@@ -11,7 +13,12 @@ interface Props {
 const locale: Locale =
   Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
 const isEn = locale === 'en';
-const products = await getAds('homeAds', locale);
+const [products, publishedPosts] = await Promise.all([
+  getAds('homeAds', locale),
+  getPublishedPosts(),
+]);
+const { vendorHubs } = buildTopicHubs(publishedPosts, locale);
+const vendorHubBySlug = new Map(vendorHubs.map((hub) => [hub.slug, hub]));
 ---
 
 {products.length > 0 && (
@@ -27,25 +34,38 @@ const products = await getAds('homeAds', locale);
           <Icon name="sparkles-line" size={13} />
           <span>{isEn ? 'Featured' : '精选推荐'}</span>
         </span>
-        {products.map((product, index) => (
-          <span
-            class="feed-ad-meta-group"
-            data-feed-meta={index}
-            hidden={index !== 0}
-          >
-            <BrandMark
-              name={product.name}
-              logo={product.logo}
-              logoDark={product.logoDark}
-              size="sm"
-            />
-            {product.tags.slice(0, 2).map((tag) => (
-              <span class="review-type-label" translate="no">
-                {tag}
-              </span>
-            ))}
-          </span>
-        ))}
+        {products.map((product, index) => {
+          const vendorHub = vendorHubBySlug.get(vendorHubSlug(product.name));
+          return (
+            <span
+              class="feed-ad-meta-group"
+              data-feed-meta={index}
+              hidden={index !== 0}
+            >
+              <BrandMark
+                name={product.name}
+                logo={product.logo}
+                logoDark={product.logoDark}
+                size="sm"
+              />
+              {product.tags.slice(0, 2).map((tag) => (
+                <span class="review-type-label" translate="no">
+                  {tag}
+                </span>
+              ))}
+              {vendorHub && (
+                <a class="feed-ad-hub-link" href={vendorHub.path}>
+                  <Icon name="book-2-line" size={12} />
+                  <span>
+                    {isEn
+                      ? `${vendorHub.posts.length} Benchmarks`
+                      : `${vendorHub.posts.length} 篇实测`}
+                  </span>
+                </a>
+              )}
+            </span>
+          );
+        })}
       </div>
 
       {products.length > 1 && (

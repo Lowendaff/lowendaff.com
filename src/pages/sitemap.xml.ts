@@ -2,6 +2,11 @@ import type { APIRoute } from 'astro';
 import { getPublishedPosts, postPath } from '../lib/posts';
 import { isExoticPost } from '../lib/exotic';
 import { buildTopicHubs } from '../lib/topic-hubs';
+import {
+  buildChinaRoutesHub,
+  buildNativeIpHub,
+  buildResidentialIpHub,
+} from '../lib/feature-hubs';
 import { escapeXml, siteIndexable } from '../lib/site';
 
 const latestPostDate = (
@@ -16,12 +21,30 @@ export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
   const { allHubs: zhHubs } = buildTopicHubs(posts, 'zh');
   const { allHubs: enHubs } = buildTopicHubs(posts, 'en');
+  const zhResHub = siteIndexable ? buildResidentialIpHub(posts, 'zh') : null;
+  const zhNativeHub = siteIndexable ? buildNativeIpHub(posts, 'zh') : null;
+  const zhCnHub = siteIndexable ? buildChinaRoutesHub(posts, 'zh') : null;
+  const enResHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
+  const enNativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
+  const enCnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
   const latestAll = latestPostDate(posts);
   const latestExotic = latestPostDate(posts.filter(isExoticPost));
   const entries = siteIndexable
     ? [
         { path: '/', lastmod: latestAll },
         { path: '/exotic/', lastmod: latestExotic },
+        {
+          path: '/residential-ip-vps/',
+          lastmod: zhResHub?.lastmod || latestAll,
+        },
+        {
+          path: '/native-ip-vps/',
+          lastmod: zhNativeHub?.lastmod || latestAll,
+        },
+        {
+          path: '/premium-network-vps/',
+          lastmod: zhCnHub?.lastmod || latestAll,
+        },
         ...(posts.length ? [{ path: '/map/', lastmod: latestAll }] : []),
         ...(posts.length ? [{ path: '/tags/', lastmod: latestAll }] : []),
         { path: '/ip/', lastmod: undefined },
@@ -37,6 +60,18 @@ export const GET: APIRoute = async ({ site }) => {
         })),
         { path: '/en/', lastmod: latestAll },
         { path: '/en/exotic/', lastmod: latestExotic },
+        {
+          path: '/en/residential-ip-vps/',
+          lastmod: enResHub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/native-ip-vps/',
+          lastmod: enNativeHub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/premium-network-vps/',
+          lastmod: enCnHub?.lastmod || latestAll,
+        },
         { path: '/en/map/', lastmod: latestAll },
         { path: '/en/tags/', lastmod: latestAll },
         { path: '/en/ip/', lastmod: undefined },

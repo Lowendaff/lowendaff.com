@@ -8,6 +8,8 @@ import FriendLinks from '../components/FriendLinks.astro';
 import RecordList from '../components/RecordList.astro';
 import { localePath, ui, type Locale } from '../lib/i18n';
 import { getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { getFeatureHubLinks } from '../lib/feature-hubs';
 import '../styles/home.css';
 
 interface Props {
@@ -17,7 +19,10 @@ interface Props {
 const locale: Locale = Astro.props.locale ?? 'zh';
 const isEn = locale === 'en';
 const t = ui(locale);
-const records = getRecords(await getCollection('posts'), locale);
+const allPosts = await getCollection('posts');
+const records = getRecords(allPosts, locale);
+const { vendorHubs } = buildTopicHubs(allPosts, locale);
+const featureHubLinks = getFeatureHubLinks(locale);
 ---
 
 <BaseLayout
@@ -80,6 +85,32 @@ const records = getRecords(await getCollection('posts'), locale);
 
     <div class="home-workspace">
       <div class="home-reading-column">
+        <nav
+          class="quick-hubs-bar"
+          aria-label={
+            isEn ? 'Comparison & provider hubs' : '对比与商家专题直达'
+          }
+        >
+          {featureHubLinks.map((fh) => (
+            <a class="tag quick-hub-pill" href={fh.href}>
+              <Icon name={fh.icon} size={13} />
+              <span>{fh.shortLabel}</span>
+            </a>
+          ))}
+          {vendorHubs.length > 0 && (
+            <a
+              class="tag quick-hub-pill"
+              href={`${localePath('/tags/', locale)}#provider-hubs`}
+            >
+              <Icon name="building-2-line" size={13} />
+              <span>
+                {isEn
+                  ? `All Providers (${vendorHubs.length})`
+                  : `全部商家（${vendorHubs.length}）`}
+              </span>
+            </a>
+          )}
+        </nav>
         <RecordList
           records={records}
           prependCarousel

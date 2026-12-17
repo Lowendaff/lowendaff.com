@@ -1,0 +1,344 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildChinaRoutesHub, type ChinaRouteRow } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildChinaRoutesHub(posts, locale);
+const { countryHubs, vendorHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const tagsHref = localePath('/tags/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+
+const sections: {
+  id: string;
+  heading: string;
+  note: string;
+  rows: ChinaRouteRow[];
+}[] = [
+  {
+    id: 'commercial-premium-routes',
+    heading: isEn
+      ? 'Commercial Multi-Carrier Premium Routes (CN2 GIA / AS9929 / CMIN2)'
+      : '商业多网精品回程机型（CN2 GIA · AS9929 · CMIN2）',
+    note: isEn
+      ? 'Standard Mainland home broadband targets (163 / 169 / CMNET) enter China Telecom CN2 GIA / CTGNet (AS4809/AS23764), China Unicom CUII (AS9929/AS10099), or China Mobile CMIN2 (AS58807) across two or more carriers.'
+      : '面对普通家庭带宽目标（163 / 169 / CMNET），在至少两家运营商方向稳定走电信 CN2 GIA / CTGNet、联通 AS9929 或移动 CMIN2 商业精品回程。',
+    rows: hub.premiumRows,
+  },
+  {
+    id: 'direct-and-hybrid-routes',
+    heading: isEn
+      ? 'Single-Carrier Premium & Direct Mainland Return Routes'
+      : '单网精品与常规直连回国实测机型',
+    note: isEn
+      ? 'Offshore VPS nodes carrying direct 163 / 4837 / CMI peering or single-carrier premium routing into Mainland China without trans-oceanic detours on that carrier.'
+      : '在部分运营商方向具备单网精品回程或 163 / 4837 / CMI 直连回国能力、未绕行跨洋骨干的境外实测节点（按三网中位延迟升序排列）。',
+    rows: hub.directRows,
+  },
+].filter((s) => s.rows.length > 0);
+
+const apacCountryHubs = countryHubs.filter((c) =>
+  ['JP', 'HK', 'SG', 'TW', 'MY', 'VN'].includes(c.countryCode ?? ''),
+);
+const featuredVendors = vendorHubs.filter((v) =>
+  ['gomami', 'evoxt', 'nnc', 'mejiro-network'].includes(v.slug),
+);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="tags"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTags, path: tagsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={tagsHref}>{t.navTags}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.premiumRows.length} multi-carrier premium VMs · ${hub.directRows.length} single-carrier & direct VMs · Updated ${hub.lastmod}`
+            : `共 ${hub.premiumRows.length} 台多网精品回程 · ${hub.directRows.length} 台单网精品或直连机型 · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={residentialIpHref}>
+          <Icon name="home-4-line" size={16} />
+          {isEn ? 'Residential IP VPS' : '家宽 IP VPS'}
+        </a>
+        <a class="button secondary" href={nativeIpHref}>
+          <Icon name="shield-line" size={16} />
+          {isEn ? 'Native IP VPS' : '原生 IP VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {sections.map((section) => (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id={section.id}
+        aria-labelledby={`${section.id}-heading`}
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id={`${section.id}-heading`}>{section.heading}</h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${section.rows.length} ${section.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${section.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">{section.note}</p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby={`${section.id}-heading`}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'Mainland Return Routes' : '中国大陆三网回程'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'China TCP Median RTT' : '三网 TCP 延迟中位数'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'CPU, 4K IOPS & IP' : '硬件性能与 IP 属性'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {section.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <ul class="vendor-route-list">
+                      {row.routes.map((c) => (
+                        <li class:list={['vendor-route-item', `is-${c.tier}`]}>
+                          <span class="vendor-carrier-badge">
+                            {c.carrierLabel}
+                          </span>
+                          <span class="mono">{c.routeLabel}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td>
+                    <ul class="vendor-route-list">
+                      {row.latencies.map((lat) => (
+                        <li class="vendor-route-item">
+                          <span class="vendor-carrier-badge">
+                            {lat.carrierLabel}
+                          </span>
+                          <span class="mono">{lat.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text" translate="no">
+                        {row.cpuLabel}
+                      </span>
+                      <span class="vendor-iops-text mono">
+                        {row.diskIopsLabel}
+                      </span>
+                      <div class="vendor-stream-row">
+                        <span class="vendor-ip-kind">{row.ipKindLabel}</span>
+                        <span
+                          class:list={[
+                            'vendor-stream-pill',
+                            `is-${row.netflix.status}`,
+                          ]}
+                        >
+                          <Icon
+                            name={
+                              row.netflix.status === 'ok'
+                                ? 'check-line'
+                                : row.netflix.status === 'no'
+                                  ? 'close-line'
+                                  : 'information-line'
+                            }
+                            size={13}
+                          />
+                          <span>NF {row.netflix.label}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="route-methodology-heading"
+    >
+      <h2 id="route-methodology-heading">
+        {isEn
+          ? 'Methodology: Standard Home Broadband Probes vs Dedicated Premium Probes'
+          : '测评口径说明：普通家庭带宽常规探针 vs 精品网专属探针'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            Every <code>lowendaff-bench</code> test traces both standard
+            Mainland China home broadband targets (Beijing, Shanghai, and
+            Guangzhou Telecom 163, Unicom 169, and Mobile CMNET) and dedicated
+            premium targets (CN2, 9929, and CMIN2). Because even unoptimized
+            international servers hit AS4809, AS9929, or AS58807 on the final
+            destination hop when probing a dedicated premium IP, relying on
+            dedicated probes alone overstates route quality.
+          </p>
+          <p>
+            This table classifies a carrier as commercial premium only when
+            return traces toward standard home broadband targets enter Telecom
+            CN2 GIA / CTGNet (AS4809 / AS23764), Unicom CUII (AS9929 / AS10099),
+            or Mobile CMIN2 (AS58807) without US or European Tier-1 transit
+            detours. Domestic Mainland China cloud servers requiring ICP
+            registration are outside this offshore comparison scope.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            <code>lowendaff-bench</code>{' '}
+            在每台机器上同时追踪北上广三网普通家庭带宽探针（电信 163、联通
+            169、移动
+            CMNET）与专属精品网探针（CN2、9929、CMIN2）。由于普通国际线路在探测专属精品网目标时，最后一跳同样会落入目标端所属的
+            AS4809、AS9929 或 AS58807，单看专属探针极易把普通线路误判为优化线。
+          </p>
+          <p>
+            本页仅在「发往普通家庭带宽探针」的回程路径真正进入电信 CN2 GIA /
+            CTGNet（AS4809 / AS23764）、联通 CUII（AS9929 / AS10099）或移动
+            CMIN2（AS58807）且未绕行欧美 Tier-1
+            国际骨干时，才将该方向判定为商业精品回程；需大陆 ICP
+            备案的境内云主机不在本页对比范围内。
+          </p>
+        </>
+      )}
+    </section>
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'Related Providers & Regions' : '相关商家与地区专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+        </a>
+        {featuredVendors.map((vh) => (
+          <a class="tag" href={vh.path}>
+            <Icon name="building-2-line" size={13} />
+            <span translate="no">{vh.title}</span>
+            <span class="mono">({vh.posts.length})</span>
+          </a>
+        ))}
+        {apacCountryHubs.map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

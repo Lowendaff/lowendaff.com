@@ -5,11 +5,19 @@ import { getReviewTypeLabel } from '../../lib/review-types';
 import { markdownText, siteIdentity } from '../../lib/seo';
 import { ipCheckLive, probeLive, siteIndexable } from '../../lib/site';
 import { buildTopicHubs } from '../../lib/topic-hubs';
+import {
+  buildChinaRoutesHub,
+  buildNativeIpHub,
+  buildResidentialIpHub,
+} from '../../lib/feature-hubs';
 
 /** Optional English discovery aid; canonical HTML pages remain the source of truth. */
 export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
   const { allHubs } = buildTopicHubs(posts, 'en');
+  const resHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
+  const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
+  const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
   const url = (path: string) => new URL(path, site).href;
   const lines = [
     `# ${siteIdentity.name} (English)`,
@@ -32,6 +40,21 @@ export const GET: APIRoute = async ({ site }) => {
           ...(probeLive
             ? [
                 `- [Probe](${url('/en/probe/')}): Multi-vantage latency, packet-loss, and return-route network probe.`,
+              ]
+            : []),
+          ...(resHub
+            ? [
+                `- [${markdownText(resHub.title)}](${url(resHub.path)}): ${markdownText(resHub.lead)}`,
+              ]
+            : []),
+          ...(nativeHub
+            ? [
+                `- [${markdownText(nativeHub.title)}](${url(nativeHub.path)}): ${markdownText(nativeHub.lead)}`,
+              ]
+            : []),
+          ...(cnHub
+            ? [
+                `- [${markdownText(cnHub.title)}](${url(cnHub.path)}): ${markdownText(cnHub.lead)}`,
               ]
             : []),
           ...allHubs.map(

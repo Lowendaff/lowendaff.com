@@ -1,0 +1,359 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import RecordList from '../components/RecordList.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildResidentialIpHub } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildResidentialIpHub(posts, locale);
+const records = getRecords(hub.posts, locale);
+const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const tagsHref = localePath('/tags/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const exoticHref = localePath('/exotic/', locale);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="tags"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTags, path: tagsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={tagsHref}>{t.navTags}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.rows.length} verified Residential IP ${hub.rows.length === 1 ? 'VM' : 'VMs'} · Updated ${hub.lastmod}`
+            : `共 ${hub.rows.length} 台人工核验家宽 IP 机型 · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={nativeIpHref}>
+          <Icon name="shield-line" size={16} />
+          {isEn ? 'Native IP VPS' : '原生 IP VPS'}
+        </a>
+        <a class="button secondary" href={premiumNetworkHref}>
+          <Icon name="route-line" size={16} />
+          {isEn ? 'Premium Network VPS' : '精品网回程 VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {hub.rows.length > 0 && (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id="verified-residential-isp-vps"
+        aria-labelledby="verified-residential-heading"
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id="verified-residential-heading">
+              {isEn
+                ? 'Verified Residential ISP VPS Benchmarks'
+                : '人工核验家宽 ISP 运营 VPS 实测对比'}
+            </h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${hub.rows.length} ${hub.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${hub.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">
+            {isEn
+              ? 'Operated directly by verified local FTTH, cable TV, or consumer broadband ISPs (or assigned from genuine residential subscriber access pools), verified against RIR top-level records and commercial fraud databases.'
+              : '由具备真实家庭光纤宽带、有线电视或本地居民接入网资质的 ISP 直营（或分配自真实家宽用户接入网段），并经 RIR 顶层分配与多源风控库实测核验。'}
+          </p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby="verified-residential-heading"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'RIR Allocation & ISP ASN' : 'RIR 归属与家宽自治域'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Risk Flags & Port 25' : '风险标记与 25 端口'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'IPv4 Native Unlock' : 'IPv4 流媒体直出'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {hub.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text">{row.rirLabel}</span>
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.v4Native && row.v6Native && 'is-highlight',
+                          ]}
+                        >
+                          {row.stackProvenanceLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-iops-text mono" translate="no">
+                        {row.asnAndOrgLabel}
+                      </span>
+                      {row.geoVoteLabel && (
+                        <span class="feature-sub-note mono">
+                          {row.geoVoteLabel}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text mono">
+                        {row.riskScoresLabel}
+                      </span>
+                      <span
+                        class:list={[
+                          'feature-flag-status',
+                          row.datacenterClear && 'is-clean',
+                        ]}
+                      >
+                        {row.flagsSummaryLabel}
+                      </span>
+                      <span class="vendor-iops-text mono">
+                        {row.port25Label}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-stream-row">
+                      <span
+                        class:list={[
+                          'vendor-stream-pill',
+                          `is-${row.netflix.status}`,
+                        ]}
+                      >
+                        <Icon
+                          name={
+                            row.netflix.status === 'ok'
+                              ? 'check-line'
+                              : row.netflix.status === 'no'
+                                ? 'close-line'
+                                : 'information-line'
+                          }
+                          size={13}
+                        />
+                        <span>Netflix {row.netflix.label}</span>
+                      </span>
+                      <span
+                        class:list={[
+                          'vendor-stream-pill',
+                          `is-${row.disney.status}`,
+                        ]}
+                      >
+                        <Icon
+                          name={
+                            row.disney.status === 'ok'
+                              ? 'check-line'
+                              : row.disney.status === 'no'
+                                ? 'close-line'
+                                : 'information-line'
+                          }
+                          size={13}
+                        />
+                        <span>Disney+ {row.disney.label}</span>
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="residential-ip-methodology-heading"
+    >
+      <h2 id="residential-ip-methodology-heading">
+        {isEn
+          ? 'Methodology: Verified Residential ISP Lineage vs Standard Native IP'
+          : '测评口径说明：人工核验真实家庭宽带 ISP 运营背景 vs 普通机房原生 IP'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            LowEndAFF strictly separates <strong>Residential IP VPS</strong>{' '}
+            from <strong>Native IP VPS</strong>. A Native IP only confirms that
+            a prefix’s top-level RIR allocation country matches its physical
+            datacenter country and multi-source GeoIP consensus—many commercial
+            datacenters and newly registered LIR hosting prefixes pass Native IP
+            checks (or even evade commercial Datacenter flags temporarily)
+            without operating any consumer broadband network.
+          </p>
+          <p>
+            Entries in this Residential IP VPS category are curated manually
+            only when the provider’s parent ASN or upstream access pool belongs
+            to a verified consumer FTTH, cable TV, or local residential
+            broadband ISP (such as Lviv regional ISP PC Astra-net{' '}
+            <code>AS49824</code>). For broader RIR country-matched hosting IPs,
+            see the{' '}
+            <a class="table-cell-link" href={nativeIpHref}>
+              Verified Native IP VPS
+            </a>{' '}
+            comparison.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            LowEndAFF 将 <strong>家宽 IP VPS（Residential IP）</strong> 与{' '}
+            <strong>原生 IP VPS（Native IP）</strong> 严格区分：原生 IP
+            仅代表网段在五大 RIR 顶层分配记录中的注册国与物理机房国及多源 GeoIP
+            一致——许多常规托管机房或新注册 LIR 自播网段同样拥有原生
+            IP（甚至在部分商业风控库中暂时未命中机房标记），但并不具备真实家庭宽带接入业务。
+          </p>
+          <p>
+            本分类实行人工明确收录制，仅纳入核实具备真实家庭光纤宽带（FTTH）、有线电视或本地居民宽带接入网背景的运营商直营或家宽池机型（如乌克兰利沃夫本土宽带运营商
+            PC Astra-net <code>AS49824</code> 旗下的 Astra
+            Cloud），绝不凭单一风控库字段自动归入。若需检索更广泛的机房原籍地址，请参阅{' '}
+            <a class="table-cell-link" href={nativeIpHref}>
+              原生 IP VPS 实测对比
+            </a>
+            。
+          </p>
+        </>
+      )}
+    </section>
+
+    <RecordList
+      records={records}
+      showTypeFilter={false}
+      showVerdict={true}
+      locale={locale}
+    />
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={exoticHref}>
+          <Icon name="planet-line" size={13} />
+          <span>{t.navExotic}</span>
+        </a>
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+        {countryHubs.slice(0, 6).map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

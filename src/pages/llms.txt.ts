@@ -1,6 +1,11 @@
 import type { APIRoute } from 'astro';
 import { getPublishedPosts, postPath } from '../lib/posts';
 import { buildTopicHubs } from '../lib/topic-hubs';
+import {
+  buildChinaRoutesHub,
+  buildNativeIpHub,
+  buildResidentialIpHub,
+} from '../lib/feature-hubs';
 import { ipCheckLive, probeLive, siteIndexable } from '../lib/site';
 import { markdownText, siteIdentity } from '../lib/seo';
 import { reviewTypeLabels } from '../lib/review-types';
@@ -9,6 +14,9 @@ import { reviewTypeLabels } from '../lib/review-types';
 export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
   const { allHubs } = buildTopicHubs(posts);
+  const resHub = siteIndexable ? buildResidentialIpHub(posts, 'zh') : null;
+  const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'zh') : null;
+  const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'zh') : null;
   const url = (path: string) => new URL(path, site).href;
   const lines = [
     `# ${siteIdentity.name}`,
@@ -35,6 +43,21 @@ export const GET: APIRoute = async ({ site }) => {
           ...(probeLive
             ? [
                 `- [拨测](${url('/probe/')}): 多节点延迟、丢包与回程路由在线拨测。`,
+              ]
+            : []),
+          ...(resHub
+            ? [
+                `- [${markdownText(resHub.title)}](${url(resHub.path)}): ${markdownText(resHub.lead)}`,
+              ]
+            : []),
+          ...(nativeHub
+            ? [
+                `- [${markdownText(nativeHub.title)}](${url(nativeHub.path)}): ${markdownText(nativeHub.lead)}`,
+              ]
+            : []),
+          ...(cnHub
+            ? [
+                `- [${markdownText(cnHub.title)}](${url(cnHub.path)}): ${markdownText(cnHub.lead)}`,
               ]
             : []),
           ...allHubs.map(

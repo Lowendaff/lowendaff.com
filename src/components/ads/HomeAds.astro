@@ -1,6 +1,8 @@
 ---
 import { getAds } from '../../lib/commercial';
 import { localeFromPathname, localePath, type Locale } from '../../lib/i18n';
+import { getPublishedPosts } from '../../lib/posts';
+import { buildTopicHubs, vendorHubSlug } from '../../lib/topic-hubs';
 import BrandMark from './BrandMark.astro';
 import Icon from '../Icon.astro';
 
@@ -11,7 +13,12 @@ interface Props {
 const locale: Locale =
   Astro.props.locale ?? localeFromPathname(Astro.url.pathname);
 const isEn = locale === 'en';
-const products = await getAds('homeFeaturedAds', locale);
+const [products, publishedPosts] = await Promise.all([
+  getAds('homeFeaturedAds', locale),
+  getPublishedPosts(),
+]);
+const { vendorHubs } = buildTopicHubs(publishedPosts, locale);
+const vendorHubBySlug = new Map(vendorHubs.map((hub) => [hub.slug, hub]));
 ---
 
 {products.length > 0 && (
@@ -26,38 +33,56 @@ const products = await getAds('homeFeaturedAds', locale);
       </a>
     </div>
     <div class="partner-board-grid" data-home-ads>
-      {products.map((product) => (
-        <a
-          href={product.url}
-          data-product-brand={product.name}
-          class="partner-card brand-card"
-          target="_blank"
-          rel="sponsored nofollow noopener noreferrer"
-        >
-          <div class="brand-card-top">
-            <BrandMark
-              name={product.name}
-              logo={product.logo}
-              logoDark={product.logoDark}
-            />
-            <span class="brand-visit-chip" aria-hidden="true">
-              <Icon name="arrow-right-up-line" size={14} />
-            </span>
-          </div>
+      {products.map((product) => {
+        const vendorHub = vendorHubBySlug.get(vendorHubSlug(product.name));
+        return (
+          <div
+            data-product-brand={product.name}
+            class="partner-card brand-card"
+          >
+            <a
+              href={product.url}
+              class="partner-card-link"
+              target="_blank"
+              rel="sponsored nofollow noopener noreferrer"
+            >
+              <div class="brand-card-top">
+                <BrandMark
+                  name={product.name}
+                  logo={product.logo}
+                  logoDark={product.logoDark}
+                />
+                <span class="brand-visit-chip" aria-hidden="true">
+                  <Icon name="arrow-right-up-line" size={14} />
+                </span>
+              </div>
 
-          <div class="brand-card-body">
-            <h3>{product.title}</h3>
-            <p>{product.description}</p>
-            {product.tags.length > 0 && (
-              <ul class="partner-tags">
-                {product.tags.map((tag) => (
-                  <li translate="no">{tag}</li>
-                ))}
-              </ul>
+              <div class="brand-card-body">
+                <h3>{product.title}</h3>
+                <p>{product.description}</p>
+                {product.tags.length > 0 && (
+                  <ul class="partner-tags">
+                    {product.tags.map((tag) => (
+                      <li translate="no">{tag}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </a>
+            {vendorHub && (
+              <a class="partner-hub-link" href={vendorHub.path}>
+                <Icon name="book-2-line" size={13} />
+                <span>
+                  {isEn
+                    ? `${product.name} Review & ${vendorHub.posts.length} Benchmarks`
+                    : `查看 ${vendorHub.posts.length} 篇 ${product.name} 实测对比`}
+                </span>
+                <Icon name="right-line" size={13} />
+              </a>
             )}
           </div>
-        </a>
-      ))}
+        );
+      })}
     </div>
   </section>
 )}
