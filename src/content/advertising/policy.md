@@ -12,8 +12,8 @@ placements:
   - name: 文章顶部
     price: 500
     type: top
-    copy: 在测评正文开始前，以三列品牌卡片呈现产品信息与购买入口。
-    spec: 提供 SVG 或明暗双色透明 PNG 标识、主打标题、核心卖点及标签。
+    copy: 在测评正文开始前，以通栏横幅卡片按一行一条呈现产品信息与购买入口。
+    spec: 提供 SVG 或明暗双色透明 PNG 标识、产品标题、核心卖点及标签。
   - name: 文章侧栏
     price: 200
     type: side
@@ -22,7 +22,7 @@ placements:
   - name: 文章尾部
     price: 200
     type: bottom
-    copy: 在读者完成测评阅读后，以双列卡片提供下一步了解产品的入口。
+    copy: 在读者完成测评阅读后，以通栏横幅卡片按一行一条提供了解产品的入口。
     spec: 提供品牌标识、核心方案说明与独立落地页链接。
 bundle:
   price: 1000
@@ -30,7 +30,7 @@ bundle:
   availability: 名额与档期请联系确认
 benefits:
   - title: 多版位差异化方案定制
-    description: 同一合作周期内可按首页与文章顶部、侧栏、尾部的阅读场景分别展示不同主打产品与标签。
+    description: 同一合作周期内可按首页与文章顶部、侧栏、尾部的阅读场景分别展示不同产品线与标签。
   - title: Telegram 频道置顶
     description: 优惠信息在频道置顶；如无档期冲突，按约定持续保留。
 policies:
@@ -56,7 +56,7 @@ en:
       spec: Provide an SVG or light/dark transparent PNG logo, concise title, one-sentence summary, and 2–3 feature tags.
     - name: Article Top
       type: top
-      copy: Presented as a three-column brand card grid with product highlights and order links right before the review body begins.
+      copy: Presented as full-width horizontal banner cards (one per row) with product highlights and order links right before the review body begins.
       spec: Provide an SVG or light/dark transparent PNG logo, headline, core selling points, and tags.
     - name: Article Sidebar
       type: side
@@ -64,14 +64,14 @@ en:
       spec: Provide a brand logo, crisp title, short copy, and landing page URL.
     - name: Article Footer
       type: bottom
-      copy: Two-column cards right after the review conclusion, giving readers a clear next step once they finish reading.
+      copy: Full-width horizontal banner cards (one per row) right after the review conclusion, giving readers a clear next step once they finish reading.
       spec: Provide a brand logo, core plan summary, and dedicated landing page URL.
   bundle:
     description: Covers Homepage Dual Placement (lead feed carousel + above-the-fold Featured Sponsors) plus Article Top, Sidebar, and Footer slots sitewide.
     availability: Contact us to confirm slot availability and scheduling
   benefits:
     - title: Per-Placement Tailored Creatives
-      description: Showcase different flagship product lines and tags across Homepage, Article Top, Sidebar, and Footer reading contexts within the same campaign period.
+      description: Showcase different product lines and tags across Homepage, Article Top, Sidebar, and Footer reading contexts within the same campaign period.
     - title: Pinned Telegram Channel Post
       description: Promotional offers are pinned in our Telegram channel and kept pinned as agreed whenever there is no scheduling conflict.
   policies:

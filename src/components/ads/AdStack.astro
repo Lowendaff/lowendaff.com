@@ -13,6 +13,7 @@ interface Props {
 const { placement, ads, locale: localeProp } = Astro.props;
 const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
 const isEn = locale === 'en';
+const isBanner = placement === 'article-top' || placement === 'article-bottom';
 ---
 
 {ads.length > 0 && (
@@ -28,35 +29,81 @@ const isEn = locale === 'en';
       </a>
     </div>
     <div class="commercial-stack" data-ad-stack>
-      {ads.map((ad) => (
-        <a
-          href={ad.url}
-          target="_blank"
-          rel="sponsored nofollow noopener noreferrer"
-          class="commercial-creative brand-card"
-          data-ad-brand={ad.name}
-          aria-label={isEn ? `${ad.name}: Learn more` : `${ad.name}：了解产品`}
-        >
-          <div class="brand-card-top">
-            <BrandMark name={ad.name} logo={ad.logo} logoDark={ad.logoDark} />
-            <span class="brand-visit-chip" aria-hidden="true">
-              <Icon name="arrow-right-up-line" size={14} />
-            </span>
-          </div>
+      {ads.map((ad) =>
+        isBanner ? (
+          <a
+            href={ad.url}
+            target="_blank"
+            rel="sponsored nofollow noopener noreferrer"
+            class="commercial-creative brand-card commercial-banner"
+            data-ad-brand={ad.name}
+            aria-label={
+              isEn ? `${ad.name}: Learn more` : `${ad.name}：了解产品`
+            }
+          >
+            <div class="commercial-banner-brand">
+              <BrandMark name={ad.name} logo={ad.logo} logoDark={ad.logoDark} />
+              <span
+                class="brand-visit-chip commercial-banner-mobile-chip"
+                aria-hidden="true"
+              >
+                <Icon name="arrow-right-up-line" size={14} />
+              </span>
+            </div>
 
-          <div class="brand-card-body creative-copy">
-            <strong>{ad.title}</strong>
-            <p>{ad.description}</p>
-            {ad.tags.length > 0 && (
-              <ul class="partner-tags">
-                {ad.tags.slice(0, 3).map((tag) => (
-                  <li translate="no">{tag}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </a>
-      ))}
+            <div class="commercial-banner-main creative-copy">
+              <strong>{ad.title}</strong>
+              <p>{ad.description}</p>
+            </div>
+
+            <div class="commercial-banner-end">
+              {ad.tags.length > 0 && (
+                <ul class="partner-tags commercial-banner-tags">
+                  {ad.tags.slice(0, 3).map((tag) => (
+                    <li translate="no">{tag}</li>
+                  ))}
+                </ul>
+              )}
+              <span
+                class="brand-visit-chip commercial-banner-desktop-chip"
+                aria-hidden="true"
+              >
+                <Icon name="arrow-right-up-line" size={14} />
+              </span>
+            </div>
+          </a>
+        ) : (
+          <a
+            href={ad.url}
+            target="_blank"
+            rel="sponsored nofollow noopener noreferrer"
+            class="commercial-creative brand-card"
+            data-ad-brand={ad.name}
+            aria-label={
+              isEn ? `${ad.name}: Learn more` : `${ad.name}：了解产品`
+            }
+          >
+            <div class="brand-card-top">
+              <BrandMark name={ad.name} logo={ad.logo} logoDark={ad.logoDark} />
+              <span class="brand-visit-chip" aria-hidden="true">
+                <Icon name="arrow-right-up-line" size={14} />
+              </span>
+            </div>
+
+            <div class="brand-card-body creative-copy">
+              <strong>{ad.title}</strong>
+              <p>{ad.description}</p>
+              {ad.tags.length > 0 && (
+                <ul class="partner-tags">
+                  {ad.tags.slice(0, 3).map((tag) => (
+                    <li translate="no">{tag}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </a>
+        ),
+      )}
     </div>
   </aside>
 )}

@@ -250,16 +250,15 @@ const adsHref = localePath('/ads/', locale);
                     <span class="wire-zone-title">
                       <Icon name="layout-top-line" size={13} />
                       {isEn
-                        ? 'Article Top (3-Column Grid)'
-                        : '文章顶部（三列卡片）'}
+                        ? 'Article Top (Horizontal Banners)'
+                        : '文章顶部（单行通栏横幅）'}
                     </span>
                     <span class="wire-zone-price mono">
                       {priceByType.top ?? '¥500'}
                       {perMonthSuffix}
                     </span>
                   </div>
-                  <div class="wire-mini-cols-3" aria-hidden="true">
-                    <span></span>
+                  <div class="wire-mini-stack" aria-hidden="true">
                     <span></span>
                     <span></span>
                   </div>
@@ -300,15 +299,15 @@ const adsHref = localePath('/ads/', locale);
                     <span class="wire-zone-title">
                       <Icon name="layout-bottom-line" size={13} />
                       {isEn
-                        ? 'Article Bottom (2-Column Grid)'
-                        : '文章尾部（双列卡片）'}
+                        ? 'Article Bottom (Horizontal Banners)'
+                        : '文章尾部（单行通栏横幅）'}
                     </span>
                     <span class="wire-zone-price mono">
                       {priceByType.bottom ?? '¥200'}
                       {perMonthSuffix}
                     </span>
                   </div>
-                  <div class="wire-mini-cols-2" aria-hidden="true">
+                  <div class="wire-mini-stack" aria-hidden="true">
                     <span></span>
                     <span></span>
                   </div>
