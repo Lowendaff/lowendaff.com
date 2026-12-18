@@ -17,9 +17,12 @@ import { stripLeadingFlags } from '../lib/title-clean';
 import { buildRecommendations } from '../lib/related-posts';
 import { buildTopicHubs, vendorHubSlug } from '../lib/topic-hubs';
 import {
+  postQualifiesForBgpVpsHub,
   postQualifiesForChinaRoutesHub,
   postQualifiesForNativeIpHub,
+  postQualifiesForPort25VpsHub,
   postQualifiesForResidentialIpHub,
+  postQualifiesForStorageVpsHub,
 } from '../lib/feature-hubs';
 import ArticleTopAds from '../components/ads/ArticleTopAds.astro';
 import ArticleBottomAds from '../components/ads/ArticleBottomAds.astro';
@@ -103,6 +106,32 @@ const relatedComparisonHubs = [
         {
           href: localePath('/premium-network-vps/', locale),
           label: isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForStorageVpsHub(post)
+    ? [
+        {
+          href: localePath('/storage-vps/', locale),
+          label: isEn
+            ? 'Storage & High-Capacity VPS'
+            : '存储型与大盘鸡 VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForPort25VpsHub(post)
+    ? [
+        {
+          href: localePath('/port-25-vps/', locale),
+          label: isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForBgpVpsHub(post)
+    ? [
+        {
+          href: localePath('/bgp-vps/', locale),
+          label: isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比',
         },
       ]
     : []),

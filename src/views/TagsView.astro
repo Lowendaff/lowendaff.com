@@ -266,6 +266,13 @@ const tagsHref = localePath('/tags/', locale);
                 {isEn ? 'Comparison & Categories' : '对比与分类专题'}
               </span>
               <div class="hub-directory-tags">
+                <a
+                  class="tag hub-dir-tag is-feature"
+                  href={localePath('/topics/', locale)}
+                >
+                  <Icon name="layout-grid-line" size={13} />
+                  <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题总览'}</span>
+                </a>
                 {featureHubLinks.map((fh) => (
                   <a class="tag hub-dir-tag is-feature" href={fh.href}>
                     <Icon name={fh.icon} size={13} />

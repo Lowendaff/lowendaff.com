@@ -8,9 +8,17 @@ import {
 } from '../src/lib/seo.ts';
 import { buildTopicHubs } from '../src/lib/topic-hubs.ts';
 import {
+  buildBgpVpsHub,
   buildChinaRoutesHub,
   buildNativeIpHub,
+  buildPort25VpsHub,
   buildResidentialIpHub,
+  buildStorageVpsHub,
+  buildVpsTopicsDirectory,
+  getFeatureHubLinks,
+  postQualifiesForBgpVpsHub,
+  postQualifiesForPort25VpsHub,
+  postQualifiesForStorageVpsHub,
 } from '../src/lib/feature-hubs.ts';
 import { buildMethodologyOverview } from '../src/lib/methodology.ts';
 import { buildShareLinks } from '../src/lib/share.ts';
@@ -1488,4 +1496,544 @@ test('Methodology overview and VPS archive cross-provider comparison table deriv
     searchTitleItems(searchItemsWithAliases, '🇭🇰狗妈').map((i) => i.href),
     ['/reviews/gomami-hkg-20261125/'],
   );
+});
+
+test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics directory derive accurately', () => {
+  assert.deepEqual(
+    getFeatureHubLinks('zh').map((l) => l.key),
+    [
+      'residential-ip',
+      'native-ip',
+      'premium-network',
+      'storage-vps',
+      'port-25-vps',
+      'bgp-vps',
+    ],
+  );
+  assert.deepEqual(
+    getFeatureHubLinks('en').map((l) => l.href),
+    [
+      '/en/residential-ip-vps/',
+      '/en/native-ip-vps/',
+      '/en/premium-network-vps/',
+      '/en/storage-vps/',
+      '/en/port-25-vps/',
+      '/en/bgp-vps/',
+    ],
+  );
+
+  const eightProviders = [
+    'Gmail',
+    'Outlook',
+    'Yahoo',
+    'iCloud',
+    'Proton Mail',
+    'Fastmail',
+    'QQ Mail',
+    '163 Mail',
+  ];
+
+  const servaricaPost = {
+    id: 'servarica-montreal-xen',
+    data: {
+      kind: 'review',
+      draft: false,
+      storageVps: true,
+      reviewType: 'vps',
+      title: 'ServaRica 加拿大蒙特利尔 Xen VPS 测试记录',
+      permalink: '/reviews/servarica-montreal-20261129/',
+      description: '大盘鸡实测',
+      vendor: 'ServaRica',
+      country: 'CA',
+      location: '加拿大蒙特利尔',
+      geo: { city: '蒙特利尔', latitude: 45.5, longitude: -73.56 },
+      publishedAt: '2026-11-29',
+      testedAt: '2026-11-29 23:13 CST',
+      tags: ['蒙特利尔', 'Xen', '大盘鸡'],
+      price: '$5.00 / 月起',
+      en: {
+        permalink: '/en/reviews/servarica-montreal-20261129/',
+        title: 'ServaRica Montreal Xen Storage VPS Benchmark',
+        description: 'Storage VPS review',
+        location: 'Montreal, Canada',
+        city: 'Montreal',
+        tags: ['Montreal', 'Xen', 'Storage VPS'],
+        price: 'From $5.00 / mo',
+      },
+      review: {
+        sections: [
+          {
+            title: '买',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['套餐', 'CPU', '内存', '硬盘', '流量', '价格'],
+                rows: [
+                  [
+                    'Pegasus 2S1C',
+                    '2C',
+                    '2GB',
+                    '40G NVMe + 2TB',
+                    '12TB @ 10Gbps 或 不限流量',
+                    '$8.50/月',
+                  ],
+                  [
+                    'Shrimp 1S2C',
+                    '4C',
+                    '4GB',
+                    '20G + 1TB (+3G/天)',
+                    '18TB @ 10Gbps',
+                    '$15.50/月',
+                  ],
+                ],
+              },
+            ],
+          },
+          {
+            title: '磁盘性能测试',
+            blocks: [
+              {
+                type: 'table',
+                headers: [
+                  '设备',
+                  '型号',
+                  '接口',
+                  '容量（GB）',
+                  '文件系统与可用空间',
+                ],
+                rows: [
+                  ['xvda', 'Xen', 'blkfront', '10.74', 'ext4（挂载 /）'],
+                  ['xvdb', 'Xen', 'blkfront', '1099.51', '—'],
+                ],
+              },
+              {
+                type: 'table',
+                headers: [
+                  '块大小',
+                  '读取（KiB/s）',
+                  '读取 IOPS',
+                  '写入（KiB/s）',
+                  '写入 IOPS',
+                ],
+                rows: [
+                  ['4k', '45324', '11331', '45420', '11355'],
+                  ['1m', '160847', '157', '171559', '167'],
+                ],
+              },
+            ],
+          },
+          {
+            title: 'IP 质量检测',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['项目', '检测结果'],
+                rows: [
+                  ['区域互联网注册机构（RIR）', 'ARIN'],
+                  ['路由宣告 ASN', 'AS26832'],
+                  ['原生 / 广播判定', '原生 IP（CA）'],
+                ],
+              },
+              {
+                type: 'table',
+                headers: ['数据源', '评估结果'],
+                rows: [
+                  ['Scamalytics', '0 / 100（低风险）'],
+                  ['ProxyCheck', '0 / 100（低风险）'],
+                ],
+              },
+              {
+                type: 'paragraph',
+                html: 'DNSBL 黑名单共查询 19 家：命中 0 家（无命中），另有 5 家拒绝查询。',
+              },
+              {
+                type: 'table',
+                headers: ['邮件服务商', '连通状态'],
+                rows: eightProviders.map((p) => [p, '可达（SMTP 220）']),
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  const largeNvmeFlaggedPost = {
+    id: 'gomami-hk-turin',
+    data: {
+      kind: 'review',
+      draft: false,
+      reviewType: 'vps',
+      title: 'Gomami 香港 HKG.Turin VPS 测试记录',
+      permalink: '/reviews/gomami-hkg-20261125/',
+      description: '香港大空间 NVMe',
+      vendor: 'GoMami',
+      country: 'HK',
+      location: '中国香港',
+      geo: { city: '香港', latitude: 22.31, longitude: 114.16 },
+      publishedAt: '2026-11-25',
+      testedAt: '2026-11-25 20:00 CST',
+      tags: ['EPYC'],
+      price: '$29.00 / 月起',
+      en: {
+        permalink: '/en/reviews/gomami-hkg-20261125/',
+        title: 'GoMami Hong Kong Turin VPS Benchmark',
+        description: 'Hong Kong NVMe benchmark',
+        location: 'Hong Kong',
+        city: 'Hong Kong',
+        price: 'From $29.00 / mo',
+      },
+      review: {
+        sections: [
+          {
+            title: '买',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['套餐', '硬盘', '流量'],
+                rows: [['Turin-1', '100GB NVMe', '1000GB @ 2Gbps']],
+              },
+            ],
+          },
+          {
+            title: '磁盘性能测试',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['设备', '容量（GB）', '文件系统与可用空间'],
+                rows: [['sda', '107.37', 'ext4（挂载 /）']],
+              },
+              {
+                type: 'table',
+                headers: [
+                  '块大小',
+                  '读取（KiB/s）',
+                  '读取 IOPS',
+                  '写入（KiB/s）',
+                  '写入 IOPS',
+                ],
+                rows: [
+                  ['4k', '465416', '116354', '466648', '116662'],
+                  ['1m', '4364662', '4262', '4655346', '4546'],
+                ],
+              },
+            ],
+          },
+          {
+            title: 'IP 质量检测',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['项目', '检测结果'],
+                rows: [
+                  ['区域互联网注册机构（RIR）', 'APNIC'],
+                  ['路由宣告 ASN', 'AS151676'],
+                  ['原生 / 广播判定', '原生 IP（HK）'],
+                ],
+              },
+              {
+                type: 'paragraph',
+                html: 'DNSBL 黑名单共查询 22 家：命中 1 家（SPFBL），另有 2 家拒绝查询。',
+              },
+              {
+                type: 'table',
+                headers: ['邮件服务商', '连通状态'],
+                rows: eightProviders.map((p) =>
+                  p === '163 Mail' ? [p, '连接超时'] : [p, '可达（SMTP 220）'],
+                ),
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  const smallBlockedPost = {
+    id: 'evoxt-kl-small',
+    data: {
+      kind: 'review',
+      draft: false,
+      reviewType: 'vps',
+      title: 'Evoxt 马来西亚 VPS 测试记录',
+      permalink: '/reviews/evoxt-kl-20261201/',
+      description: '小盘封 25 端口',
+      vendor: 'Evoxt',
+      country: 'MY',
+      location: '马来西亚吉隆坡',
+      geo: { city: '吉隆坡', latitude: 3.13, longitude: 101.68 },
+      publishedAt: '2026-12-01',
+      testedAt: '2026-12-01 10:00 CST',
+      tags: ['EPYC'],
+      price: '$2.99 / 月起',
+      en: {
+        permalink: '/en/reviews/evoxt-kl-20261201/',
+        title: 'Evoxt Kuala Lumpur VPS Benchmark',
+        description: 'KL benchmark',
+        location: 'Kuala Lumpur, Malaysia',
+        city: 'Kuala Lumpur',
+        price: 'From $2.99 / mo',
+      },
+      review: {
+        sections: [
+          {
+            title: '买',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['套餐', '硬盘', '流量'],
+                rows: [['VM-0.5', '5GB', '250GB @ 1Gbps']],
+              },
+            ],
+          },
+          {
+            title: '磁盘性能测试',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['设备', '容量（GB）', '文件系统与可用空间'],
+                rows: [['vda', '5.37', 'ext4']],
+              },
+            ],
+          },
+          {
+            title: 'IP 质量检测',
+            blocks: [
+              {
+                type: 'table',
+                headers: ['项目', '检测结果'],
+                rows: [['原生 / 广播判定', '原生 IP（MY）']],
+              },
+              {
+                type: 'table',
+                headers: ['邮件服务商', '连通状态'],
+                rows: eightProviders.map((p) => [p, '连接拒绝']),
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  const posts = [servaricaPost, largeNvmeFlaggedPost, smallBlockedPost];
+  assert.equal(postQualifiesForStorageVpsHub(servaricaPost), true);
+  assert.equal(
+    postQualifiesForStorageVpsHub({
+      ...servaricaPost,
+      data: { ...servaricaPost.data, storageVps: undefined },
+    }),
+    false,
+  );
+  assert.equal(postQualifiesForStorageVpsHub(largeNvmeFlaggedPost), false);
+  assert.equal(postQualifiesForStorageVpsHub(smallBlockedPost), false);
+
+  assert.equal(postQualifiesForPort25VpsHub(servaricaPost), true);
+  assert.equal(postQualifiesForPort25VpsHub(largeNvmeFlaggedPost), true);
+  assert.equal(postQualifiesForPort25VpsHub(smallBlockedPost), false);
+
+  const storageEn = buildStorageVpsHub(posts, 'en');
+  assert.equal(storageEn.path, '/en/storage-vps/');
+  assert.equal(storageEn.rows.length, 1);
+  assert.equal(storageEn.rows[0]?.vendor, 'ServaRica');
+  assert.equal(
+    storageEn.rows[0]?.measuredDiskLabel,
+    'Measured 10.7 GB + 1.1 TB',
+  );
+  assert.equal(storageEn.rows[0]?.archBadgeLabel, 'Dual-Disk · Auto-Expanding');
+  assert.equal(storageEn.rows[0]?.isUnmetered, true);
+  assert.ok(storageEn.description.length <= 160);
+
+  const storageZh = buildStorageVpsHub(posts, 'zh');
+  assert.equal(storageZh.path, '/storage-vps/');
+  assert.equal(storageZh.rows.length, 1);
+  assert.equal(storageZh.rows[0]?.vendor, 'ServaRica');
+  assert.match(storageZh.seoTitle, /^存储型与大盘鸡 VPS 实测对比/);
+
+  const port25En = buildPort25VpsHub(posts, 'en');
+  assert.equal(port25En.path, '/en/port-25-vps/');
+  assert.equal(port25En.cleanFullRows.length, 1);
+  assert.equal(port25En.cleanFullRows[0]?.vendor, 'ServaRica');
+  assert.equal(port25En.cleanFullRows[0]?.dnsblLabel, 'DNSBL 0/19 Clean');
+  assert.equal(port25En.caveatOpenRows.length, 1);
+  assert.equal(port25En.caveatOpenRows[0]?.vendor, 'GoMami');
+  assert.equal(port25En.caveatOpenRows[0]?.v4Port25Label, 'IPv4 7/8 Partial');
+  assert.equal(port25En.caveatOpenRows[0]?.v4BlockedNote, 'Blocked: 163 Mail');
+  assert.equal(port25En.caveatOpenRows[0]?.dnsblLabel, 'DNSBL 1/22 (SPFBL)');
+  assert.equal(port25En.blockedNodes.length, 1);
+  assert.equal(port25En.blockedNodes[0]?.vendor, 'Evoxt');
+  assert.ok(port25En.description.length <= 160);
+
+  const port25Zh = buildPort25VpsHub(posts, 'zh');
+  assert.equal(port25Zh.path, '/port-25-vps/');
+  assert.match(port25Zh.seoTitle, /^开放 25 端口与邮局 VPS 实测对比/);
+
+  const methodOverview = buildMethodologyOverview(posts, 'en');
+  assert.equal(methodOverview.storageVpsCount, 1);
+  assert.equal(methodOverview.port25OpenCount, 2);
+  assert.equal(methodOverview.bgpVpsCount, 0);
+
+  // Strict BGP Session curation: tag 'BGP Session' alone MUST NOT qualify without explicit bgpSession: true.
+  const taggedWithoutOptIn = {
+    ...smallBlockedPost,
+    id: 'unverified-bgp-tag-only',
+    data: {
+      ...smallBlockedPost.data,
+      tags: ['BGP', 'BGP Session'],
+    },
+  };
+  const verifiedLazcoPost = {
+    ...smallBlockedPost,
+    id: 'lazco-taichung-bgp',
+    data: {
+      ...smallBlockedPost.data,
+      bgpSession: true,
+      vendor: 'Lazco',
+      country: 'TW',
+      location: '台湾台中',
+      geo: { city: '台中', latitude: 24.1477, longitude: 120.6736 },
+      terms:
+        '购买台湾节点须完成等级 1 KYC；支持 BGP Session 并提供 RIPE/TWNIC LIR 服务',
+      en: {
+        ...smallBlockedPost.data.en,
+        city: 'Taichung',
+        location: 'Taichung, Taiwan',
+        terms:
+          'Taiwan nodes require Level 1 KYC; supports BGP Session and RIPE/TWNIC LIR services',
+      },
+      review: {
+        sections: [
+          ...smallBlockedPost.data.review.sections,
+          {
+            title: '网络信息',
+            blocks: [
+              {
+                type: 'table',
+                headings: ['IPv4 BGP 路径观测'],
+                headers: [
+                  '宣告前缀',
+                  '起源 ASN',
+                  'RPKI',
+                  '不同路径数',
+                  '观测对等体数',
+                  '观测到的直接上游',
+                ],
+                rows: [
+                  [
+                    '151.158.*.*/24',
+                    'AS131630（Lazco）',
+                    'valid',
+                    '267',
+                    '357',
+                    'AS32595 Liberally Network（247 个对等体）、AS134823 Sky Digital（45 个对等体）、AS6939 Hurricane（32 个对等体）',
+                  ],
+                ],
+              },
+              {
+                type: 'table',
+                headings: ['IPv6 BGP 路径观测'],
+                headers: [
+                  '宣告前缀',
+                  '起源 ASN',
+                  'RPKI',
+                  '不同路径数',
+                  '观测对等体数',
+                  '观测到的直接上游',
+                ],
+                rows: [
+                  [
+                    '2402:4f20:*/48',
+                    'AS131630（Lazco）',
+                    'valid',
+                    '250',
+                    '363',
+                    'AS6939 Hurricane（281 个对等体）',
+                  ],
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+
+  const verifiedRackGeniusPost = {
+    ...smallBlockedPost,
+    id: 'rackgenius-detroit-bgp',
+    data: {
+      ...smallBlockedPost.data,
+      bgpSession: true,
+      vendor: 'RackGenius',
+      country: 'US',
+      location: '美国底特律',
+      geo: { city: '底特律', latitude: 42.3314, longitude: -83.0458 },
+      terms: '支持加 $25 一次性开通 AS32002 BGP Session',
+      en: {
+        ...smallBlockedPost.data.en,
+        city: 'Detroit',
+        location: 'Detroit, Michigan, US',
+        terms: 'optional $25 one-time AS32002 BGP session',
+      },
+    },
+  };
+
+  assert.equal(postQualifiesForBgpVpsHub(taggedWithoutOptIn), false);
+  assert.equal(postQualifiesForBgpVpsHub(verifiedLazcoPost), true);
+  assert.equal(postQualifiesForBgpVpsHub(verifiedRackGeniusPost), true);
+
+  const bgpEn = buildBgpVpsHub(
+    [taggedWithoutOptIn, verifiedLazcoPost, verifiedRackGeniusPost],
+    'en',
+  );
+  assert.equal(bgpEn.path, '/en/bgp-vps/');
+  assert.equal(bgpEn.rows.length, 2);
+  assert.equal(bgpEn.rows[0]?.vendor, 'Lazco');
+  assert.equal(bgpEn.rows[0]?.hostAsnLabel, 'AS131630 (Lazco)');
+  assert.equal(bgpEn.rows[0]?.rpkiLabel, 'RPKI Valid');
+  assert.equal(bgpEn.rows[0]?.prefixStackLabel, 'Dual-Stack (v4 /24 · v6 /48)');
+  assert.equal(
+    bgpEn.rows[0]?.upstreamsLabel,
+    'AS32595 Liberally Network · AS134823 Sky Digital · AS6939 Hurricane',
+  );
+  assert.equal(
+    bgpEn.rows[0]?.onboardingNote,
+    'LIR service available · Level 1 KYC required',
+  );
+  assert.equal(bgpEn.rows[1]?.vendor, 'RackGenius');
+  assert.equal(bgpEn.rows[1]?.onboardingNote, '$25 one-time BGP add-on');
+  assert.ok(bgpEn.description.length <= 160);
+
+  const bgpZh = buildBgpVpsHub(
+    [verifiedLazcoPost, verifiedRackGeniusPost],
+    'zh',
+  );
+  assert.equal(bgpZh.title, 'BGP Session VPS 实测对比');
+  assert.equal(bgpZh.rows[1]?.onboardingNote, '$25 一次性附加开通');
+  assert(!JSON.stringify(bgpZh).includes('播段'));
+
+  const topicsDirZh = buildVpsTopicsDirectory(
+    [...posts, verifiedLazcoPost],
+    'zh',
+  );
+  assert(!JSON.stringify(topicsDirZh).includes('播段'));
+
+  const topicsDirEn = buildVpsTopicsDirectory(
+    [...posts, taggedWithoutOptIn, verifiedLazcoPost],
+    'en',
+  );
+  assert.equal(topicsDirEn.path, '/en/topics/');
+  assert.equal(topicsDirEn.cards.length, 6);
+  assert.deepEqual(
+    topicsDirEn.cards.map((c) => c.key),
+    [
+      'residential-ip',
+      'native-ip',
+      'premium-network',
+      'storage-vps',
+      'port-25-vps',
+      'bgp-vps',
+    ],
+  );
+  assert.ok(topicsDirEn.description.length <= 160);
 });

@@ -100,13 +100,10 @@ const featureHubLinks = getFeatureHubLinks(locale);
         </p>
       </div>
       <div class="directory-header-actions">
-        {hub.kind !== 'vendor' &&
-          featureHubLinks.map((fh) => (
-            <a class="button secondary" href={fh.href}>
-              <Icon name={fh.icon} size={16} />
-              {fh.shortLabel}
-            </a>
-          ))}
+        <a class="button secondary" href={localePath('/topics/', locale)}>
+          <Icon name="layout-grid-line" size={16} />
+          {t.navTopics}
+        </a>
         <a class="button secondary" href={methodologyHref}>
           <Icon name="terminal-box-line" size={16} />
           {isEn ? 'Methodology' : '测评口径'}
@@ -736,7 +733,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
       locale={locale}
     />
 
-    {otherHubs.length > 0 && (
+    {(otherHubs.length > 0 || featureHubLinks.length > 0) && (
       <section
         class="more-hubs-section"
         aria-label={isEn ? 'More topic hubs' : '更多聚合专题'}
@@ -747,6 +744,16 @@ const featureHubLinks = getFeatureHubLinks(locale);
           </h2>
         </div>
         <div class="more-hubs-tags">
+          <a class="tag" href={localePath('/topics/', locale)}>
+            <Icon name="layout-grid-line" size={13} />
+            <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+          </a>
+          {featureHubLinks.map((fh) => (
+            <a class="tag" href={fh.href}>
+              <Icon name={fh.icon} size={13} />
+              <span>{fh.title}</span>
+            </a>
+          ))}
           {otherHubs.map((other) => (
             <a class="tag" href={other.path}>
               {other.countryCode ? (

@@ -2,9 +2,13 @@ import type { APIRoute } from 'astro';
 import { getPublishedPosts, postPath } from '../lib/posts';
 import { buildTopicHubs } from '../lib/topic-hubs';
 import {
+  buildBgpVpsHub,
   buildChinaRoutesHub,
   buildNativeIpHub,
+  buildPort25VpsHub,
   buildResidentialIpHub,
+  buildStorageVpsHub,
+  buildVpsTopicsDirectory,
 } from '../lib/feature-hubs';
 import { buildMethodologyOverview } from '../lib/methodology';
 import { ipCheckLive, probeLive, siteIndexable } from '../lib/site';
@@ -15,9 +19,13 @@ import { reviewTypeLabels } from '../lib/review-types';
 export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
   const { allHubs } = buildTopicHubs(posts);
+  const topicsDir = siteIndexable ? buildVpsTopicsDirectory(posts, 'zh') : null;
   const resHub = siteIndexable ? buildResidentialIpHub(posts, 'zh') : null;
   const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'zh') : null;
   const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'zh') : null;
+  const storageHub = siteIndexable ? buildStorageVpsHub(posts, 'zh') : null;
+  const port25Hub = siteIndexable ? buildPort25VpsHub(posts, 'zh') : null;
+  const bgpHub = siteIndexable ? buildBgpVpsHub(posts, 'zh') : null;
   const methodOverview = siteIndexable
     ? buildMethodologyOverview(posts, 'zh')
     : null;
@@ -32,6 +40,11 @@ export const GET: APIRoute = async ({ site }) => {
           '## 站点入口',
           '',
           `- [首页](${url('/')}): VPS 与独立服务器测试记录。`,
+          ...(topicsDir
+            ? [
+                `- [${markdownText(topicsDir.title)}](${url(topicsDir.path)}): ${markdownText(topicsDir.lead)}`,
+              ]
+            : []),
           ...(methodOverview
             ? [
                 `- [${markdownText(methodOverview.title)}](${url(methodOverview.path)}): ${markdownText(methodOverview.lead)}`,
@@ -67,6 +80,21 @@ export const GET: APIRoute = async ({ site }) => {
           ...(cnHub
             ? [
                 `- [${markdownText(cnHub.title)}](${url(cnHub.path)}): ${markdownText(cnHub.lead)}`,
+              ]
+            : []),
+          ...(storageHub
+            ? [
+                `- [${markdownText(storageHub.title)}](${url(storageHub.path)}): ${markdownText(storageHub.lead)}`,
+              ]
+            : []),
+          ...(port25Hub
+            ? [
+                `- [${markdownText(port25Hub.title)}](${url(port25Hub.path)}): ${markdownText(port25Hub.lead)}`,
+              ]
+            : []),
+          ...(bgpHub
+            ? [
+                `- [${markdownText(bgpHub.title)}](${url(bgpHub.path)}): ${markdownText(bgpHub.lead)}`,
               ]
             : []),
           ...allHubs.map(

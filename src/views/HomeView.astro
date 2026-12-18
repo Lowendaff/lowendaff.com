@@ -68,6 +68,10 @@ const featureHubLinks = getFeatureHubLinks(locale);
         </p>
       </div>
       <div class="masthead-links">
+        <a class="button secondary" href={localePath('/topics/', locale)}>
+          <Icon name="layout-grid-line" size={16} />
+          {t.navTopics}
+        </a>
         <a class="button secondary" href={localePath('/exotic/', locale)}>
           <Icon name="planet-line" size={16} />
           {t.navExotic}
@@ -91,6 +95,14 @@ const featureHubLinks = getFeatureHubLinks(locale);
             isEn ? 'Comparison & provider hubs' : '对比与商家专题直达'
           }
         >
+          <a class="tag accent-tag" href={localePath('/topics/', locale)}>
+            <Icon name="layout-grid-line" size={13} />
+            <span>
+              {isEn
+                ? `All VPS Topics (${featureHubLinks.length})`
+                : `全部 VPS 专题（${featureHubLinks.length}）`}
+            </span>
+          </a>
           {featureHubLinks.map((fh) => (
             <a class="tag quick-hub-pill" href={fh.href}>
               <Icon name={fh.icon} size={13} />

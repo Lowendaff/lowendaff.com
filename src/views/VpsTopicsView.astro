@@ -1,0 +1,240 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import { localePath, ui, vendorDisplayName, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { countryLabel } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildVpsTopicsDirectory } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const directory = buildVpsTopicsDirectory(posts, locale);
+const { vendorHubs, countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const vpsHref = localePath('/vps/', locale);
+const dedicatedHref = localePath('/dedicated/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+---
+
+<BaseLayout
+  title={directory.title}
+  seoTitle={directory.seoTitle}
+  description={directory.description}
+  active="topics"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: directory.title, path: directory.path },
+  ]}
+  items={directory.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{directory.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{directory.heading}</h1>
+        <p>{directory.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `6 comparison tables · ${directory.vpsCount} VPS benchmarks · ${vendorHubs.length} provider hubs · ${countryHubs.length} country hubs · Updated ${directory.lastmod}`
+            : `共 6 个专项对比表 · 基于 ${directory.vpsCount} 篇 VPS 实测 · ${vendorHubs.length} 个商家专题 · ${countryHubs.length} 个地区汇总 · 最近更新 ${directory.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={vpsHref}>
+          <Icon name="server-line" size={16} />
+          {isEn
+            ? `All VPS Table (${directory.vpsCount})`
+            : `VPS 全量总表（${directory.vpsCount}）`}
+        </a>
+        <a class="button secondary" href={dedicatedHref}>
+          <Icon name="server-2-line" size={16} />
+          {isEn
+            ? `Dedicated (${directory.dedicatedCount})`
+            : `独立服务器（${directory.dedicatedCount}）`}
+        </a>
+        <a class="button secondary" href={methodologyHref}>
+          <Icon name="terminal-box-line" size={16} />
+          {isEn ? 'Methodology' : '测评口径'}
+        </a>
+      </div>
+    </header>
+
+    <section
+      class="topics-grid-section"
+      aria-labelledby="feature-comparison-hubs-heading"
+    >
+      <div class="feature-section-head">
+        <div class="vendor-section-head">
+          <h2 id="feature-comparison-hubs-heading">
+            {isEn
+              ? 'VPS Feature & Capability Comparisons'
+              : '按用途与网络特性横向对比'}
+          </h2>
+          <span class="subtle-label mono">
+            {isEn
+              ? 'Built from single-server benchmark tables and manual verification flags'
+              : '由单机实测数据与人工核对标记生成'}
+          </span>
+        </div>
+      </div>
+
+      <div class="topics-feature-grid">
+        {directory.cards.map((card) => (
+          <article class="topic-hub-card panel">
+            <div class="topic-card-top">
+              <div class="topic-card-badges">
+                <span
+                  class:list={[
+                    'feature-tier-pill',
+                    card.isStrictCurated && 'is-highlight',
+                  ]}
+                >
+                  {card.ruleBadge}
+                </span>
+                <span class="subtle-label mono">{card.countBadge}</span>
+              </div>
+              <h3 class="topic-card-title">
+                <a class="topic-card-main-link" href={card.href}>
+                  <span class="topic-card-icon">
+                    <Icon name={card.icon} size={18} />
+                  </span>
+                  <span>{card.title}</span>
+                  <Icon
+                    name="arrow-right-line"
+                    size={15}
+                    class="topic-card-arrow"
+                  />
+                </a>
+              </h3>
+              <p class="topic-card-summary">{card.summary}</p>
+            </div>
+
+            {card.sampleNodes.length > 0 && (
+              <div class="topic-card-samples">
+                <span class="topic-samples-label">
+                  {isEn ? 'Sample nodes' : '代表实测节点'}
+                </span>
+                <div class="topic-samples-list">
+                  {card.sampleNodes.map((node) => (
+                    <a class="tag hub-dir-tag" href={node.href}>
+                      <Flag code={node.country} size={12} />
+                      <span translate="no">{node.label}</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section
+      class="hub-directory-panel panel topics-directory-panel"
+      id="provider-and-region-hubs"
+      aria-labelledby="topics-directory-heading"
+    >
+      <div class="hub-directory-head">
+        <h2 id="topics-directory-heading">
+          {isEn
+            ? 'Browse by Server Category, Country & Provider'
+            : '按服务器类型、国家地区与商家浏览'}
+        </h2>
+        <span class="subtle-label">
+          {isEn
+            ? `${vendorHubs.length} provider guides · ${countryHubs.length} regional hubs`
+            : `${vendorHubs.length} 家服务商聚合页 · ${countryHubs.length} 个国家/地区聚合页`}
+        </span>
+      </div>
+
+      <div class="hub-directory-group">
+        <span class="hub-directory-label">
+          {isEn ? 'Archives & Atlas' : '全量总表与专栏'}
+        </span>
+        <div class="hub-directory-tags">
+          {typeHubs.map((th) => (
+            <a class="tag hub-dir-tag" href={th.path}>
+              <Icon
+                name={th.key === 'dedicated' ? 'server-2-line' : 'server-line'}
+                size={13}
+              />
+              <span>{th.title}</span>
+              <span class="mono">{th.posts.length}</span>
+            </a>
+          ))}
+          <a class="tag hub-dir-tag" href={exoticHref}>
+            <Icon name="planet-line" size={13} />
+            <span>{t.navExotic}</span>
+          </a>
+          <a class="tag hub-dir-tag" href={methodologyHref}>
+            <Icon name="terminal-box-line" size={13} />
+            <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
+          </a>
+        </div>
+      </div>
+
+      {countryHubs.length > 0 && (
+        <div class="hub-directory-group">
+          <span class="hub-directory-label">
+            {isEn
+              ? `Countries & Regions (${countryHubs.length})`
+              : `国家与地区（${countryHubs.length}）`}
+          </span>
+          <div class="hub-directory-tags">
+            {countryHubs.map((ch) => (
+              <a class="tag hub-dir-tag" href={ch.path}>
+                {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+                <span>
+                  {ch.countryCode
+                    ? countryLabel(ch.countryCode, locale)
+                    : ch.title}
+                </span>
+                <span class="mono">{ch.posts.length}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {vendorHubs.length > 0 && (
+        <div class="hub-directory-group">
+          <span class="hub-directory-label">
+            {isEn
+              ? `All Providers (${vendorHubs.length})`
+              : `全部商家（${vendorHubs.length}）`}
+          </span>
+          <div class="hub-directory-tags">
+            {vendorHubs.map((vh) => (
+              <a class="tag hub-dir-tag" href={vh.path}>
+                <Icon name="building-2-line" size={13} />
+                <span translate="no">{vendorDisplayName(vh.key, locale)}</span>
+                <span class="mono">{vh.posts.length}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  </div>
+</BaseLayout>

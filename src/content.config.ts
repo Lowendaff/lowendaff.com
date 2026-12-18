@@ -193,6 +193,8 @@ const posts = defineCollection({
       pinned: z.boolean().default(false),
       exotic: z.boolean().optional(),
       residentialIp: z.boolean().optional(),
+      bgpSession: z.boolean().optional(),
+      storageVps: z.boolean().optional(),
       country: z.string().regex(/^([A-Z]{2})?$/),
       location: z.string(),
       geo: reviewGeoSchema,

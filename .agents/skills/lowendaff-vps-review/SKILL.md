@@ -47,6 +47,8 @@ tags:
      - **人工核验准入红线**：**仅当**核实商家母公司或实际接入上游为真实家庭光纤宽带（FTTH）、有线电视或本地居民宽带接入网 ISP，且实例直接共享该家宽自治域或真实居民接入地址池（如乌克兰利沃夫本土 FTTH/有线电视运营商 PC Astra-net `AS49824` 直营的 Astra Cloud），并经用户明确确认时，才显式设置 `residentialIp: true`。
      - **严禁误判的三大伪信号**：① 商业风控库未命中 `机房属性（Datacenter）`（新注册 LIR 自播段或离岸机房段经常未命中，只会自动进入 `/native-ip-vps/` 的零机房标记分表，绝非家宽）；② 商业库把跨国广播段或 IDC 段误标为 `住宅宽带（Residential）` 或宽带商 `org`（典型反例：印度根段由云商自有 AS 在香港 IDC 广播，却被部分商业库标为 `HKBN / Residential`）；③ 本土商企专线 ISP 自营 IDC（如 NetFront `AS4658`）或独立登记在主机商名下、仅借家宽运营商代播上联且命中 `Datacenter` 的商业段。
      - **术语隔离铁律（`Native IP` ≠ `Residential IP`）**：未设置 `residentialIp: true` 的常规机房原籍地址，中英文标题、摘要、评价与标签统一称作 **`原生 IP` / `Native IP`**（由 `src/lib/feature-hubs.ts` 自动聚合至 `/native-ip-vps/` 与 `/en/native-ip-vps/`），**严禁**泛写为 `Residential IP` / `Residential VPS`。
+   - **`bgpSession`（可选布尔，默认不填，人工核实准入，严禁按标签或促销备注自动猜测）**：驱动双语 **`BGP Session VPS`（`/bgp-vps/` 与 `/en/bgp-vps/`）** 专题分类。**仅当**核实商家常规在售套餐明确提供 BGP Session 开通方式（控制台自助或结账附加项，非过期限时闪购手工赠品或未公开开通流程的隐藏定制项）并经用户明确确认时，才显式设置 `bgpSession: true`。
+   - **`storageVps`（可选布尔，默认不填，人工核实准入，严禁按套餐表最高容量或常规 NVMe 盘自动归入）**：驱动双语 **`存储型与大盘鸡 VPS`（`/storage-vps/` 与 `/en/storage-vps/`）** 专题分类。**仅当**实测样机本身即为实际交付并测试大容量数据盘的专项存储型 / 大盘鸡产品线（如 ServaRica 双盘按天扩容 Storage VPS），并经用户明确确认时，才显式设置 `storageVps: true`；仅在套餐表中附列高配大盘档位但实测机为常规小盘或常规建站 NVMe 的文章一律不填。
 4. **VPS 多档位购买表格（`## 买`）与聚合摘要字段（`price` / `terms`）**：
    - **`price` / `en.price` 与 `terms` / `en.terms`（推荐必填，除非用户要求隐藏价格）**：商家聚合页（`src/lib/vendor-hub-summary.ts`）与三大对比专题页（`Residential IP VPS`、`Native IP VPS`、`Premium Network VPS`）直接从 Frontmatter 提取起步价（支持 `$`、`€`、`£`、`NT$`、`HK$`、`UAH`、`MYR` 等及 `/月`、`/年`、`/小时`）与购买须知（流量计费方向、超量限速/停机策略、KYC 等级、退款门槛、付款通道及官方 Telegram 频道/Looking Glass/ToS）。
    - **紧凑 6 列横向表（`plans`，VPS 首选）**：

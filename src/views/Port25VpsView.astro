@@ -1,0 +1,401 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildPort25VpsHub, type Port25VpsRow } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildPort25VpsHub(posts, locale);
+const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
+const tagsHref = localePath('/tags/', locale);
+const storageHref = localePath('/storage-vps/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const bgpHref = localePath('/bgp-vps/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+
+const sections: {
+  id: string;
+  heading: string;
+  note: string;
+  rows: Port25VpsRow[];
+}[] = [
+  {
+    id: 'clean-port-25-vps',
+    heading: isEn
+      ? '8/8 SMTP 220 Reachable · Zero-DNSBL Clean Mail VPS'
+      : '八家邮局 25 端口全通 · DNSBL 零黑名单机型',
+    note: isEn
+      ? 'Outbound IPv4 TCP port 25 received SMTP 220 responses from all 8 tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ, 163) with zero IPv4 DNSBL hits.'
+      : '本机 IPv4 出站 TCP 25 端口连接 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163 Mail 八家邮局均收到 SMTP 220 应答，且 IPv4 DNSBL 黑名单零命中。',
+    rows: hub.cleanFullRows,
+  },
+  {
+    id: 'flagged-or-partial-port-25-vps',
+    heading: isEn
+      ? 'Port 25 Open with DNSBL Listings or Partial Provider Blocks'
+      : '25 端口开放但命中 DNSBL 或部分邮局不通机型',
+    note: isEn
+      ? 'Outbound IPv4 port 25 is open, but the delivered IP either appeared on one or more DNSBL feeds (request delisting or an IP swap before sending mail) or timed out to specific mail providers.'
+      : 'IPv4 出站 25 端口已放行，但当前交付 IP 命中了至少一家 DNSBL 黑名单（正式发信前需向黑名单机构申诉移除或工单更换干净 IP），或连接部分邮局（如 163、QQ、Yahoo）超时。',
+    rows: hub.caveatOpenRows,
+  },
+].filter((s) => s.rows.length > 0);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="topics"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTopics, path: topicsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={topicsHref}>{t.navTopics}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.cleanFullRows.length} clean 8/8 SMTP nodes · ${hub.caveatOpenRows.length} DNSBL/partial nodes · ${hub.blockedNodes.length} default-blocked nodes · Updated ${hub.lastmod}`
+            : `共 ${hub.cleanFullRows.length} 台八家邮局全通零黑名单 · ${hub.caveatOpenRows.length} 台存在黑名单或部分不通 · ${hub.blockedNodes.length} 台默认封禁 · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={topicsHref}>
+          <Icon name="layout-grid-line" size={16} />
+          {isEn ? 'All VPS Topics' : '全部 VPS 专题'}
+        </a>
+        <a class="button secondary" href={storageHref}>
+          <Icon name="storage-line" size={16} />
+          {isEn ? 'Storage VPS' : '存储型 / 大盘 VPS'}
+        </a>
+        <a class="button secondary" href={nativeIpHref}>
+          <Icon name="shield-line" size={16} />
+          {isEn ? 'Native IP VPS' : '原生 IP VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {sections.map((section) => (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id={section.id}
+        aria-labelledby={`${section.id}-heading`}
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id={`${section.id}-heading`}>{section.heading}</h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${section.rows.length} ${section.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${section.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">{section.note}</p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby={`${section.id}-heading`}
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'IPv4 & IPv6 Port 25' : 'IPv4 / IPv6 25 端口实测'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'DNSBL & Fraud Scores' : 'DNSBL 黑名单与风控分'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'RIR & IP Provenance' : 'RIR 归属与原生属性'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {section.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text mono">
+                          {row.v4Port25Label}
+                        </span>
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.v6OpenCount > 0 && 'is-highlight',
+                          ]}
+                        >
+                          {row.v6Port25Pill}
+                        </span>
+                      </div>
+                      {row.v4BlockedNote && (
+                        <span class="feature-sub-note mono">
+                          {row.v4BlockedNote}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span
+                        class:list={[
+                          'feature-flag-status',
+                          'mono',
+                          row.dnsblClean && 'is-clean',
+                        ]}
+                      >
+                        {row.dnsblLabel}
+                      </span>
+                      <span class="vendor-iops-text mono">
+                        {row.riskScoresLabel}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text">{row.rirLabel}</span>
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.v4Native && row.v6Native && 'is-highlight',
+                          ]}
+                        >
+                          {row.stackProvenanceLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-iops-text mono" translate="no">
+                        {row.asnAndOrgLabel}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    {hub.blockedNodes.length > 0 && (
+      <section
+        class="feature-method-panel panel"
+        id="default-blocked-port-25"
+        aria-labelledby="default-blocked-port-25-heading"
+      >
+        <h2 id="default-blocked-port-25-heading">
+          {isEn
+            ? `Outbound IPv4 Port 25 Blocked by Default (${hub.blockedNodes.length} Tested Nodes)`
+            : `默认封禁 IPv4 出站 25 端口的实测机型（${hub.blockedNodes.length} 台）`}
+        </h2>
+        <p>
+          {isEn
+            ? 'On these tested instances, outbound IPv4 TCP port 25 returned 0/8 reachability out of the box (some providers unblock port 25 upon support ticket request, while others prohibit SMTP traffic in their terms):'
+            : '以下实测实例在默认开通状态下 IPv4 出站 TCP 25 端口为 0/8 不通（部分商家支持发工单申请解封，部分商家在服务条款中禁止发信；仅放行 IPv6 25 端口的节点因 Outlook、Yahoo、iCloud、163 等邮局未配置 IPv6 MX 记录，无法向这些邮箱正常发信）：'}
+        </p>
+        <div class="more-hubs-tags">
+          {hub.blockedNodes.map((node) => (
+            <a class="tag" href={node.href}>
+              <Flag code={node.country} size={13} />
+              <span>
+                <span translate="no">{node.vendor}</span> · {node.city}
+              </span>
+              {node.v6OpenNote && <span class="mono">({node.v6OpenNote})</span>}
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="port-25-methodology-heading"
+    >
+      <h2 id="port-25-methodology-heading">
+        {isEn
+          ? 'Methodology: 8-Provider SMTP 220 Check, DNSBLs & Reverse DNS (PTR)'
+          : '测评口径：八家邮局 SMTP 220 连通测试、DNSBL 黑名单与反向解析要求'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            <code>lowendaff-bench</code> connects directly from the tested VM to
+            MX servers of 8 mail providers (Gmail, Outlook, Yahoo, iCloud,
+            Proton Mail, Fastmail, QQ Mail, and 163 Mail) over outbound TCP port
+            25 across IPv4 and IPv6 separately, counting a provider as reachable
+            only when an <code>SMTP 220</code> response is returned.
+          </p>
+          <p>
+            An open port 25 is only one prerequisite for self-hosted mail
+            (Stalwart, Mailcow, Postfix, or Postal). Reliable delivery also
+            requires a clean IP free of major DNSBL listings (especially
+            Spamhaus ZEN), configurable IPv4/IPv6 reverse DNS (PTR) matching
+            your mail hostname, and valid SPF, DKIM, and DMARC records. Because
+            providers often tighten default port 25 policies for new accounts
+            when abuse spikes, check the terms in each review and the provider’s
+            current policy before ordering.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            <code>lowendaff-bench</code> 在每台测试机上直接向
+            Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163
+            Mail 八家邮局的 MX 服务器发起出站 TCP 25 端口连接（IPv4 与 IPv6
+            分别测试），收到目标服务器返回 <code>SMTP 220</code>{' '}
+            应答才计为可达。
+          </p>
+          <p>
+            25 端口能通只是自建邮局（Stalwart、Mailcow、Postfix、Postal
+            等）的前提之一。要正常进收件箱，还需要 IP 未被 Spamhaus ZEN 等主要
+            DNSBL 拉黑、商家后台或工单支持修改 IPv4/IPv6 反向解析（rDNS /
+            PTR），并配好 SPF、DKIM 与 DMARC。不少商家会根据滥用情况调整新账号的
+            25 端口默认策略，购买前请以单篇测评中的条款说明及商家当前规定为准。
+          </p>
+        </>
+      )}
+    </section>
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={topicsHref}>
+          <Icon name="layout-grid-line" size={13} />
+          <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+        </a>
+        <a class="tag" href={methodologyHref}>
+          <Icon name="terminal-box-line" size={13} />
+          <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
+        </a>
+        <a class="tag" href={storageHref}>
+          <Icon name="storage-line" size={13} />
+          <span>
+            {isEn
+              ? 'Storage & High-Capacity VPS'
+              : '存储型与大盘鸡 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={bgpHref}>
+          <Icon name="chart-network-line" size={13} />
+          <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={exoticHref}>
+          <Icon name="planet-line" size={13} />
+          <span>{t.navExotic}</span>
+        </a>
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+        {countryHubs.slice(0, 6).map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

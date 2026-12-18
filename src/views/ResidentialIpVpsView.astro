@@ -24,9 +24,13 @@ const records = getRecords(hub.posts, locale);
 const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
 
 const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
 const tagsHref = localePath('/tags/', locale);
 const nativeIpHref = localePath('/native-ip-vps/', locale);
 const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const storageHref = localePath('/storage-vps/', locale);
+const port25Href = localePath('/port-25-vps/', locale);
+const bgpHref = localePath('/bgp-vps/', locale);
 const exoticHref = localePath('/exotic/', locale);
 ---
 
@@ -34,11 +38,11 @@ const exoticHref = localePath('/exotic/', locale);
   title={hub.title}
   seoTitle={hub.seoTitle}
   description={hub.description}
-  active="tags"
+  active="topics"
   locale={locale}
   breadcrumbs={[
     { name: t.navHome, path: homeHref },
-    { name: t.navTags, path: tagsHref },
+    { name: t.navTopics, path: topicsHref },
     { name: hub.title, path: hub.path },
   ]}
   items={hub.items}
@@ -50,7 +54,7 @@ const exoticHref = localePath('/exotic/', locale);
         <span>{t.navHome}</span>
       </a>
       <Icon name="right-line" size={14} />
-      <a href={tagsHref}>{t.navTags}</a>
+      <a href={topicsHref}>{t.navTopics}</a>
       <Icon name="right-line" size={14} />
       <span class="breadcrumb-current">{hub.title}</span>
     </nav>
@@ -66,6 +70,10 @@ const exoticHref = localePath('/exotic/', locale);
         </p>
       </div>
       <div class="directory-header-actions">
+        <a class="button secondary" href={topicsHref}>
+          <Icon name="layout-grid-line" size={16} />
+          {isEn ? 'All VPS Topics' : '全部 VPS 专题'}
+        </a>
         <a class="button secondary" href={nativeIpHref}>
           <Icon name="shield-line" size={16} />
           {isEn ? 'Native IP VPS' : '原生 IP VPS'}
@@ -323,6 +331,10 @@ const exoticHref = localePath('/exotic/', locale);
         </h2>
       </div>
       <div class="more-hubs-tags">
+        <a class="tag" href={topicsHref}>
+          <Icon name="layout-grid-line" size={13} />
+          <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+        </a>
         <a class="tag" href={localePath('/methodology/', locale)}>
           <Icon name="terminal-box-line" size={13} />
           <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
@@ -338,6 +350,24 @@ const exoticHref = localePath('/exotic/', locale);
           <span>
             {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
           </span>
+        </a>
+        <a class="tag" href={storageHref}>
+          <Icon name="storage-line" size={13} />
+          <span>
+            {isEn
+              ? 'Storage & High-Capacity VPS'
+              : '存储型与大盘鸡 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={port25Href}>
+          <Icon name="mail-send-line" size={13} />
+          <span>
+            {isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={bgpHref}>
+          <Icon name="chart-network-line" size={13} />
+          <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
         </a>
         <a class="tag" href={exoticHref}>
           <Icon name="planet-line" size={13} />

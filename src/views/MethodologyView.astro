@@ -20,9 +20,13 @@ const info = buildMethodologyOverview(posts, locale);
 const homeHref = localePath('/', locale);
 const vpsHref = localePath('/vps/', locale);
 const dedicatedHref = localePath('/dedicated/', locale);
+const topicsHref = localePath('/topics/', locale);
 const nativeIpHref = localePath('/native-ip-vps/', locale);
 const residentialIpHref = localePath('/residential-ip-vps/', locale);
 const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const storageHref = localePath('/storage-vps/', locale);
+const port25Href = localePath('/port-25-vps/', locale);
+const bgpHref = localePath('/bgp-vps/', locale);
 const adsHref = localePath('/ads/', locale);
 const tagsHref = localePath('/tags/', locale);
 
@@ -561,6 +565,11 @@ const routeTiers = isEn
         </h2>
       </div>
       <div class="more-hubs-tags">
+        <a class="tag" href={topicsHref}>
+          <Icon name="layout-grid-line" size={13} />
+          <span>{isEn ? 'All VPS Topics' : 'VPS 专题总览'}</span>
+          <span class="mono">(6)</span>
+        </a>
         <a class="tag" href={vpsHref}>
           <Icon name="server-line" size={13} />
           <span>{isEn ? 'VPS Benchmark Archive' : 'VPS 实测档案库'}</span>
@@ -591,6 +600,27 @@ const routeTiers = isEn
             {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
           </span>
           <span class="mono">({info.premiumNetworkCount})</span>
+        </a>
+        <a class="tag" href={storageHref}>
+          <Icon name="storage-line" size={13} />
+          <span>
+            {isEn
+              ? 'Storage & High-Capacity VPS'
+              : '存储型与大盘鸡 VPS 实测对比'}
+          </span>
+          <span class="mono">({info.storageVpsCount})</span>
+        </a>
+        <a class="tag" href={port25Href}>
+          <Icon name="mail-send-line" size={13} />
+          <span>
+            {isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比'}
+          </span>
+          <span class="mono">({info.port25OpenCount})</span>
+        </a>
+        <a class="tag" href={bgpHref}>
+          <Icon name="chart-network-line" size={13} />
+          <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
+          <span class="mono">({info.bgpVpsCount})</span>
         </a>
         <a class="tag" href={`${tagsHref}#provider-hubs`}>
           <Icon name="building-2-line" size={13} />

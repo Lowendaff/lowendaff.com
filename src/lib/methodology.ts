@@ -1,9 +1,12 @@
 import type { CollectionEntry } from 'astro:content';
 import { localePath, type Locale } from './i18n.ts';
 import {
+  postQualifiesForBgpVpsHub,
   postQualifiesForChinaRoutesHub,
   postQualifiesForNativeIpHub,
+  postQualifiesForPort25VpsHub,
   postQualifiesForResidentialIpHub,
+  postQualifiesForStorageVpsHub,
 } from './feature-hubs.ts';
 
 export interface MethodologyOverview {
@@ -24,6 +27,9 @@ export interface MethodologyOverview {
   nativeIpCount: number;
   residentialIpCount: number;
   premiumNetworkCount: number;
+  storageVpsCount: number;
+  port25OpenCount: number;
+  bgpVpsCount: number;
 }
 
 function compareSemver(a: string, b: string): number {
@@ -84,6 +90,13 @@ export function buildMethodologyOverview(
   const premiumNetworkCount = localPosts.filter(
     postQualifiesForChinaRoutesHub,
   ).length;
+  const storageVpsCount = localPosts.filter(
+    postQualifiesForStorageVpsHub,
+  ).length;
+  const port25OpenCount = localPosts.filter(
+    postQualifiesForPort25VpsHub,
+  ).length;
+  const bgpVpsCount = localPosts.filter(postQualifiesForBgpVpsHub).length;
 
   return {
     path: localePath('/methodology/', locale),
@@ -111,5 +124,8 @@ export function buildMethodologyOverview(
     nativeIpCount,
     residentialIpCount,
     premiumNetworkCount,
+    storageVpsCount,
+    port25OpenCount,
+    bgpVpsCount,
   };
 }

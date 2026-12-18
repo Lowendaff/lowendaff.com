@@ -106,6 +106,8 @@ export const benchEditorialSchema = z.object({
   pinned: z.boolean().default(false),
   exotic: z.boolean().optional(),
   residentialIp: z.boolean().optional(),
+  bgpSession: z.boolean().optional(),
+  storageVps: z.boolean().optional(),
   title: z.string().trim().min(1).optional(),
   permalink: z
     .string()
@@ -3139,6 +3141,12 @@ export function renderBenchReport(
     ...(editorial.exotic !== undefined ? { exotic: editorial.exotic } : {}),
     ...(editorial.residentialIp !== undefined
       ? { residentialIp: editorial.residentialIp }
+      : {}),
+    ...(editorial.bgpSession !== undefined
+      ? { bgpSession: editorial.bgpSession }
+      : {}),
+    ...(editorial.storageVps !== undefined
+      ? { storageVps: editorial.storageVps }
       : {}),
     permalink,
     title,

@@ -1,0 +1,341 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import RecordList from '../components/RecordList.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildBgpVpsHub } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildBgpVpsHub(posts, locale);
+const records = getRecords(hub.posts, locale);
+const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
+const tagsHref = localePath('/tags/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const storageHref = localePath('/storage-vps/', locale);
+const port25Href = localePath('/port-25-vps/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="topics"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTopics, path: topicsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={topicsHref}>{t.navTopics}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.rows.length} verified BGP Session ${hub.rows.length === 1 ? 'VM' : 'VMs'} · Updated ${hub.lastmod}`
+            : `共 ${hub.rows.length} 台支持开通 BGP Session 的实测实例 · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={topicsHref}>
+          <Icon name="layout-grid-line" size={16} />
+          {isEn ? 'All VPS Topics' : '全部 VPS 专题'}
+        </a>
+        <a class="button secondary" href={nativeIpHref}>
+          <Icon name="shield-line" size={16} />
+          {isEn ? 'Native IP VPS' : '原生 IP VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {hub.rows.length > 0 && (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id="verified-bgp-session-vps"
+        aria-labelledby="verified-bgp-heading"
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id="verified-bgp-heading">
+              {isEn
+                ? 'Verified BGP Session VPS Comparison'
+                : '常规套餐支持开通 BGP Session 的机型'}
+            </h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${hub.rows.length} ${hub.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${hub.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">
+            {isEn
+              ? 'Standard retail plans from these providers include a documented BGP session option (via control panel or checkout add-on). The table lists measured host ASNs, RPKI status, observed direct upstreams, and host hardware metrics.'
+              : '以下商家在常规在售套餐中提供标准 BGP Session 开通方式（控制台自助或结账附加项），表格列出本机实测的宿主机 ASN、RPKI 状态、观测到的直接上游与硬件读数。'}
+          </p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby="verified-bgp-heading"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Node' : '服务商与节点'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'Host ASN & RPKI' : '宿主机 ASN 与 RPKI'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Observed Direct Upstreams' : '观测到的直接上游'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Setup Terms & Hardware' : '开通条件与硬件实测'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {hub.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text mono" translate="no">
+                          {row.hostAsnLabel}
+                        </span>
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.rpkiValid && 'is-highlight',
+                          ]}
+                        >
+                          {row.rpkiLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-iops-text mono">
+                        {row.prefixStackLabel} · {row.stackProvenanceLabel}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text mono" translate="no">
+                        {row.upstreamsLabel}
+                      </span>
+                      {row.peersAndPathsLabel && (
+                        <span class="feature-sub-note mono">
+                          {row.peersAndPathsLabel}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <span class="vendor-cpu-text">{row.onboardingNote}</span>
+                      <span class="vendor-iops-text mono">
+                        {row.hardwareSummaryLabel}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="bgp-vps-methodology-heading"
+    >
+      <h2 id="bgp-vps-methodology-heading">
+        {isEn
+          ? 'Inclusion Criteria: Customer BGP Sessions vs. Host BGP Visibility'
+          : '收录口径：客户可开 BGP Session vs 机房自身 BGP 信息'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            Every LowEndAFF review records the host network’s own BGP paths,
+            origin ASN, RPKI status, and upstream topology. That data reflects
+            the provider’s infrastructure rather than whether customers can
+            establish a BGP session.
+          </p>
+          <p>
+            This page uses manual opt-in verification (
+            <code>bgpSession: true</code>) and only lists providers whose
+            standard retail plans offer a documented BGP session option—such as
+            Lazco (<code>AS131630</code>, console BGP session support alongside
+            RIPE/TWNIC LIR services) and RackGenius (<code>AS32002</code>,{' '}
+            <code>$25</code> one-time checkout add-on for full-table or
+            default-route BGP sessions). Expired promo giveaways and
+            undocumented ticket-only setups are left out.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            LowEndAFF 每篇测评都会采集宿主机自身的 BGP 路径、起源 ASN、RPKI
+            状态与上游拓扑，但这只反映机房本身的网络结构，不代表商家允许客户建立
+            BGP Session。
+          </p>
+          <p>
+            本页通过人工核对显式收录（<code>bgpSession: true</code>
+            ），只纳入常规在售套餐明确提供 BGP Session 开通方式的节点，例如台湾
+            Lazco（<code>AS131630</code>，控制台支持开通 BGP Session 并提供
+            RIPE/TWNIC LIR 服务）与美国密歇根 RackGenius（<code>AS32002</code>
+            ，结账可选 <code>$25</code> 一次性附加全表或默认路由 BGP
+            Session）。仅在过期促销中手工赠送或未公开开通流程的机型暂不列入。
+          </p>
+        </>
+      )}
+    </section>
+
+    <RecordList
+      records={records}
+      showTypeFilter={false}
+      showVerdict={true}
+      locale={locale}
+    />
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={topicsHref}>
+          <Icon name="layout-grid-line" size={13} />
+          <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+        </a>
+        <a class="tag" href={methodologyHref}>
+          <Icon name="terminal-box-line" size={13} />
+          <span>{isEn ? 'Testing Methodology' : '测评方法与口径'}</span>
+        </a>
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={storageHref}>
+          <Icon name="storage-line" size={13} />
+          <span>
+            {isEn
+              ? 'Storage & High-Capacity VPS'
+              : '存储型与大盘鸡 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={port25Href}>
+          <Icon name="mail-send-line" size={13} />
+          <span>
+            {isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={exoticHref}>
+          <Icon name="planet-line" size={13} />
+          <span>{t.navExotic}</span>
+        </a>
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+        {countryHubs.slice(0, 6).map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

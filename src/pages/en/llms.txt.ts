@@ -6,9 +6,13 @@ import { markdownText, siteIdentity } from '../../lib/seo';
 import { ipCheckLive, probeLive, siteIndexable } from '../../lib/site';
 import { buildTopicHubs } from '../../lib/topic-hubs';
 import {
+  buildBgpVpsHub,
   buildChinaRoutesHub,
   buildNativeIpHub,
+  buildPort25VpsHub,
   buildResidentialIpHub,
+  buildStorageVpsHub,
+  buildVpsTopicsDirectory,
 } from '../../lib/feature-hubs';
 import { buildMethodologyOverview } from '../../lib/methodology';
 
@@ -16,9 +20,13 @@ import { buildMethodologyOverview } from '../../lib/methodology';
 export const GET: APIRoute = async ({ site }) => {
   const posts = siteIndexable ? await getPublishedPosts() : [];
   const { allHubs } = buildTopicHubs(posts, 'en');
+  const topicsDir = siteIndexable ? buildVpsTopicsDirectory(posts, 'en') : null;
   const resHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
   const nativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
   const cnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
+  const storageHub = siteIndexable ? buildStorageVpsHub(posts, 'en') : null;
+  const port25Hub = siteIndexable ? buildPort25VpsHub(posts, 'en') : null;
+  const bgpHub = siteIndexable ? buildBgpVpsHub(posts, 'en') : null;
   const methodOverview = siteIndexable
     ? buildMethodologyOverview(posts, 'en')
     : null;
@@ -33,6 +41,11 @@ export const GET: APIRoute = async ({ site }) => {
           '## Entry Points',
           '',
           `- [Home](${url('/en/')}): Global VPS & dedicated server benchmark archive.`,
+          ...(topicsDir
+            ? [
+                `- [${markdownText(topicsDir.title)}](${url(topicsDir.path)}): ${markdownText(topicsDir.lead)}`,
+              ]
+            : []),
           ...(methodOverview
             ? [
                 `- [${markdownText(methodOverview.title)}](${url(methodOverview.path)}): ${markdownText(methodOverview.lead)}`,
@@ -64,6 +77,21 @@ export const GET: APIRoute = async ({ site }) => {
           ...(cnHub
             ? [
                 `- [${markdownText(cnHub.title)}](${url(cnHub.path)}): ${markdownText(cnHub.lead)}`,
+              ]
+            : []),
+          ...(storageHub
+            ? [
+                `- [${markdownText(storageHub.title)}](${url(storageHub.path)}): ${markdownText(storageHub.lead)}`,
+              ]
+            : []),
+          ...(port25Hub
+            ? [
+                `- [${markdownText(port25Hub.title)}](${url(port25Hub.path)}): ${markdownText(port25Hub.lead)}`,
+              ]
+            : []),
+          ...(bgpHub
+            ? [
+                `- [${markdownText(bgpHub.title)}](${url(bgpHub.path)}): ${markdownText(bgpHub.lead)}`,
               ]
             : []),
           ...allHubs.map(

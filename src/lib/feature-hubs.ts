@@ -9,7 +9,13 @@ import {
 } from './vendor-hub-summary.ts';
 
 export interface FeatureHubNavLink {
-  key: 'residential-ip' | 'native-ip' | 'premium-network';
+  key:
+    | 'residential-ip'
+    | 'native-ip'
+    | 'premium-network'
+    | 'storage-vps'
+    | 'port-25-vps'
+    | 'bgp-vps';
   href: string;
   shortLabel: string;
   title: string;
@@ -39,6 +45,29 @@ export function getFeatureHubLinks(locale: Locale = 'zh'): FeatureHubNavLink[] {
       shortLabel: isEn ? 'Premium Network VPS' : '精品网回程 VPS',
       title: isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比',
       icon: 'route-line',
+    },
+    {
+      key: 'storage-vps',
+      href: localePath('/storage-vps/', locale),
+      shortLabel: isEn ? 'Storage VPS' : '存储型 / 大盘 VPS',
+      title: isEn
+        ? 'Storage & High-Capacity VPS'
+        : '存储型与大盘鸡 VPS 实测对比',
+      icon: 'storage-line',
+    },
+    {
+      key: 'port-25-vps',
+      href: localePath('/port-25-vps/', locale),
+      shortLabel: isEn ? 'Port 25 Open VPS' : '开放 25 端口 VPS',
+      title: isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比',
+      icon: 'mail-send-line',
+    },
+    {
+      key: 'bgp-vps',
+      href: localePath('/bgp-vps/', locale),
+      shortLabel: 'BGP Session VPS',
+      title: isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比',
+      icon: 'chart-network-line',
     },
   ];
 }
@@ -747,5 +776,1155 @@ export function buildChinaRoutesHub(
       name: `${r.vendor} ${r.city}`,
       path: r.href,
     })),
+  };
+}
+
+export interface StorageVpsRow {
+  id: string;
+  href: string;
+  vendor: string;
+  vendorHref: string;
+  country: string;
+  city: string;
+  seriesLabel?: string;
+  testedDate: string;
+  priceLabel: string;
+  hasExplicitPrice: boolean;
+  totalMeasuredGb: number;
+  maxPlanStorageGb: number;
+  measuredDiskLabel: string;
+  planTierPill?: string;
+  filesystemLabel?: string;
+  diskIopsLabel: string;
+  seq1mLabel: string;
+  seq1mReadBytes: number;
+  trafficLabel: string;
+  isUnmetered: boolean;
+  archBadgeLabel: string;
+  isMultiTbTier: boolean;
+}
+
+export interface StorageVpsHubData {
+  path: string;
+  title: string;
+  seoTitle: string;
+  heading: string;
+  description: string;
+  lead: string;
+  lastmod: string;
+  rows: StorageVpsRow[];
+  posts: CollectionEntry<'posts'>[];
+  items: { name: string; path: string }[];
+}
+
+const STORAGE_TAG_RE = /大盘|存储|storage/i;
+
+function formatCapacityCompact(gb: number): string {
+  if (gb >= 1000) {
+    const tb = gb / 1000;
+    const rounded =
+      tb >= 10 ? tb.toFixed(0) : tb.toFixed(2).replace(/\.?0+$/, '');
+    return `${rounded} TB`;
+  }
+  const rounded = gb >= 100 ? gb.toFixed(0) : gb.toFixed(1).replace(/\.0$/, '');
+  return `${rounded} GB`;
+}
+
+function parsePlanDiskCell(rawCell: string): {
+  gb: number;
+  hasHddOrDual: boolean;
+  hasDailyExpand: boolean;
+} {
+  const cleaned = rawCell.trim();
+  const hasDailyExpand =
+    /\+\s*\d+(?:\.\d+)?\s*(?:TB|TiB|T|GB|GiB|G)\s*[/／]\s*(?:天|日|d|day)/i.test(
+      cleaned,
+    );
+  const withoutDaily = cleaned.replace(
+    /\(\s*\+\s*\d+(?:\.\d+)?\s*(?:TB|TiB|T|GB|GiB|G)\s*[/／]\s*(?:天|日|d|day)[^)]*\)/gi,
+    '',
+  );
+  const tokenRe = /(\d+(?:\.\d+)?)\s*(TiB|TB|T|GiB|GB|G)\b/gi;
+  const parts: number[] = [];
+  for (const m of withoutDaily.matchAll(tokenRe)) {
+    const val = Number(m[1]);
+    if (!Number.isFinite(val) || val <= 0) continue;
+    const unit = m[2].toUpperCase();
+    if (unit === 'TIB') parts.push(val * 1024);
+    else if (unit === 'TB' || unit === 'T') parts.push(val * 1000);
+    else if (unit === 'GIB') parts.push(val * 1.073741824);
+    else parts.push(val);
+  }
+  const isPlusDual = /\d\s*(?:NVMe|SSD|G|GB|GiB)?\s*\+\s*\d/i.test(
+    withoutDaily,
+  );
+  const gb = isPlusDual
+    ? parts.reduce((acc, n) => acc + n, 0)
+    : parts.length
+      ? Math.max(...parts)
+      : 0;
+  const hasHddOrDual = /\bHDD\b|Ceph/i.test(cleaned) || isPlusDual;
+  return { gb, hasHddOrDual, hasDailyExpand };
+}
+
+function inspectStorageSignals(post: CollectionEntry<'posts'>): {
+  hasExplicitTag: boolean;
+  activeDisks: { dev: string; gb: number; fs: string }[];
+  totalMeasuredGb: number;
+  maxPlanStorageGb: number;
+  hasHddOrDual: boolean;
+  hasDailyExpand: boolean;
+  planTrafficSamples: string[];
+} {
+  const allTags = [...(post.data.tags ?? []), ...(post.data.en?.tags ?? [])];
+  const hasExplicitTag = allTags.some((tag) => STORAGE_TAG_RE.test(tag));
+
+  const diskSec = findSection(post.data.review, '磁盘性能测试');
+  const devTbl = tableBlocks(diskSec).find((t) =>
+    t.headers?.some((h) => h.includes('容量')),
+  );
+  const capIdx = devTbl?.headers?.findIndex((h) => h.includes('容量')) ?? -1;
+  const fsIdx = devTbl?.headers?.findIndex((h) => h.includes('文件系统')) ?? -1;
+
+  const activeDisks: { dev: string; gb: number; fs: string }[] = [];
+  for (const r of devTbl?.rows ?? []) {
+    const dev = (r[0] ?? '').trim();
+    const rawCap = capIdx >= 0 ? (r[capIdx] ?? '').trim() : '';
+    const capMatch = rawCap.match(/(\d+(?:\.\d+)?)\s*(GiB|GB|TiB|TB)?/i);
+    if (!capMatch) continue;
+    let gb = Number(capMatch[1]);
+    if (!Number.isFinite(gb)) continue;
+    const unit = (capMatch[2] ?? 'GB').toUpperCase();
+    if (unit === 'TIB') gb *= 1099.51;
+    else if (unit === 'TB') gb *= 1000;
+    else if (unit === 'GIB') gb *= 1.073741824;
+    if (gb < 0.5) continue;
+    const rawFs = fsIdx >= 0 ? (r[fsIdx] ?? '').trim() : '';
+    const fsToken =
+      rawFs.match(/\b(ext4|xfs|btrfs|zfs|f2fs)\b/i)?.[1]?.toLowerCase() ?? '';
+    activeDisks.push({ dev, gb, fs: fsToken });
+  }
+
+  const totalMeasuredGb = activeDisks.reduce((sum, d) => sum + d.gb, 0);
+
+  const buySec = findSection(post.data.review, '买');
+  let maxPlanStorageGb = 0;
+  let hasHddOrDual = activeDisks.length >= 2 && totalMeasuredGb >= 500;
+  let hasDailyExpand = false;
+  const planTrafficSamples: string[] = [];
+
+  for (const t of tableBlocks(buySec)) {
+    const headers = t.headers ?? [];
+    const diskIdx = headers.findIndex((h) =>
+      /硬盘|磁盘|存储|storage|disk/i.test(h),
+    );
+    const trafficIdx = headers.findIndex((h) =>
+      /流量|带宽|traffic|bandwidth/i.test(h),
+    );
+    for (const r of t.rows ?? []) {
+      if (diskIdx >= 0 && r[diskIdx]) {
+        const parsed = parsePlanDiskCell(r[diskIdx]);
+        if (parsed.gb > maxPlanStorageGb) maxPlanStorageGb = parsed.gb;
+        if (parsed.hasHddOrDual) hasHddOrDual = true;
+        if (parsed.hasDailyExpand) hasDailyExpand = true;
+      }
+      if (trafficIdx >= 0 && r[trafficIdx]) {
+        const tr = r[trafficIdx].trim();
+        if (tr && !planTrafficSamples.includes(tr)) planTrafficSamples.push(tr);
+      }
+    }
+  }
+
+  return {
+    hasExplicitTag,
+    activeDisks,
+    totalMeasuredGb,
+    maxPlanStorageGb,
+    hasHddOrDual,
+    hasDailyExpand,
+    planTrafficSamples,
+  };
+}
+
+function formatBytesPerSec(bytesPerSec: number): string {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '—';
+  if (bytesPerSec >= 1e9) {
+    return `${(bytesPerSec / 1e9).toFixed(2)} GB/s`;
+  }
+  return `${Math.round(bytesPerSec / 1e6)} MB/s`;
+}
+
+function parseFio1mCell(
+  raw: string | undefined,
+  isEn: boolean,
+): { label: string; bytesPerSec: number } {
+  const cleaned = (raw ?? '').trim();
+  if (!cleaned) return { label: '—', bytesPerSec: 0 };
+  if (/超时|timeout/i.test(cleaned)) {
+    return { label: isEn ? 'Timeout' : '超时', bytesPerSec: 0 };
+  }
+  const numMatch = cleaned.match(/^(\d+(?:\.\d+)?)/);
+  if (!numMatch) return { label: '—', bytesPerSec: 0 };
+  const kib = Number(numMatch[1]);
+  if (!Number.isFinite(kib) || kib <= 0) return { label: '—', bytesPerSec: 0 };
+  const bytesPerSec = kib * 1024;
+  return { label: formatBytesPerSec(bytesPerSec), bytesPerSec };
+}
+
+function formatTrafficSummary(
+  samples: string[],
+  tags: string[],
+  isEn: boolean,
+): { label: string; isUnmetered: boolean } {
+  const joined = [...samples, ...tags].join(' ');
+  const isUnmetered = /不限流量|不限\s*@|unmetered|unlimited/i.test(joined);
+  if (!samples.length) {
+    if (isUnmetered) {
+      return {
+        label: isEn ? 'Unmetered traffic' : '不限流量',
+        isUnmetered: true,
+      };
+    }
+    return {
+      label: isEn ? 'See plan table' : '见套餐表',
+      isUnmetered: false,
+    };
+  }
+  const localizeSample = (s: string): string => {
+    if (!isEn) return s;
+    return s
+      .replace(/不限流量/g, 'Unmetered')
+      .replace(/^不限\s*@/g, 'Unmetered @')
+      .replace(/（双向）/g, ' (bi-dir)')
+      .replace(/（超量\s*([^）]+)）/g, ' (throttled $1)')
+      .replace(/或/g, 'or')
+      .replace(/实测约/g, 'Measured ~');
+  };
+  const first = localizeSample(samples[0]);
+  const last =
+    samples.length > 1
+      ? localizeSample(samples[samples.length - 1])
+      : undefined;
+  if (last && last !== first && first.length + last.length <= 34) {
+    return { label: `${first} – ${last}`, isUnmetered };
+  }
+  return { label: first, isUnmetered };
+}
+
+export function postQualifiesForStorageVpsHub(
+  post: CollectionEntry<'posts'>,
+): boolean {
+  return (
+    !post.data.draft &&
+    post.data.kind === 'review' &&
+    post.data.reviewType === 'vps' &&
+    post.data.storageVps === true
+  );
+}
+
+export function buildStorageVpsHub(
+  publishedPosts: CollectionEntry<'posts'>[],
+  locale: Locale = 'zh',
+): StorageVpsHubData {
+  const isEn = locale === 'en';
+  const matchedPosts = publishedPosts.filter(postQualifiesForStorageVpsHub);
+  const rows: StorageVpsRow[] = [];
+
+  for (const post of matchedPosts) {
+    const sig = inspectStorageSignals(post);
+    const baseSummary = buildVendorHubSummary(post.data.vendor, [post], locale);
+    const baseRow = baseSummary.rows[0];
+    if (!baseRow) continue;
+
+    const isMultiTbTier =
+      sig.hasExplicitTag ||
+      sig.totalMeasuredGb >= 500 ||
+      sig.maxPlanStorageGb >= 1000;
+
+    const measuredDiskLabel =
+      sig.activeDisks.length >= 2
+        ? isEn
+          ? `Measured ${sig.activeDisks.map((d) => formatCapacityCompact(d.gb)).join(' + ')}`
+          : `实测 ${sig.activeDisks.map((d) => formatCapacityCompact(d.gb)).join(' + ')}`
+        : sig.totalMeasuredGb > 0
+          ? isEn
+            ? `Measured ${formatCapacityCompact(sig.totalMeasuredGb)}`
+            : `实测 ${formatCapacityCompact(sig.totalMeasuredGb)}`
+          : isEn
+            ? 'Measured disk omitted'
+            : '实测盘未上报';
+
+    const planTierPill =
+      sig.maxPlanStorageGb >= 200
+        ? isEn
+          ? `Plans up to ${formatCapacityCompact(sig.maxPlanStorageGb)}`
+          : `同系最高 ${formatCapacityCompact(sig.maxPlanStorageGb)}`
+        : undefined;
+
+    const archBadgeLabel = sig.hasDailyExpand
+      ? isEn
+        ? 'Dual-Disk · Auto-Expanding'
+        : '双盘分离 · 按天扩容'
+      : sig.hasHddOrDual
+        ? isEn
+          ? 'HDD / Hybrid Storage'
+          : 'HDD / 混合大盘线'
+        : isEn
+          ? 'NVMe / SSD Flash'
+          : 'NVMe / SSD 闪存';
+
+    const fsList = [
+      ...new Set(sig.activeDisks.map((d) => d.fs).filter(Boolean)),
+    ];
+    const filesystemLabel = fsList.length ? fsList.join(' + ') : undefined;
+
+    const diskSec = findSection(post.data.review, '磁盘性能测试');
+    const fioTbl = tableBlocks(diskSec).find((t) =>
+      t.headers?.includes('块大小'),
+    );
+    const row1m = fioTbl?.rows?.find(
+      (r) => r[0]?.trim().toLowerCase() === '1m',
+    );
+    const r1m = parseFio1mCell(row1m?.[1], isEn);
+    const w1m = parseFio1mCell(row1m?.[3], isEn);
+    const seq1mLabel =
+      r1m.bytesPerSec > 0 && w1m.bytesPerSec > 0
+        ? isEn
+          ? `1M Seq ${r1m.label} / ${w1m.label}`
+          : `1M 顺序 ${r1m.label} / ${w1m.label}`
+        : r1m.label !== '—'
+          ? isEn
+            ? `1M Seq ${r1m.label}`
+            : `1M 顺序 ${r1m.label}`
+          : isEn
+            ? '1M Seq unmeasured'
+            : '1M 顺序未测';
+
+    const traffic = formatTrafficSummary(
+      sig.planTrafficSamples,
+      post.data.tags ?? [],
+      isEn,
+    );
+    const vendorSlug = vendorHubSlug(post.data.vendor);
+
+    rows.push({
+      id: baseRow.id,
+      href: baseRow.href,
+      vendor: vendorDisplayName(post.data.vendor, locale),
+      vendorHref: localePath(`/vendors/${vendorSlug}/`, locale),
+      country: baseRow.country,
+      city: baseRow.city,
+      seriesLabel: baseRow.seriesLabel,
+      testedDate: baseRow.testedDate,
+      priceLabel: baseRow.priceLabel,
+      hasExplicitPrice: baseRow.hasExplicitPrice,
+      totalMeasuredGb: sig.totalMeasuredGb,
+      maxPlanStorageGb: sig.maxPlanStorageGb,
+      measuredDiskLabel,
+      planTierPill,
+      filesystemLabel,
+      diskIopsLabel: baseRow.diskIopsLabel,
+      seq1mLabel,
+      seq1mReadBytes: r1m.bytesPerSec,
+      trafficLabel: traffic.label,
+      isUnmetered: traffic.isUnmetered,
+      archBadgeLabel,
+      isMultiTbTier,
+    });
+  }
+
+  rows.sort(
+    (a, b) =>
+      b.totalMeasuredGb - a.totalMeasuredGb ||
+      b.maxPlanStorageGb - a.maxPlanStorageGb ||
+      b.testedDate.localeCompare(a.testedDate),
+  );
+
+  const count = rows.length;
+  const path = localePath('/storage-vps/', locale);
+  const title = isEn ? 'Storage VPS' : '存储型与大盘鸡 VPS 实测对比';
+  const seoTitle = isEn
+    ? 'Storage VPS Benchmarks (Multi-TB Backup & Disk I/O) · LowEndAFF'
+    : '存储型与大盘鸡 VPS 实测对比（TB 级冷备 / 双盘架构 / 磁盘读写） · LowEndAFF';
+  const heading = isEn
+    ? 'Storage VPS Benchmarks'
+    : '存储型与大盘鸡 VPS 实测对比';
+  const description = isEn
+    ? `Compare ${count} dedicated Storage VPS ${count === 1 ? 'benchmark' : 'benchmarks'}: measured TB disk layout, fio 4K random IOPS, 1M sequential speed & traffic rules.`
+    : `收录 ${count} 台实际交付并测试大容量数据盘的存储型 / 大盘鸡 VPS 实测记录，对比磁盘结构、fio 4K IOPS、1M 顺序读写与流量带宽规则。`;
+  const lead = isEn
+    ? 'Hands-on benchmarks of dedicated Storage VPS instances delivered with multi-TB HDD/Ceph volumes—excluding ordinary small-disk KVM instances that merely list larger tiers in their pricing table.'
+    : '仅收录本机实际挂载并测试大容量存储盘的专项大盘鸡 / 存储型 VPS 实测记录，对比双盘或单盘结构、fio 读写速度与流量带宽选项；仅在套餐表中附列大容量档位但实测样机为常规小盘的机型不计入本表。';
+
+  return {
+    path,
+    title,
+    seoTitle,
+    heading,
+    description,
+    lead,
+    lastmod: latestDate(matchedPosts.length ? matchedPosts : publishedPosts),
+    rows,
+    posts: matchedPosts,
+    items: rows.map((r) => ({
+      name: `${r.vendor} ${r.city}`,
+      path: r.href,
+    })),
+  };
+}
+
+export interface Port25VpsRow {
+  id: string;
+  href: string;
+  vendor: string;
+  vendorHref: string;
+  country: string;
+  city: string;
+  seriesLabel?: string;
+  testedDate: string;
+  priceLabel: string;
+  hasExplicitPrice: boolean;
+  v4OpenCount: number;
+  v4TotalCount: number;
+  v4Port25Label: string;
+  v4BlockedNote?: string;
+  v6OpenCount: number;
+  v6TestedCount: number;
+  v6Port25Pill: string;
+  dnsblListed: number;
+  dnsblQueried: number;
+  dnsblLabel: string;
+  dnsblClean: boolean;
+  riskScoresLabel: string;
+  scamalyticsNumeric: number;
+  rirLabel: string;
+  asnAndOrgLabel: string;
+  stackProvenanceLabel: string;
+  v4Native: boolean;
+  v6Native: boolean;
+}
+
+export interface Port25BlockedNode {
+  id: string;
+  href: string;
+  vendor: string;
+  country: string;
+  city: string;
+  v6OpenNote?: string;
+}
+
+export interface Port25VpsHubData {
+  path: string;
+  title: string;
+  seoTitle: string;
+  heading: string;
+  description: string;
+  lead: string;
+  lastmod: string;
+  totalOpenCount: number;
+  cleanFullRows: Port25VpsRow[];
+  caveatOpenRows: Port25VpsRow[];
+  blockedNodes: Port25BlockedNode[];
+  items: { name: string; path: string }[];
+}
+
+function inspectPort25Signals(post: CollectionEntry<'posts'>): {
+  v4OpenCount: number;
+  v4TotalCount: number;
+  v4BlockedProviders: string[];
+  v6OpenCount: number;
+  v6TestedCount: number;
+  dnsblListed: number;
+  dnsblQueried: number;
+  dnsblDetail: string;
+} {
+  const ipSec = findSection(post.data.review, 'IP 质量检测');
+  const blocks = ipSec?.blocks ?? [];
+  const v6StartIdx = blocks.findIndex(
+    (b, idx) =>
+      idx > 0 &&
+      ((b.type === 'heading' && (b.text ?? '').includes('IPv6')) ||
+        (b.type === 'table' &&
+          (b.headings ?? []).some((h) => h.includes('IPv6')))),
+  );
+  const v4Blocks = v6StartIdx >= 0 ? blocks.slice(0, v6StartIdx) : blocks;
+  const v6Blocks = v6StartIdx >= 0 ? blocks.slice(v6StartIdx) : [];
+
+  const v4SmtpTbl = v4Blocks.find(
+    (b) => b.type === 'table' && b.headers?.includes('邮件服务商'),
+  );
+  const v4Rows = v4SmtpTbl?.rows ?? [];
+  const v4TotalCount = v4Rows.length;
+  let v4OpenCount = 0;
+  const v4BlockedProviders: string[] = [];
+  for (const r of v4Rows) {
+    const provider = (r[0] ?? '').trim();
+    const status = (r[1] ?? '').trim();
+    if (status.startsWith('可达')) v4OpenCount++;
+    else if (provider) v4BlockedProviders.push(provider);
+  }
+
+  let dnsblQueried = 0;
+  let dnsblListed = 0;
+  let dnsblDetail = '';
+  for (const b of v4Blocks) {
+    if (b.type !== 'paragraph') continue;
+    const html = b.html ?? b.text ?? '';
+    const m = html.match(
+      /DNSBL\s*黑名单共查询\s*(\d+)\s*家：命中\s*(\d+)\s*家(?:（([^）]+)）)?/,
+    );
+    if (m) {
+      dnsblQueried = Number(m[1]);
+      dnsblListed = Number(m[2]);
+      dnsblDetail = (m[3] ?? '').trim();
+      break;
+    }
+  }
+
+  const v6SmtpTbl = v6Blocks.find(
+    (b) => b.type === 'table' && b.headers?.includes('邮件服务商'),
+  );
+  let v6OpenCount = 0;
+  let v6TestedCount = 0;
+  for (const r of v6SmtpTbl?.rows ?? []) {
+    const status = (r[1] ?? '').trim();
+    if (!status || /无可用地址|未配置/.test(status)) continue;
+    v6TestedCount++;
+    if (status.startsWith('可达')) v6OpenCount++;
+  }
+
+  return {
+    v4OpenCount,
+    v4TotalCount,
+    v4BlockedProviders,
+    v6OpenCount,
+    v6TestedCount,
+    dnsblListed,
+    dnsblQueried,
+    dnsblDetail,
+  };
+}
+
+export function postQualifiesForPort25VpsHub(
+  post: CollectionEntry<'posts'>,
+): boolean {
+  if (post.data.draft || post.data.kind !== 'review') return false;
+  if (post.data.reviewType !== 'vps') return false;
+  return inspectPort25Signals(post).v4OpenCount > 0;
+}
+
+export function buildPort25VpsHub(
+  publishedPosts: CollectionEntry<'posts'>[],
+  locale: Locale = 'zh',
+): Port25VpsHubData {
+  const isEn = locale === 'en';
+  const vpsPosts = publishedPosts.filter(
+    (p) =>
+      !p.data.draft && p.data.kind === 'review' && p.data.reviewType === 'vps',
+  );
+
+  const cleanFullRows: Port25VpsRow[] = [];
+  const caveatOpenRows: Port25VpsRow[] = [];
+  const blockedNodes: Port25BlockedNode[] = [];
+
+  for (const post of vpsPosts) {
+    const sig = inspectPort25Signals(post);
+    if (sig.v4TotalCount === 0) continue;
+
+    if (sig.v4OpenCount === 0) {
+      const baseSummary = buildVendorHubSummary(
+        post.data.vendor,
+        [post],
+        locale,
+      );
+      const baseRow = baseSummary.rows[0];
+      if (baseRow) {
+        blockedNodes.push({
+          id: baseRow.id,
+          href: baseRow.href,
+          vendor: vendorDisplayName(post.data.vendor, locale),
+          country: baseRow.country,
+          city: baseRow.city,
+          v6OpenNote:
+            sig.v6OpenCount > 0
+              ? isEn
+                ? `IPv6 ${sig.v6OpenCount}/${sig.v6TestedCount} open`
+                : `仅 IPv6 ${sig.v6OpenCount}/${sig.v6TestedCount} 可达`
+              : undefined,
+        });
+      }
+      continue;
+    }
+
+    const ipRow = extractIpComparisonRow(post, locale, false);
+    if (!ipRow) continue;
+
+    const isFullV4 =
+      sig.v4OpenCount === sig.v4TotalCount && sig.v4TotalCount >= 8;
+    const dnsblClean = sig.dnsblQueried > 0 && sig.dnsblListed === 0;
+
+    const v4Port25Label = isFullV4
+      ? isEn
+        ? `IPv4 ${sig.v4OpenCount}/${sig.v4TotalCount} Open (SMTP 220)`
+        : `IPv4 ${sig.v4OpenCount}/${sig.v4TotalCount} 全通（SMTP 220）`
+      : isEn
+        ? `IPv4 ${sig.v4OpenCount}/${sig.v4TotalCount} Partial`
+        : `IPv4 ${sig.v4OpenCount}/${sig.v4TotalCount} 部分可达`;
+
+    const v4BlockedNote =
+      !isFullV4 && sig.v4BlockedProviders.length > 0
+        ? isEn
+          ? `Blocked: ${sig.v4BlockedProviders.join(', ')}`
+          : `不通: ${sig.v4BlockedProviders.join('、')}`
+        : undefined;
+
+    const v6Port25Pill =
+      sig.v6TestedCount > 0
+        ? sig.v6OpenCount > 0
+          ? isEn
+            ? `IPv6 ${sig.v6OpenCount}/${sig.v6TestedCount} Open`
+            : `IPv6 ${sig.v6OpenCount}/${sig.v6TestedCount} 可达`
+          : isEn
+            ? `IPv6 0/${sig.v6TestedCount} Blocked`
+            : `IPv6 0/${sig.v6TestedCount} 封禁`
+        : isEn
+          ? 'IPv4-Only'
+          : '单栈 IPv4';
+
+    const cleanDetail = sig.dnsblDetail.replace(/、/g, ', ');
+    const dnsblLabel =
+      sig.dnsblQueried > 0
+        ? sig.dnsblListed === 0
+          ? isEn
+            ? `DNSBL 0/${sig.dnsblQueried} Clean`
+            : `DNSBL 0/${sig.dnsblQueried} 零命中`
+          : isEn
+            ? `DNSBL ${sig.dnsblListed}/${sig.dnsblQueried} (${cleanDetail || 'Listed'})`
+            : `DNSBL 命中 ${sig.dnsblListed}/${sig.dnsblQueried}（${sig.dnsblDetail || '在列'}）`
+        : isEn
+          ? 'DNSBL unmeasured'
+          : 'DNSBL 未测';
+
+    const row: Port25VpsRow = {
+      id: ipRow.id,
+      href: ipRow.href,
+      vendor: ipRow.vendor,
+      vendorHref: ipRow.vendorHref,
+      country: ipRow.country,
+      city: ipRow.city,
+      seriesLabel: ipRow.seriesLabel,
+      testedDate: ipRow.testedDate,
+      priceLabel: ipRow.priceLabel,
+      hasExplicitPrice: ipRow.hasExplicitPrice,
+      v4OpenCount: sig.v4OpenCount,
+      v4TotalCount: sig.v4TotalCount,
+      v4Port25Label,
+      v4BlockedNote,
+      v6OpenCount: sig.v6OpenCount,
+      v6TestedCount: sig.v6TestedCount,
+      v6Port25Pill,
+      dnsblListed: sig.dnsblListed,
+      dnsblQueried: sig.dnsblQueried,
+      dnsblLabel,
+      dnsblClean,
+      riskScoresLabel: ipRow.riskScoresLabel,
+      scamalyticsNumeric: ipRow.scamalyticsNumeric,
+      rirLabel: ipRow.rirLabel,
+      asnAndOrgLabel: ipRow.asnAndOrgLabel,
+      stackProvenanceLabel: ipRow.stackProvenanceLabel,
+      v4Native: ipRow.v4Native,
+      v6Native: ipRow.v6Native,
+    };
+
+    if (isFullV4 && dnsblClean) {
+      cleanFullRows.push(row);
+    } else {
+      caveatOpenRows.push(row);
+    }
+  }
+
+  cleanFullRows.sort(
+    (a, b) =>
+      Number(b.v6OpenCount > 0) - Number(a.v6OpenCount > 0) ||
+      Number(b.v4Native) - Number(a.v4Native) ||
+      a.scamalyticsNumeric - b.scamalyticsNumeric ||
+      b.testedDate.localeCompare(a.testedDate),
+  );
+  caveatOpenRows.sort(
+    (a, b) =>
+      b.v4OpenCount - a.v4OpenCount ||
+      a.dnsblListed - b.dnsblListed ||
+      a.scamalyticsNumeric - b.scamalyticsNumeric ||
+      b.testedDate.localeCompare(a.testedDate),
+  );
+  blockedNodes.sort((a, b) => a.vendor.localeCompare(b.vendor, 'en'));
+
+  const totalOpenCount = cleanFullRows.length + caveatOpenRows.length;
+  const includedIds = new Set(
+    [...cleanFullRows, ...caveatOpenRows].map((r) => r.id),
+  );
+  const matchedPosts = vpsPosts.filter((p) =>
+    includedIds.has(p.data.recordId ?? p.id),
+  );
+
+  const path = localePath('/port-25-vps/', locale);
+  const title = isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比';
+  const seoTitle = isEn
+    ? 'Port 25 Open VPS Benchmarks (SMTP 220 & DNSBL Check) · LowEndAFF'
+    : '开放 25 端口与邮局 VPS 实测对比（八家邮局 SMTP 连通 / DNSBL 黑名单） · LowEndAFF';
+  const heading = isEn
+    ? 'Port 25 Open & Mail-Capable VPS Benchmarks'
+    : '开放 25 端口与自建邮局 VPS 实测对比';
+  const description = isEn
+    ? `Compare ${totalOpenCount} Port 25 open VPS benchmarks (${cleanFullRows.length} 8/8 SMTP 220 & zero-DNSBL clean nodes): Gmail/Outlook reachability, DNSBL hits & RIR IP.`
+    : `汇总 ${totalOpenCount} 台实测放行出站 TCP 25 端口的 VPS（含 ${cleanFullRows.length} 台八家邮局全通且 DNSBL 零命中节点，另附 ${blockedNodes.length} 台默认封禁机型），对比 SMTP 220 连通情况、黑名单记录与原生 IP。`;
+  const lead = isEn
+    ? `Outbound TCP port 25 (SMTP 220) and DNSBL blacklist results across ${totalOpenCount + blockedNodes.length} tested VPS instances—separating ${cleanFullRows.length} 8/8 reachable zero-DNSBL nodes from ${caveatOpenRows.length} DNSBL-listed or partially blocked nodes and ${blockedNodes.length} hosts blocking port 25 by default.`
+    : `基于 ${totalOpenCount + blockedNodes.length} 台 VPS 对 Gmail、Outlook、Yahoo、iCloud、Proton、Fastmail、QQ、163 八家邮局的出站 TCP 25 端口实测与 DNSBL 黑名单查询，筛选出 ${cleanFullRows.length} 台全通且零黑名单节点、${caveatOpenRows.length} 台存在黑名单或部分邮局不通节点，并列出 ${blockedNodes.length} 台默认封禁 25 端口的机型供排查参考。`;
+
+  return {
+    path,
+    title,
+    seoTitle,
+    heading,
+    description,
+    lead,
+    lastmod: latestDate(matchedPosts.length ? matchedPosts : vpsPosts),
+    totalOpenCount,
+    cleanFullRows,
+    caveatOpenRows,
+    blockedNodes,
+    items: [...cleanFullRows, ...caveatOpenRows].map((r) => ({
+      name: `${r.vendor} ${r.city}`,
+      path: r.href,
+    })),
+  };
+}
+
+export interface BgpVpsRow {
+  id: string;
+  href: string;
+  vendor: string;
+  vendorHref: string;
+  country: string;
+  city: string;
+  seriesLabel?: string;
+  testedDate: string;
+  priceLabel: string;
+  hasExplicitPrice: boolean;
+  hostAsnLabel: string;
+  rpkiLabel: string;
+  rpkiValid: boolean;
+  prefixStackLabel: string;
+  upstreamsLabel: string;
+  peersAndPathsLabel?: string;
+  onboardingNote: string;
+  hardwareSummaryLabel: string;
+  stackProvenanceLabel: string;
+}
+
+export interface BgpVpsHubData {
+  path: string;
+  title: string;
+  seoTitle: string;
+  heading: string;
+  description: string;
+  lead: string;
+  lastmod: string;
+  rows: BgpVpsRow[];
+  posts: CollectionEntry<'posts'>[];
+  items: { name: string; path: string }[];
+}
+
+export function postQualifiesForBgpVpsHub(
+  post: CollectionEntry<'posts'>,
+): boolean {
+  return (
+    !post.data.draft &&
+    post.data.kind === 'review' &&
+    post.data.reviewType === 'vps' &&
+    post.data.bgpSession === true
+  );
+}
+
+function parseDirectUpstreamsShort(rawCell: string | undefined): string {
+  if (!rawCell) return '—';
+  const items: string[] = [];
+  for (const part of rawCell.split(/[、,，;；]/)) {
+    const trimmed = part
+      .replace(/（[^）]*）/g, '')
+      .replace(/\([^)]*\)/g, '')
+      .trim();
+    const m = trimmed.match(/^(AS\d+)\s*(.*)$/i);
+    if (!m) continue;
+    const asn = m[1].toUpperCase();
+    const orgWords = m[2].trim().split(/\s+/).filter(Boolean).slice(0, 2);
+    const shortOrg = orgWords.join(' ');
+    items.push(shortOrg ? `${asn} ${shortOrg}` : asn);
+    if (items.length >= 3) break;
+  }
+  return items.length ? items.join(' · ') : '—';
+}
+
+function extractBgpOnboardingNote(
+  post: CollectionEntry<'posts'>,
+  isEn: boolean,
+): string {
+  const rawTerms = isEn
+    ? (post.data.en?.terms ?? post.data.terms ?? '')
+    : (post.data.terms ?? '');
+  const notes: string[] = [];
+  const oneTimeFeeMatch = rawTerms.match(
+    /((?:NT\$|HK\$|US\$|\$|€|£)\s*\d+(?:\.\d+)?)\s*(?:one-time|一次性)[^;；,，。]*?BGP/i,
+  );
+  if (oneTimeFeeMatch) {
+    const fee = oneTimeFeeMatch[1].replace(/\s+/g, '');
+    notes.push(isEn ? `${fee} one-time BGP add-on` : `${fee} 一次性附加开通`);
+  }
+  if (/LIR/i.test(rawTerms)) {
+    notes.push(isEn ? 'LIR service available' : '同平台提供 LIR 服务');
+  }
+  const kycMatch = rawTerms.match(
+    /(?:Level\s*\d+\s*KYC|等级\s*\d+\s*KYC|\bKYC\b)/i,
+  );
+  if (kycMatch) {
+    const rawKyc = kycMatch[0].trim();
+    if (/1/.test(rawKyc)) {
+      notes.push(isEn ? 'Level 1 KYC required' : '需等级 1 KYC');
+    } else {
+      notes.push(isEn ? 'KYC required' : '需实名 KYC');
+    }
+  }
+  if (!notes.length) {
+    return isEn ? 'Standard BGP Session option' : '常规支持开通 BGP Session';
+  }
+  return notes.join(' · ');
+}
+
+export function buildBgpVpsHub(
+  publishedPosts: CollectionEntry<'posts'>[],
+  locale: Locale = 'zh',
+): BgpVpsHubData {
+  const isEn = locale === 'en';
+  const matchedPosts = publishedPosts.filter(postQualifiesForBgpVpsHub);
+  const rows: BgpVpsRow[] = [];
+
+  for (const post of matchedPosts) {
+    const baseSummary = buildVendorHubSummary(post.data.vendor, [post], locale);
+    const baseRow = baseSummary.rows[0];
+    if (!baseRow) continue;
+
+    const ipRow = extractIpComparisonRow(post, locale, false);
+    const netSec = findSection(post.data.review, '网络信息');
+    const bgpTables = tableBlocks(netSec).filter((t) =>
+      t.headers?.includes('宣告前缀'),
+    );
+    const v4Bgp = bgpTables.find(
+      (t) =>
+        (t.headings ?? []).some((h) => h.includes('IPv4')) ||
+        !(t.rows?.[0]?.[0] ?? '').includes(':'),
+    );
+    const v6Bgp = bgpTables.find(
+      (t) =>
+        (t.headings ?? []).some((h) => h.includes('IPv6')) ||
+        (t.rows?.[0]?.[0] ?? '').includes(':'),
+    );
+
+    const v4Row = v4Bgp?.rows?.[0];
+    const v6Row = v6Bgp?.rows?.[0];
+
+    const v4Mask = (v4Row?.[0] ?? '').match(/\/\d+/)?.[0] ?? '';
+    const v6Mask = (v6Row?.[0] ?? '').match(/\/\d+/)?.[0] ?? '';
+    const prefixStackLabel =
+      v4Mask && v6Mask
+        ? isEn
+          ? `Dual-Stack (v4 ${v4Mask} · v6 ${v6Mask})`
+          : `双栈（v4 ${v4Mask} · v6 ${v6Mask}）`
+        : v4Mask
+          ? `IPv4 ${v4Mask}`
+          : (ipRow?.stackProvenanceLabel ?? (isEn ? 'Dual-Stack' : '双栈'));
+
+    const rawOriginAsn = (v4Row?.[1] ?? v6Row?.[1] ?? '')
+      .replace(/（/g, ' (')
+      .replace(/）/g, ')')
+      .trim();
+    const hostAsnLabel = rawOriginAsn || ipRow?.asnAndOrgLabel || '—';
+
+    const v4Rpki = (v4Row?.[2] ?? '').trim().toLowerCase();
+    const v6Rpki = (v6Row?.[2] ?? '').trim().toLowerCase();
+    const rpkiValid = v4Rpki === 'valid' && (!v6Rpki || v6Rpki === 'valid');
+    const rpkiLabel = rpkiValid
+      ? 'RPKI Valid'
+      : v4Rpki
+        ? `RPKI ${v4Rpki}`
+        : isEn
+          ? 'RPKI Unverified'
+          : 'RPKI 未签名';
+
+    const upstreamsLabel = parseDirectUpstreamsShort(v4Row?.[5] ?? v6Row?.[5]);
+    const v4Paths = (v4Row?.[3] ?? '').trim();
+    const v4Peers = (v4Row?.[4] ?? '').trim();
+    const peersAndPathsLabel =
+      v4Paths && v4Peers
+        ? isEn
+          ? `IPv4 observed across ${v4Paths} paths / ${v4Peers} peers`
+          : `IPv4 观测 ${v4Paths} 条路径 / ${v4Peers} 个对等体`
+        : undefined;
+
+    const hwParts = [baseRow.diskIopsLabel, baseRow.stealLabel].filter(
+      (s): s is string => Boolean(s && s !== '—'),
+    );
+    const vendorSlug = vendorHubSlug(post.data.vendor);
+
+    rows.push({
+      id: baseRow.id,
+      href: baseRow.href,
+      vendor: vendorDisplayName(post.data.vendor, locale),
+      vendorHref: localePath(`/vendors/${vendorSlug}/`, locale),
+      country: baseRow.country,
+      city: baseRow.city,
+      seriesLabel: baseRow.seriesLabel,
+      testedDate: baseRow.testedDate,
+      priceLabel: baseRow.priceLabel,
+      hasExplicitPrice: baseRow.hasExplicitPrice,
+      hostAsnLabel,
+      rpkiLabel,
+      rpkiValid,
+      prefixStackLabel,
+      upstreamsLabel,
+      peersAndPathsLabel,
+      onboardingNote: extractBgpOnboardingNote(post, isEn),
+      hardwareSummaryLabel: hwParts.join(' · ') || '—',
+      stackProvenanceLabel:
+        ipRow?.stackProvenanceLabel ?? (isEn ? 'Native IP' : '原生 IP'),
+    });
+  }
+
+  rows.sort(
+    (a, b) =>
+      Number(b.rpkiValid) - Number(a.rpkiValid) ||
+      b.testedDate.localeCompare(a.testedDate),
+  );
+
+  const count = rows.length;
+  const path = localePath('/bgp-vps/', locale);
+  const title = isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比';
+  const seoTitle = isEn
+    ? 'BGP Session VPS Benchmarks (Host ASN, Upstreams & RPKI) · LowEndAFF'
+    : 'BGP Session VPS 实测对比（宿主机 ASN / 直接上游 / RPKI） · LowEndAFF';
+  const heading = isEn
+    ? 'BGP Session VPS Benchmarks'
+    : 'BGP Session VPS 实测对比';
+  const description = isEn
+    ? `Compare ${count} verified BGP Session VPS ${count === 1 ? 'benchmark' : 'benchmarks'}: host ASN, RPKI status, observed direct upstreams, dual-stack prefixes & setup terms.`
+    : `收录 ${count} 台经人工核实常规套餐支持开通 BGP Session 的 VPS 实测记录，对比宿主机 ASN、RPKI 状态、观测到的直接上游、双栈网络与开通条件。`;
+  const lead = isEn
+    ? 'Hands-on benchmarks of VPS plans manually verified to offer BGP sessions on standard retail tiers, comparing host ASNs, RPKI status, observed direct upstreams, and setup requirements. Temporary promo-only giveaways and undocumented custom setups are excluded.'
+    : '仅收录人工核实常规在售套餐支持开通 BGP Session 的 VPS 实测记录，对比宿主机 ASN、RPKI 状态、观测到的直接上游与开通条件；仅限短期活动赠送或未公开开通方式的商家不计入本表。';
+
+  return {
+    path,
+    title,
+    seoTitle,
+    heading,
+    description,
+    lead,
+    lastmod: latestDate(matchedPosts.length ? matchedPosts : publishedPosts),
+    rows,
+    posts: matchedPosts,
+    items: rows.map((r) => ({
+      name: `${r.vendor} ${r.city}`,
+      path: r.href,
+    })),
+  };
+}
+
+export interface VpsTopicCardNode {
+  label: string;
+  href: string;
+  country: string;
+}
+
+export interface VpsTopicCard {
+  key: FeatureHubNavLink['key'];
+  href: string;
+  icon: string;
+  title: string;
+  ruleBadge: string;
+  isStrictCurated: boolean;
+  countBadge: string;
+  summary: string;
+  sampleNodes: VpsTopicCardNode[];
+}
+
+export interface VpsTopicsDirectoryData {
+  path: string;
+  title: string;
+  seoTitle: string;
+  heading: string;
+  description: string;
+  lead: string;
+  lastmod: string;
+  vpsCount: number;
+  dedicatedCount: number;
+  cards: VpsTopicCard[];
+  items: { name: string; path: string }[];
+}
+
+export function buildVpsTopicsDirectory(
+  publishedPosts: CollectionEntry<'posts'>[],
+  locale: Locale = 'zh',
+): VpsTopicsDirectoryData {
+  const isEn = locale === 'en';
+  const cleanPosts = publishedPosts.filter(
+    (p) => !p.data.draft && p.data.kind === 'review',
+  );
+  const vpsCount = cleanPosts.filter((p) => p.data.reviewType === 'vps').length;
+  const dedicatedCount = cleanPosts.filter(
+    (p) => p.data.reviewType === 'dedicated',
+  ).length;
+
+  const resHub = buildResidentialIpHub(cleanPosts, locale);
+  const nativeHub = buildNativeIpHub(cleanPosts, locale);
+  const cnHub = buildChinaRoutesHub(cleanPosts, locale);
+  const storageHub = buildStorageVpsHub(cleanPosts, locale);
+  const port25Hub = buildPort25VpsHub(cleanPosts, locale);
+  const bgpHub = buildBgpVpsHub(cleanPosts, locale);
+
+  const pickSamples = (
+    list: { vendor: string; city: string; href: string; country: string }[],
+  ): VpsTopicCardNode[] =>
+    list.slice(0, 3).map((r) => ({
+      label: `${r.vendor} · ${r.city}`,
+      href: r.href,
+      country: r.country,
+    }));
+
+  const cards: VpsTopicCard[] = [
+    {
+      key: 'residential-ip',
+      href: resHub.path,
+      icon: 'home-4-line',
+      title: resHub.title,
+      ruleBadge: isEn ? 'Verified ISP Only' : '人工核实 · 家宽 ISP',
+      isStrictCurated: true,
+      countBadge: isEn
+        ? `${resHub.rows.length} ${resHub.rows.length === 1 ? 'node' : 'nodes'}`
+        : `${resHub.rows.length} 台实测`,
+      summary: isEn
+        ? 'Operated by verified local FTTH, cable, or consumer broadband ISPs, kept separate from standard datacenter Native IPs.'
+        : '仅收录核实由当地家庭光纤或有线宽带 ISP 运营（或共享家宽地址池）的机型，与普通机房原生 IP 分开统计。',
+      sampleNodes: pickSamples(resHub.rows),
+    },
+    {
+      key: 'native-ip',
+      href: nativeHub.path,
+      icon: 'shield-line',
+      title: nativeHub.title,
+      ruleBadge: isEn ? 'RIR × DC × 5-GeoIP' : 'RIR 顶层 × 机房 × 五源定位',
+      isStrictCurated: false,
+      countBadge: isEn
+        ? `${nativeHub.totalNativeCount} IPv4 nodes`
+        : `${nativeHub.totalNativeCount} 台原生 IPv4`,
+      summary: isEn
+        ? `${nativeHub.cleanNativeRows.length} zero-Datacenter-flag nodes and ${nativeHub.datacenterNativeRows.length} standard RIR-matched hosting prefixes.`
+        : `含 ${nativeHub.cleanNativeRows.length} 台未命中机房属性标记节点与 ${nativeHub.datacenterNativeRows.length} 台常规机房原生段，排除子段 WHOIS 改国广播 IP。`,
+      sampleNodes: pickSamples([
+        ...nativeHub.cleanNativeRows,
+        ...nativeHub.datacenterNativeRows,
+      ]),
+    },
+    {
+      key: 'premium-network',
+      href: cnHub.path,
+      icon: 'route-line',
+      title: cnHub.title,
+      ruleBadge: isEn ? 'Home Broadband Probes' : '普通家宽探针回程',
+      isStrictCurated: false,
+      countBadge: isEn
+        ? `${cnHub.premiumRows.length} premium · ${cnHub.directRows.length} direct`
+        : `${cnHub.premiumRows.length} 台多网精品 · ${cnHub.directRows.length} 台直连`,
+      summary: isEn
+        ? 'Mainland China return routes tested against standard 163 / 169 / CMNET targets for CN2 GIA, AS9929, and CMIN2.'
+        : '按发往北上广普通家庭带宽目标的实际回程 ASN 与中位延迟，区分 CN2 GIA / 9929 / CMIN2 多网精品与普通直连。',
+      sampleNodes: pickSamples([...cnHub.premiumRows, ...cnHub.directRows]),
+    },
+    {
+      key: 'storage-vps',
+      href: storageHub.path,
+      icon: 'storage-line',
+      title: storageHub.title,
+      ruleBadge: isEn ? 'Verified Storage VPS' : '人工核实 · 专项大盘鸡',
+      isStrictCurated: true,
+      countBadge: isEn
+        ? `${storageHub.rows.length} ${storageHub.rows.length === 1 ? 'node' : 'nodes'}`
+        : `${storageHub.rows.length} 台实测`,
+      summary: isEn
+        ? 'Dedicated Storage VPS instances delivered with multi-TB HDD/Ceph volumes, comparing disk layout, fio I/O, and traffic rules.'
+        : '仅收录本机实际交付并测试大容量数据盘的专项大盘鸡机型，对比双盘结构、fio 读写速度与流量带宽规则。',
+      sampleNodes: pickSamples(storageHub.rows),
+    },
+    {
+      key: 'port-25-vps',
+      href: port25Hub.path,
+      icon: 'mail-send-line',
+      title: port25Hub.title,
+      ruleBadge: isEn ? '8-MX SMTP 220 × DNSBL' : '八家邮局连通 × DNSBL',
+      isStrictCurated: false,
+      countBadge: isEn
+        ? `${port25Hub.cleanFullRows.length} clean · ${port25Hub.blockedNodes.length} blocked`
+        : `${port25Hub.cleanFullRows.length} 台全通零黑名单 · ${port25Hub.blockedNodes.length} 台默认封禁`,
+      summary: isEn
+        ? 'Outbound TCP 25 tests to Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ & 163 paired with DNSBL blacklist checks.'
+        : '实测连接 Gmail、Outlook、QQ、163 等八家邮局 25 端口是否返回 SMTP 220，并核对 DNSBL 黑名单记录与默认封禁名单。',
+      sampleNodes: pickSamples([
+        ...port25Hub.cleanFullRows,
+        ...port25Hub.caveatOpenRows,
+      ]),
+    },
+    {
+      key: 'bgp-vps',
+      href: bgpHub.path,
+      icon: 'chart-network-line',
+      title: bgpHub.title,
+      ruleBadge: isEn ? 'Verified BGP Session' : '人工核实 · BGP Session',
+      isStrictCurated: true,
+      countBadge: isEn
+        ? `${bgpHub.rows.length} ${bgpHub.rows.length === 1 ? 'node' : 'nodes'}`
+        : `${bgpHub.rows.length} 台实测`,
+      summary: isEn
+        ? 'Curated VPS plans offering BGP sessions on standard retail tiers, comparing host ASNs, RPKI status, direct upstreams, and setup terms.'
+        : '仅收录常规在售套餐明确支持开通 BGP Session 的机型，对比宿主机 ASN、RPKI 状态、观测到的直接上游与开通条件。',
+      sampleNodes: pickSamples(bgpHub.rows),
+    },
+  ];
+
+  const path = localePath('/topics/', locale);
+  const title = isEn ? 'VPS Topics' : 'VPS 专题';
+  const seoTitle = isEn
+    ? 'VPS Topics & Feature Comparison Tables (IP, Routes, Storage & BGP) · LowEndAFF'
+    : 'VPS 专题与实测对比目录（家宽 IP / 原生 IP / 精品回程 / 大盘鸡 / 25 端口 / BGP Session） · LowEndAFF';
+  const heading = isEn
+    ? 'VPS Topics & Feature Comparison Directory'
+    : 'VPS 专题与实测横向对比目录';
+  const description = isEn
+    ? `Explore 6 data-driven VPS comparison hubs across ${vpsCount} benchmarks: Residential IP, Native IP, China Premium Routes, Storage VPS, Port 25 & BGP Session.`
+    : `汇总 LowEndAFF 基于 ${vpsCount} 篇 VPS 实测整理的六个对比专题：家宽 IP、RIR 原生 IP、三网精品回程、存储型大盘鸡、开放 25 端口邮局与 BGP Session。`;
+  const lead = isEn
+    ? `Side-by-side VPS comparison tables built from ${vpsCount} hands-on benchmarks across Residential IP, RIR Native IP, China Premium Routes, Storage I/O, Port 25 Mail, and BGP Sessions, alongside regional and provider directories.`
+    : `按家宽 IP、RIR 原生 IP、三网精品回程、大容量存储、25 端口邮局与 BGP Session 六个维度汇总全站 ${vpsCount} 篇 VPS 实测数据，下方同时附按国家/地区与服务商归档的专题入口。`;
+
+  return {
+    path,
+    title,
+    seoTitle,
+    heading,
+    description,
+    lead,
+    lastmod: latestDate(cleanPosts),
+    vpsCount,
+    dedicatedCount,
+    cards,
+    items: cards.map((c) => ({ name: c.title, path: c.href })),
   };
 }

@@ -3,9 +3,12 @@ import { getPublishedPosts, postPath } from '../lib/posts';
 import { isExoticPost } from '../lib/exotic';
 import { buildTopicHubs } from '../lib/topic-hubs';
 import {
+  buildBgpVpsHub,
   buildChinaRoutesHub,
   buildNativeIpHub,
+  buildPort25VpsHub,
   buildResidentialIpHub,
+  buildStorageVpsHub,
 } from '../lib/feature-hubs';
 import { escapeXml, siteIndexable } from '../lib/site';
 
@@ -24,14 +27,21 @@ export const GET: APIRoute = async ({ site }) => {
   const zhResHub = siteIndexable ? buildResidentialIpHub(posts, 'zh') : null;
   const zhNativeHub = siteIndexable ? buildNativeIpHub(posts, 'zh') : null;
   const zhCnHub = siteIndexable ? buildChinaRoutesHub(posts, 'zh') : null;
+  const zhStorageHub = siteIndexable ? buildStorageVpsHub(posts, 'zh') : null;
+  const zhPort25Hub = siteIndexable ? buildPort25VpsHub(posts, 'zh') : null;
+  const zhBgpHub = siteIndexable ? buildBgpVpsHub(posts, 'zh') : null;
   const enResHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
   const enNativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
   const enCnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
+  const enStorageHub = siteIndexable ? buildStorageVpsHub(posts, 'en') : null;
+  const enPort25Hub = siteIndexable ? buildPort25VpsHub(posts, 'en') : null;
+  const enBgpHub = siteIndexable ? buildBgpVpsHub(posts, 'en') : null;
   const latestAll = latestPostDate(posts);
   const latestExotic = latestPostDate(posts.filter(isExoticPost));
   const entries = siteIndexable
     ? [
         { path: '/', lastmod: latestAll },
+        { path: '/topics/', lastmod: latestAll },
         { path: '/exotic/', lastmod: latestExotic },
         {
           path: '/residential-ip-vps/',
@@ -44,6 +54,18 @@ export const GET: APIRoute = async ({ site }) => {
         {
           path: '/premium-network-vps/',
           lastmod: zhCnHub?.lastmod || latestAll,
+        },
+        {
+          path: '/storage-vps/',
+          lastmod: zhStorageHub?.lastmod || latestAll,
+        },
+        {
+          path: '/port-25-vps/',
+          lastmod: zhPort25Hub?.lastmod || latestAll,
+        },
+        {
+          path: '/bgp-vps/',
+          lastmod: zhBgpHub?.lastmod || latestAll,
         },
         ...(posts.length ? [{ path: '/map/', lastmod: latestAll }] : []),
         ...(posts.length ? [{ path: '/tags/', lastmod: latestAll }] : []),
@@ -60,6 +82,7 @@ export const GET: APIRoute = async ({ site }) => {
           lastmod: post.data.updatedAt ?? post.data.publishedAt,
         })),
         { path: '/en/', lastmod: latestAll },
+        { path: '/en/topics/', lastmod: latestAll },
         { path: '/en/exotic/', lastmod: latestExotic },
         {
           path: '/en/residential-ip-vps/',
@@ -72,6 +95,18 @@ export const GET: APIRoute = async ({ site }) => {
         {
           path: '/en/premium-network-vps/',
           lastmod: enCnHub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/storage-vps/',
+          lastmod: enStorageHub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/port-25-vps/',
+          lastmod: enPort25Hub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/bgp-vps/',
+          lastmod: enBgpHub?.lastmod || latestAll,
         },
         { path: '/en/map/', lastmod: latestAll },
         { path: '/en/tags/', lastmod: latestAll },
