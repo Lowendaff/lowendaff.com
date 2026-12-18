@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import flagpack from '@iconify-json/flagpack/icons.json';
-import { locales, type Locale } from '../../lib/i18n';
+import { locales, vendorZhAliases, type Locale } from '../../lib/i18n';
 import { getPublishedEntries, postPath } from '../../lib/posts';
 import { getReviewTypeLabel } from '../../lib/review-types';
 import {
@@ -35,6 +35,7 @@ export const GET: APIRoute = async ({ params }) => {
         ? (post.data.en?.title ?? post.data.title)
         : post.data.title;
     const external = post.data.kind === 'archive-reference';
+    const aliases = vendorZhAliases(post.data.vendor, locale);
     return {
       title: cleanSearchTitle(rawTitle),
       href: external ? post.data.archiveSnapshot! : postPath(post, locale),
@@ -43,6 +44,7 @@ export const GET: APIRoute = async ({ params }) => {
       flag: resolveFlagUrl(post.data.country),
       typeLabel: getReviewTypeLabel(post.data.reviewType, locale),
       date: post.data.publishedAt,
+      ...(aliases.length > 0 ? { keywords: aliases } : {}),
     };
   });
 

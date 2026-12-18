@@ -19,6 +19,7 @@ import {
   localeFromPathname,
   localePath,
   vendorDisplayName,
+  vendorZhAliases,
 } from '../src/lib/i18n.ts';
 import {
   comparePostOrder,
@@ -1382,5 +1383,109 @@ test('Methodology overview and VPS archive cross-provider comparison table deriv
   assert.equal(
     jpHubZh?.seoTitle,
     '日本 VPS 与独立服务器实测汇总（三网回程 / 流媒体解锁） · LowEndAFF',
+  );
+
+  // Chinese community vendor aliases (狗妈 / 大妈) apply strictly to zh hubs and zh title search, never leaking to en.
+  assert.deepEqual(vendorZhAliases('Gomami', 'zh'), ['狗妈']);
+  assert.deepEqual(vendorZhAliases(' dmit ', 'zh'), ['大妈']);
+  assert.deepEqual(vendorZhAliases('Gomami', 'en'), []);
+  assert.deepEqual(vendorZhAliases('DMIT', 'en'), []);
+
+  const aliasPosts = [
+    {
+      ...samplePosts[0],
+      id: 'gomami-hk-vps',
+      data: {
+        ...samplePosts[0].data,
+        vendor: 'Gomami',
+        country: 'HK',
+        location: '中国香港',
+        geo: { city: '香港', latitude: 22.3193, longitude: 114.1694 },
+        en: {
+          ...samplePosts[0].data.en,
+          city: 'Hong Kong',
+          location: 'Hong Kong',
+        },
+      },
+    },
+    {
+      ...samplePosts[0],
+      id: 'dmit-tyo-vps',
+      data: {
+        ...samplePosts[0].data,
+        vendor: 'DMIT',
+        country: 'JP',
+        location: '日本东京',
+        geo: { city: '东京', latitude: 35.6762, longitude: 139.6503 },
+        en: {
+          ...samplePosts[0].data.en,
+          city: 'Tokyo',
+          location: 'Tokyo, Japan',
+        },
+        review: {
+          sections: [
+            {
+              title: 'IP 质量检测',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['IPv4 基础属性与归属'],
+                  headers: ['项目', '检测结果'],
+                  rows: [['路由宣告 ASN', 'AS54574']],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ];
+  const aliasHubsZh = buildTopicHubs(aliasPosts, 'zh').vendorHubs;
+  const aliasHubsEn = buildTopicHubs(aliasPosts, 'en').vendorHubs;
+  const gomamiZh = aliasHubsZh.find((h) => h.slug === 'gomami');
+  const dmitZh = aliasHubsZh.find((h) => h.slug === 'dmit');
+  const gomamiEn = aliasHubsEn.find((h) => h.slug === 'gomami');
+  const dmitEn = aliasHubsEn.find((h) => h.slug === 'dmit');
+  assert.match(gomamiZh?.seoTitle ?? '', /^Gomami（狗妈）怎么样？/);
+  assert.match(gomamiZh?.heading ?? '', /^Gomami（狗妈）VPS /);
+  assert.match(gomamiZh?.description ?? '', /Gomami（狗妈）香港 VPS /);
+  assert.match(dmitZh?.seoTitle ?? '', /^DMIT（大妈）怎么样？/);
+  assert.match(dmitZh?.description ?? '', /DMIT（大妈 · AS54574）东京 VPS /);
+  assert(!JSON.stringify(gomamiEn).includes('狗妈'));
+  assert(!JSON.stringify(dmitEn).includes('大妈'));
+
+  const searchItemsWithAliases = [
+    {
+      title: 'Gomami 日本东京 JPN.Pulse VPS 测试记录',
+      href: '/reviews/gomami-tyo-20261130/',
+      external: false,
+      country: 'JP',
+      flag: '/flags/jp.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-30',
+      keywords: vendorZhAliases('Gomami', 'zh'),
+    },
+    {
+      title: 'Gomami 香港 HKG.Turin VPS 测试记录',
+      href: '/reviews/gomami-hkg-20261125/',
+      external: false,
+      country: 'HK',
+      flag: '/flags/hk.svg',
+      typeLabel: 'VPS',
+      date: '2026-11-25',
+      keywords: vendorZhAliases('Gomami', 'zh'),
+    },
+  ];
+  assert.deepEqual(
+    searchTitleItems(searchItemsWithAliases, '狗妈').map((i) => i.href),
+    ['/reviews/gomami-tyo-20261130/', '/reviews/gomami-hkg-20261125/'],
+  );
+  assert.deepEqual(
+    searchTitleItems(searchItemsWithAliases, '狗妈 东京').map((i) => i.href),
+    ['/reviews/gomami-tyo-20261130/'],
+  );
+  assert.deepEqual(
+    searchTitleItems(searchItemsWithAliases, '🇭🇰狗妈').map((i) => i.href),
+    ['/reviews/gomami-hkg-20261125/'],
   );
 });

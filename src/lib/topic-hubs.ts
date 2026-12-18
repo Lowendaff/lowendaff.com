@@ -1,5 +1,10 @@
 import type { CollectionEntry } from 'astro:content';
-import { localePath, vendorDisplayName, type Locale } from './i18n.ts';
+import {
+  localePath,
+  vendorDisplayName,
+  vendorZhAliases,
+  type Locale,
+} from './i18n.ts';
 import { comparePostOrder } from './post-sort.ts';
 import { countryLabel, getRecords, postPath } from './records.ts';
 import {
@@ -72,6 +77,7 @@ export function vendorHubSlug(vendor: string): string {
 function joinZhTokens(left: string, right: string): string {
   if (!left) return right;
   if (!right) return left;
+  if (/[（【《“‘、，。！？；：）]$/.test(left)) return `${left}${right}`;
   const leftAscii = /[A-Za-z0-9]$/.test(left);
   const rightAscii = /^[A-Za-z0-9$]/.test(right);
   return leftAscii || rightAscii ? `${left} ${right}` : `${left}${right}`;
@@ -302,6 +308,9 @@ export function buildTopicHubs(
     )
     .map(([slug, { vendor, posts: matched }]) => {
       const displayVendor = vendorDisplayName(vendor, locale);
+      const zhAliases = vendorZhAliases(vendor, locale);
+      const vendorLabelZh =
+        zhAliases.length > 0 ? `${vendor}（${zhAliases.join(' / ')}）` : vendor;
       const vendorSummary = buildVendorHubSummary(vendor, matched, locale);
       const cities = [
         ...new Set(vendorSummary.rows.map((r) => r.city).filter(Boolean)),
@@ -324,9 +333,16 @@ export function buildTopicHubs(
       const asnTagEn = vendorSummary.primaryAsnShort
         ? ` (${vendorSummary.primaryAsnShort})`
         : '';
-      const asnTagZh = vendorSummary.primaryAsnShort
-        ? `（${vendorSummary.primaryAsnShort}）`
-        : '';
+      const vendorMetaPartsZh = [
+        ...zhAliases,
+        ...(vendorSummary.primaryAsnShort
+          ? [vendorSummary.primaryAsnShort]
+          : []),
+      ];
+      const vendorWithMetaZh =
+        vendorMetaPartsZh.length > 0
+          ? `${vendor}（${vendorMetaPartsZh.join(' · ')}）`
+          : vendor;
       const priceTitleEn = vendorSummary.lowestPriceShort
         ? ` (From ${vendorSummary.lowestPriceShort})`
         : '';
@@ -356,7 +372,7 @@ export function buildTopicHubs(
         ? 'CN2/9929/CMIN2 三网回程路由'
         : '三网回程路由';
 
-      const vendorWithTypeZh = joinZhTokens(vendor, shortTypeZh);
+      const vendorWithTypeZh = joinZhTokens(vendorLabelZh, shortTypeZh);
       const cityWithTypeZh = cityList
         ? joinZhTokens(cityList, shortTypeZh)
         : shortTypeZh;
@@ -377,31 +393,41 @@ export function buildTopicHubs(
           ? `${displayVendor} ${shortTypeEn} Review & Benchmarks${cityList ? `: ${cityList}` : ''}${priceTitleEn} · LowEndAFF`
           : `${displayVendor} ${shortTypeEn} Provider Guide${cityList ? `: ${cityList}` : ''}${priceTitleEn} · LowEndAFF`
         : isMulti
-          ? `${joinZhTokens(vendor, '怎么样？')}${joinZhTokens(cityWithTypeZh, '实测对比')}${priceTitleZh} · LowEndAFF`
-          : `${joinZhTokens(vendor, '怎么样？')}${joinZhTokens(cityWithTypeZh, '购买指南与实测')}${priceTitleZh} · LowEndAFF`;
+          ? `${joinZhTokens(vendorLabelZh, '怎么样？')}${joinZhTokens(cityWithTypeZh, '实测对比')}${priceTitleZh} · LowEndAFF`
+          : `${joinZhTokens(vendorLabelZh, '怎么样？')}${joinZhTokens(cityWithTypeZh, '购买指南与实测')}${priceTitleZh} · LowEndAFF`;
 
       const description = isEn
         ? isMulti
           ? `${displayVendor} ${shortTypeEn} benchmarks${asnTagEn}${cityList ? ` in ${cityList}` : ''}${priceDescEn}: CPU & 4K IOPS, ${routePhraseEn}, streaming unlocks${couponEn}.`
           : `${displayVendor} ${shortTypeEn} guide${asnTagEn}${cityList ? ` in ${cityList}` : ''}${priceDescEn}: payment/KYC terms, 4K IOPS, ${routePhraseEn}, streaming unlocks${couponEn}.`
         : isMulti
-          ? `汇总 ${matched.length} 篇 ${vendor}${asnTagZh}${joinZhTokens(cityWithTypeZh, '实测')}${priceAndCouponZh ? `（${priceAndCouponZh}）` : ''}，横向对比处理器跑分、4K 磁盘 IOPS、${routePhraseZh}与流媒体直连解锁。`
-          : `整理 ${vendor}${asnTagZh}${joinZhTokens(cityWithTypeZh, '实测与购买指南')}${priceAndCouponZh ? `（${priceAndCouponZh}）` : ''}，汇总付款与验证条款、4K 磁盘 IOPS、${routePhraseZh}及流媒体解锁。`;
+          ? `汇总 ${matched.length} 篇 ${joinZhTokens(vendorWithMetaZh, joinZhTokens(cityWithTypeZh, '实测'))}${priceAndCouponZh ? `（${priceAndCouponZh}）` : ''}，横向对比处理器跑分、4K 磁盘 IOPS、${routePhraseZh}与流媒体直连解锁。`
+          : `整理 ${joinZhTokens(vendorWithMetaZh, joinZhTokens(cityWithTypeZh, '实测与购买指南'))}${priceAndCouponZh ? `（${priceAndCouponZh}）` : ''}，汇总付款与验证条款、4K 磁盘 IOPS、${routePhraseZh}及流媒体解锁。`;
 
+      const leadLocationZh =
+        zhAliases.length > 0
+          ? cityList
+            ? `在${cityList}的`
+            : ''
+          : cityList
+            ? `（${cityList}）`
+            : '';
       const lead = isEn
         ? isMulti
           ? `Side-by-side comparison of ${matched.length} independent ${displayVendor} benchmarks${cityList ? ` across ${cityList}` : ''}, covering entry pricing, CPU & fio 4K IOPS, Mainland China three-carrier return routes, and native streaming unlocks.`
           : `Verified buying summary and hardware/network benchmark snapshot for ${displayVendor}${cityList ? ` (${cityList})` : ''}, covering origin ASN, payment & KYC terms, CPU & fio 4K IOPS, Mainland China return routes, and native streaming unlocks.`
         : isMulti
-          ? `横向对比 ${matched.length} 篇 ${vendor}${cityList ? `（${cityList}）` : ''}实测记录，汇总起步价格、处理器与 4K 磁盘 IOPS、中国大陆三网回程走向、流媒体解锁与购买条款。`
-          : `汇总 ${vendor}${cityList ? `（${cityList}）` : ''}实测速览与购买要点，涵盖自治域与付款验证规则、处理器与 4K 磁盘 IOPS、中国大陆三网回程及流媒体直连解锁。`;
+          ? `横向对比 ${matched.length} 篇 ${vendorLabelZh}${leadLocationZh}实测记录，汇总起步价格、处理器与 4K 磁盘 IOPS、中国大陆三网回程走向、流媒体解锁与购买条款。`
+          : `汇总 ${vendorLabelZh}${leadLocationZh}实测速览与购买要点，涵盖自治域与付款验证规则、处理器与 4K 磁盘 IOPS、中国大陆三网回程及流媒体直连解锁。`;
 
       return {
         kind: 'vendor',
         key: vendor,
         slug,
         path: localePath(`/vendors/${slug}/`, locale),
-        title: isEn ? `${displayVendor} Review` : `${vendor} 测评汇总`,
+        title: isEn
+          ? `${displayVendor} Review`
+          : joinZhTokens(vendorLabelZh, '测评汇总'),
         seoTitle,
         heading,
         description,

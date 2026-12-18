@@ -8,6 +8,7 @@ export interface TitleSearchItem {
   flag: string | null;
   typeLabel: string;
   date: string;
+  keywords?: readonly string[];
 }
 
 export interface TitleSegment {
@@ -118,15 +119,25 @@ export function searchTitleItems(
       if (!itemCountry || !countries.includes(itemCountry)) return;
     }
     const lowerTitle = item.title.toLowerCase();
-    if (!lowerTokens.every((token) => lowerTitle.includes(token))) return;
+    const lowerKeywords = (item.keywords ?? []).map((kw) => kw.toLowerCase());
+    if (
+      !lowerTokens.every(
+        (token) =>
+          lowerTitle.includes(token) ||
+          lowerKeywords.some((kw) => kw.includes(token)),
+      )
+    ) {
+      return;
+    }
 
     const hasText = lowerTokens.length > 0;
+    const rawFirstIndex = hasText ? lowerTitle.indexOf(lowerTokens[0]) : 0;
     scored.push({
       item,
       startsWithPhrase: hasText && lowerTitle.startsWith(phrase) ? 0 : 1,
       includesPhrase: hasText && lowerTitle.includes(phrase) ? 0 : 1,
       startsWithFirst: hasText && lowerTitle.startsWith(lowerTokens[0]) ? 0 : 1,
-      firstIndex: hasText ? lowerTitle.indexOf(lowerTokens[0]) : 0,
+      firstIndex: rawFirstIndex >= 0 ? rawFirstIndex : Number.MAX_SAFE_INTEGER,
       chronoIndex,
     });
   });

@@ -26,6 +26,15 @@ const VENDOR_EN_NAMES: Record<string, string> = {
   筋斗雲: 'Nimbus',
 };
 
+/**
+ * Chinese-only community nicknames for providers (e.g. Gomami -> 狗妈, DMIT -> 大妈).
+ * Strictly isolated to `locale === 'zh'`; never translated or emitted on `/en/`.
+ */
+const VENDOR_ZH_ALIASES: Record<string, readonly string[]> = {
+  gomami: ['狗妈'],
+  dmit: ['大妈'],
+};
+
 export function vendorDisplayName(
   vendor: string,
   locale: Locale = 'zh',
@@ -34,6 +43,14 @@ export function vendorDisplayName(
     return VENDOR_EN_NAMES[vendor] ?? vendor;
   }
   return vendor;
+}
+
+export function vendorZhAliases(
+  vendor: string | undefined,
+  locale: Locale = 'zh',
+): readonly string[] {
+  if (locale !== 'zh' || !vendor) return [];
+  return VENDOR_ZH_ALIASES[vendor.trim().toLowerCase()] ?? [];
 }
 
 const zhRegions = new Intl.DisplayNames(['zh-CN'], { type: 'region' });
