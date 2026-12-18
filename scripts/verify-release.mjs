@@ -77,6 +77,12 @@ else
     { code: 'ENOENT' },
     'Preview excludes IndexNow key',
   );
+const openSeoIndexNowKey = '2d5b83714a1f417187001b4fa72c449d';
+assert.equal(
+  (await read(`${openSeoIndexNowKey}.txt`)).trim(),
+  openSeoIndexNowKey,
+  'OpenSEO IndexNow verification key',
+);
 assert.equal(new Set(urls).size, urls.length, 'Unique sitemap URLs');
 const pageSet = new Set(pages);
 const extractHreflangMap = (html) => {
