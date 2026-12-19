@@ -1161,10 +1161,249 @@ test('Feature comparison hubs derive RIR-verified Native IP and China-route tabl
   const cnHub = buildChinaRoutesHub(samplePosts, 'en');
   assert.equal(cnHub.path, '/en/premium-network-vps/');
   assert.equal(cnHub.title, 'Premium Network VPS');
-  assert.equal(cnHub.premiumRows.length, 1);
-  assert.equal(cnHub.premiumRows[0]?.vendor, 'GoMami');
-  assert.equal(cnHub.premiumRows[0]?.latencies[0]?.label, '36 ms');
+  assert.equal(cnHub.totalCount, 1);
+  assert.equal(cnHub.triCarrierRows.length, 1);
+  assert.equal(cnHub.dualCarrierRows.length, 0);
+  assert.equal(cnHub.singleCarrierRows.length, 0);
+  assert.equal(cnHub.triCarrierRows[0]?.vendor, 'GoMami');
+  assert.equal(cnHub.triCarrierRows[0]?.latencies[0]?.label, '36 ms');
   assert.ok(cnHub.description.length <= 160);
+
+  const routeHeaders = [
+    '跳数',
+    '应答地址（脱敏）',
+    'ASN',
+    '运营商',
+    '位置',
+    '最小 RTT（ms）',
+  ];
+  const cn2UnannouncedHops = [
+    ['3', '218.30.*.*', 'AS4134', '电信', 'Los Angeles', '0.8'],
+    ['4', '59.43.*.*', '—', '中国电信', 'Shanghai', '128.4'],
+    ['5', '59.43.*.*', '—', '中国电信/CN2', 'Shanghai', '129.6'],
+  ];
+  const routeTierPosts = [
+    // 1. Tri-carrier unified CN2 GIA (all 3 ordinary networks ride 59.43.*.* with ASN '—')
+    {
+      id: 'dmit-lax-pro',
+      data: {
+        kind: 'review',
+        draft: false,
+        reviewType: 'vps',
+        title: 'DMIT 美国洛杉矶 LAX.AS3.Pro VPS 测试记录',
+        permalink:
+          '/reviews/dmit-美国洛杉矶-lax-as3-pro-vps-测试记录-20261219/',
+        description: 'DMIT LAX Pro',
+        vendor: 'DMIT',
+        country: 'US',
+        location: '美国洛杉矶',
+        geo: { city: '洛杉矶', latitude: 34.05, longitude: -118.24 },
+        publishedAt: '2026-12-19',
+        testedAt: '2026-12-19 21:05 CST',
+        review: {
+          sections: [
+            {
+              title: '路由追踪',
+              blocks: [
+                '上海电信 163',
+                '广州电信 163',
+                '上海联通 169',
+                '广州联通 169',
+                '上海移动 CMNET',
+                '广州移动 CMNET',
+              ].map((target) => ({
+                type: 'table',
+                headings: ['中国境内目标', target],
+                headers: routeHeaders,
+                rows: [
+                  ...cn2UnannouncedHops,
+                  ['8', '101.95.*.*', 'AS4812', 'Carrier', 'China', '136.0'],
+                ],
+              })),
+            },
+          ],
+        },
+      },
+    },
+    // 2. Single-carrier premium (only CU rides AS9929; CT rides 163, CM rides CMI)
+    {
+      id: 'single-cu-9929',
+      data: {
+        kind: 'review',
+        draft: false,
+        reviewType: 'vps',
+        title: 'Test 单网 9929 VPS 测试记录',
+        permalink: '/reviews/test-单网-9929-vps-测试记录-20261219/',
+        description: 'Single carrier 9929',
+        vendor: 'SingleVendor',
+        country: 'JP',
+        location: '日本东京',
+        geo: { city: '东京', latitude: 35.68, longitude: 139.76 },
+        publishedAt: '2026-12-19',
+        testedAt: '2026-12-19 10:00 CST',
+        review: {
+          sections: [
+            {
+              title: '路由追踪',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海电信 163'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '202.97.*.*', 'AS4134', 'CT', 'Shanghai', '48.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州电信 163'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '202.97.*.*', 'AS4134', 'CT', 'Guangzhou', '62.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海联通 169'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['4', '218.105.*.*', 'AS9929', 'CUII', 'Shanghai', '39.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州联通 169'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['4', '218.105.*.*', 'AS9929', 'CUII', 'Guangzhou', '55.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海移动 CMNET'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '223.120.*.*', 'AS58453', 'CMI', 'Shanghai', '46.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州移动 CMNET'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '223.120.*.*', 'AS58453', 'CMI', 'Guangzhou', '52.0'],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+    // 3. Ordinary direct 3-carrier VPS (even with dedicated 9929 target hitting AS9929, AS10099->AS4837 on 169) -> must NOT qualify!
+    {
+      id: 'ordinary-direct-only',
+      data: {
+        kind: 'review',
+        draft: false,
+        reviewType: 'vps',
+        title: 'Ordinary 三网普通直连 VPS 测试记录',
+        permalink: '/reviews/ordinary-三网普通直连-vps-测试记录-20261219/',
+        description: 'Ordinary direct',
+        vendor: 'OrdinaryVendor',
+        country: 'SG',
+        location: '新加坡',
+        geo: { city: '新加坡', latitude: 1.35, longitude: 103.82 },
+        publishedAt: '2026-12-19',
+        testedAt: '2026-12-19 11:00 CST',
+        review: {
+          sections: [
+            {
+              title: '路由追踪',
+              blocks: [
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海电信 163'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '202.97.*.*', 'AS4134', 'CT', 'Shanghai', '68.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海联通 169'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['4', '162.219.*.*', 'AS10099', 'CUG', 'Singapore', '1.2'],
+                    [
+                      '6',
+                      '219.158.*.*',
+                      'AS4837',
+                      'CU169',
+                      'Guangzhou',
+                      '45.0',
+                    ],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '广州联通 169'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['4', '162.219.*.*', 'AS10099', 'CUG', 'Singapore', '1.1'],
+                    [
+                      '6',
+                      '219.158.*.*',
+                      'AS4837',
+                      'CU169',
+                      'Guangzhou',
+                      '42.0',
+                    ],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海联通 9929'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['6', '218.105.*.*', 'AS9929', 'CUII', 'Shanghai', '60.0'],
+                  ],
+                },
+                {
+                  type: 'table',
+                  headings: ['中国境内目标', '上海移动 CMNET'],
+                  headers: routeHeaders,
+                  rows: [
+                    ['5', '223.120.*.*', 'AS58453', 'CMI', 'Shanghai', '55.0'],
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ];
+
+  const tieredHub = buildChinaRoutesHub(routeTierPosts, 'zh');
+  assert.equal(tieredHub.totalCount, 2);
+  assert.equal(tieredHub.triCarrierRows.length, 1);
+  assert.equal(tieredHub.triCarrierRows[0]?.vendor, 'DMIT');
+  assert.deepEqual(
+    tieredHub.triCarrierRows[0]?.routes.map(
+      (r) => `${r.carrier}:${r.routeLabel}:${r.tier}`,
+    ),
+    ['ct:CN2 GIA:premium', 'cu:CN2 GIA:premium', 'cm:CN2 GIA:premium'],
+  );
+  assert.equal(tieredHub.dualCarrierRows.length, 0);
+  assert.equal(tieredHub.singleCarrierRows.length, 1);
+  assert.equal(tieredHub.singleCarrierRows[0]?.vendor, 'SingleVendor');
+  assert.deepEqual(
+    tieredHub.singleCarrierRows[0]?.routes.map(
+      (r) => `${r.carrier}:${r.routeLabel}:${r.tier}`,
+    ),
+    ['ct:163 直连:direct', 'cu:AS9929:premium', 'cm:CMI 直连:direct'],
+  );
 });
 
 test('Methodology overview and VPS archive cross-provider comparison table derive live metrics cleanly', () => {

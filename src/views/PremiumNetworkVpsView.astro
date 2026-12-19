@@ -36,32 +36,38 @@ const sections: {
   rows: ChinaRouteRow[];
 }[] = [
   {
-    id: 'commercial-premium-routes',
+    id: 'tri-carrier-premium-routes',
     heading: isEn
-      ? 'Commercial Multi-Carrier Premium Routes (CN2 GIA / AS9929 / CMIN2)'
-      : '商业多网精品回程机型（CN2 GIA · AS9929 · CMIN2）',
+      ? 'Tri-Carrier Premium Return VPS (CN2 / AS9929 / CMIN2)'
+      : '三网精品回程机型（CN2 · AS9929 · CMIN2）',
     note: isEn
-      ? 'Standard Mainland home broadband targets (163 / 169 / CMNET) enter China Telecom CN2 GIA / CTGNet (AS4809/AS23764), China Unicom CUII (AS9929/AS10099), or China Mobile CMIN2 (AS58807) across two or more carriers.'
-      : '面对普通家庭带宽目标（163 / 169 / CMNET），在至少两家运营商方向稳定走电信 CN2 GIA / CTGNet、联通 AS9929 或移动 CMIN2 商业精品回程。',
-    rows: hub.premiumRows,
+      ? 'Across standard Mainland China networks (Telecom 163, Unicom 169, Mobile CMNET), all three carriers return over at least one commercial premium backbone—including carrier-specific routing (CN2 / AS9929 / CMIN2) or unified routing (such as all three riding CN2 GIA).'
+      : '对大陆三网普通网络（电信 163、联通 169、移动 CMNET），三家运营商回程均走至少一个精品网（含三网分走 CN2 / AS9929 / CMIN2，或三网均走 CN2 GIA 等）。',
+    rows: hub.triCarrierRows,
   },
   {
-    id: 'direct-and-hybrid-routes',
-    heading: isEn
-      ? 'Single-Carrier Premium & Direct Mainland Return Routes'
-      : '单网精品与常规直连回国实测机型',
+    id: 'dual-carrier-premium-routes',
+    heading: isEn ? 'Dual-Carrier Premium Return VPS' : '双网精品回程机型',
     note: isEn
-      ? 'Offshore VPS nodes carrying direct 163 / 4837 / CMI peering or single-carrier premium routing into Mainland China without trans-oceanic detours on that carrier.'
-      : '在部分运营商方向具备单网精品回程或 163 / 4837 / CMI 直连回国能力、未绕行跨洋骨干的境外实测节点（按三网中位延迟升序排列）。',
-    rows: hub.directRows,
+      ? 'Two standard Mainland China carriers return over CN2, AS9929, or CMIN2 premium backbones, while the remaining carrier uses an ordinary network.'
+      : '对大陆三网普通网络，其中两家运营商回程走 CN2、AS9929 或 CMIN2 精品网，另一家走普通网。',
+    rows: hub.dualCarrierRows,
+  },
+  {
+    id: 'single-carrier-premium-routes',
+    heading: isEn ? 'Single-Carrier Premium Return VPS' : '单网精品回程机型',
+    note: isEn
+      ? 'Specifically one standard Mainland China carrier returns over CN2, AS9929, or CMIN2 premium routing, while the other two carriers use ordinary networks.'
+      : '对大陆三网普通网络，特指某一家运营商回程走 CN2、AS9929 或 CMIN2 精品网，其他两家走普通网。',
+    rows: hub.singleCarrierRows,
   },
 ].filter((s) => s.rows.length > 0);
 
 const apacCountryHubs = countryHubs.filter((c) =>
-  ['JP', 'HK', 'SG', 'TW', 'MY', 'VN'].includes(c.countryCode ?? ''),
+  ['US', 'JP', 'HK', 'SG', 'MY', 'TW'].includes(c.countryCode ?? ''),
 );
 const featuredVendors = vendorHubs.filter((v) =>
-  ['gomami', 'evoxt', 'nnc', 'mejiro-network'].includes(v.slug),
+  ['dmit', 'gomami', 'evoxt'].includes(v.slug),
 );
 ---
 
@@ -96,8 +102,8 @@ const featuredVendors = vendorHubs.filter((v) =>
         <p>{hub.lead}</p>
         <p class="subtle-label directory-meta-line">
           {isEn
-            ? `${hub.premiumRows.length} multi-carrier premium VMs · ${hub.directRows.length} single-carrier & direct VMs · Updated ${hub.lastmod}`
-            : `共 ${hub.premiumRows.length} 台多网精品回程 · ${hub.directRows.length} 台单网精品或直连机型 · 最近更新 ${hub.lastmod}`}
+            ? `${hub.totalCount} verified premium VMs · ${hub.triCarrierRows.length} tri-carrier · ${hub.dualCarrierRows.length} dual-carrier · ${hub.singleCarrierRows.length} single-carrier · Updated ${hub.lastmod}`
+            : `共 ${hub.totalCount} 台精品网回程 · 三网精品 ${hub.triCarrierRows.length} 台 · 双网精品 ${hub.dualCarrierRows.length} 台 · 单网精品 ${hub.singleCarrierRows.length} 台 · 最近更新 ${hub.lastmod}`}
         </p>
       </div>
       <div class="directory-header-actions">
@@ -262,44 +268,56 @@ const featuredVendors = vendorHubs.filter((v) =>
     >
       <h2 id="route-methodology-heading">
         {isEn
-          ? 'Methodology: Standard Home Broadband Probes vs Dedicated Premium Probes'
-          : '测评口径说明：普通家庭带宽常规探针 vs 精品网专属探针'}
+          ? 'Methodology: Strict Premium Return Definition & Carrier Tiers'
+          : '测评口径说明：精品网回程定义与三网 / 双网 / 单网分级'}
       </h2>
       {isEn ? (
         <>
           <p>
             Every <code>lowendaff-bench</code> test traces both standard
-            Mainland China home broadband targets (Beijing, Shanghai, and
-            Guangzhou Telecom 163, Unicom 169, and Mobile CMNET) and dedicated
-            premium targets (CN2, 9929, and CMIN2). Because even unoptimized
-            international servers hit AS4809, AS9929, or AS58807 on the final
-            destination hop when probing a dedicated premium IP, relying on
-            dedicated probes alone overstates route quality.
+            Mainland China carrier networks (Beijing, Shanghai, and Guangzhou
+            Telecom 163, Unicom 169, and Mobile CMNET) and dedicated premium
+            endpoints (CN2, 9929, and CMIN2). Because even ordinary
+            international servers hit AS4809, AS9929, or AS58807 at the final
+            destination hop when probing a dedicated premium IP, dedicated
+            probes alone never qualify a server here.
           </p>
           <p>
-            This table classifies a carrier as commercial premium only when
-            return traces toward standard home broadband targets enter Telecom
-            CN2 GIA / CTGNet (AS4809 / AS23764), Unicom CUII (AS9929 / AS10099),
-            or Mobile CMIN2 (AS58807) without US or European Tier-1 transit
-            detours. Domestic Mainland China cloud servers requiring ICP
-            registration are outside this offshore comparison scope.
+            A carrier direction is classified as a{' '}
+            <strong>Premium Return</strong> only when return traces toward
+            standard Mainland China networks traverse <strong>CN2</strong>{' '}
+            (AS4809 / AS23764 / cross-border <code>59.43.*.*</code>),{' '}
+            <strong>AS9929</strong> (CUII), or <strong>CMIN2</strong> (AS58807)
+            without US/European Tier-1 transit detours.{' '}
+            <strong>Tri-Carrier Premium</strong> allows all three standard
+            carriers to ride any premium backbone (including all three riding
+            CN2); <strong>Dual-Carrier Premium</strong> covers two premium
+            carriers plus one ordinary carrier; and{' '}
+            <strong>Single-Carrier Premium</strong> covers one premium carrier
+            with the other two on ordinary networks. VMs with zero premium
+            carriers on standard networks are excluded.
           </p>
         </>
       ) : (
         <>
           <p>
             <code>lowendaff-bench</code>{' '}
-            在每台机器上同时追踪北上广三网普通家庭带宽探针（电信 163、联通
+            在每台机器上同时追踪北上广三网大陆普通网络探针（电信 163、联通
             169、移动
             CMNET）与专属精品网探针（CN2、9929、CMIN2）。由于普通国际线路在探测专属精品网目标时，最后一跳同样会落入目标端所属的
-            AS4809、AS9929 或 AS58807，单看专属探针极易把普通线路误判为优化线。
+            AS4809、AS9929 或 AS58807，单看专属探针不能作为精品网依据。
           </p>
           <p>
-            本页仅在「发往普通家庭带宽探针」的回程路径真正进入电信 CN2 GIA /
-            CTGNet（AS4809 / AS23764）、联通 CUII（AS9929 / AS10099）或移动
-            CMIN2（AS58807）且未绕行欧美 Tier-1
-            国际骨干时，才将该方向判定为商业精品回程；需大陆 ICP
-            备案的境内云主机不在本页对比范围内。
+            本专题严格要求：仅当发往「大陆普通网络」的实测回程路径走{' '}
+            <strong>CN2</strong>（AS4809 / AS23764 / 跨境 <code>59.43.*.*</code>
+            ）、<strong>AS9929</strong> 或 <strong>CMIN2</strong>
+            （AS58807）且未绕行欧美 Tier-1
+            国际骨干时，才将该运营商方向定义为走精品网回程。
+            <strong>三网精品</strong>允许三家均走至少一个精品网（如分走 CN2 /
+            AS9929 / CMIN2，或三网均走 CN2）；<strong>双网精品</strong>
+            指两家走精品网、一家走普通网；<strong>单网精品</strong>
+            特指某一家走精品网、其他两家走普通网。三网均走普通网（含常规 163 /
+            4837 / CMI 直连）的机型不收录于本页。
           </p>
         </>
       )}

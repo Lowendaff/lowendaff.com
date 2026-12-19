@@ -182,9 +182,9 @@ const routeTiers = isEn
   ? [
       {
         tier: 'Commercial Premium Backbones',
-        asns: 'CN2 GIA / CTGNet (AS4809 / AS23764) · 163PP · CUII (AS9929) · CMIN2 (AS58807)',
+        asns: 'CN2 GIA / CTGNet (AS4809 / AS23764 / 59.43.*.*) · CUII (AS9929) · CMIN2 (AS58807)',
         detail:
-          'Verified from return-path hop ASNs and 59.43.*.* / 210.51.*.* / 223.120.*.* backbone nodes. Reviews explicitly distinguish routes tested against standard home broadband targets from those requiring dedicated commercial premium endpoints.',
+          'A carrier direction qualifies as a Premium Return only when traces toward standard Mainland China networks (163 / 169 / CMNET) traverse CN2, AS9929, or CMIN2 without Tier-1 transit detours—grouped into tri-carrier, dual-carrier, and single-carrier premium tiers.',
         href: premiumNetworkHref,
         cta: `Compare ${info.premiumNetworkCount} Premium Network VMs`,
       },
@@ -208,9 +208,9 @@ const routeTiers = isEn
   : [
       {
         tier: '商业精品网回程',
-        asns: 'CN2 GIA / CTGNet（AS4809 / AS23764）· 163PP · 联通 9929（AS9929）· 移动 CMIN2（AS58807）',
+        asns: '电信 CN2（AS4809 / AS23764 / 59.43.*.*）· 联通 AS9929 · 移动 CMIN2（AS58807）',
         detail:
-          '严格依据回程逐跳 ASN 与 59.43.*.* / 210.51.*.* / 223.120.*.* 骨干节点判定，并在正文中明确区分「普通家庭带宽常规探针即走精品网」与「仅专属精品网探针触发精品网」两类场景。',
+          '仅当发往大陆普通网络（163 / 169 / CMNET）的实测回程路径真正走 CN2、AS9929 或 CMIN2 时才定义为走精品网回程，并按三网精品（三家均走至少一个精品网，如均走 CN2）、双网精品与单网精品（仅一家走精品网、其余两家走普通网）严格划分。',
         href: premiumNetworkHref,
         cta: `查看 ${info.premiumNetworkCount} 台精品网回程机型`,
       },

@@ -516,6 +516,11 @@ function extractIpKind(
 
 interface TraceDigest {
   asns: string[];
+  walksCn2: boolean;
+  walks9929: boolean;
+  walksCmin2: boolean;
+  has23764: boolean;
+  has4809Or5943: boolean;
   lastRtt?: number;
 }
 
@@ -536,7 +541,6 @@ function classifyChinaReturnRoutes(
   const review = post.data.review;
   const isApac = APAC_COUNTRIES.has((post.data.country ?? '').toUpperCase());
   const directRttCap = isApac ? 130 : 190;
-  const termsText = `${post.data.terms ?? ''} ${post.data.en?.terms ?? ''}`;
 
   const routeBlocks = tableBlocks(findSection(review, '路由追踪')).filter(
     (b) => b.headings?.[0] === '中国境内目标',
@@ -565,33 +569,104 @@ function classifyChinaReturnRoutes(
     ];
   }
 
-  const parseTraces = (
-    carrierKw: string,
-    premiumKw: RegExp,
-  ): { std: TraceDigest[]; prem: TraceDigest[] } => {
+  const parseStandardTraces = (carrierKw: string): TraceDigest[] => {
     const std: TraceDigest[] = [];
-    const prem: TraceDigest[] = [];
     for (const b of routeBlocks) {
       const title = b.headings?.at(-1) ?? '';
       if (!title.includes(carrierKw)) continue;
       if (title.includes('IPv6')) continue;
       if (!/北京|上海|广州/.test(title)) continue;
+      // Exclude dedicated premium target probes (CN2 / 9929 / CMIN2): only
+      // return paths toward ordinary Mainland networks (163 / 169 / CMNET) qualify.
+      if (/CN2|9929|CMIN2|AS4809|AS9929|AS58807/i.test(title)) continue;
+
+      const rows = b.rows ?? [];
       const asns = [
         ...new Set(
-          (b.rows ?? [])
+          rows
             .map((r) => (r[2] ?? '').trim().toUpperCase())
             .filter((a) => /^AS\d+$/.test(a)),
         ),
       ];
-      const lastRttStr = [...(b.rows ?? [])]
+      const lastRtt = [...rows]
         .reverse()
         .map((r) => parseFloat(r[5] ?? ''))
         .find((n) => Number.isFinite(n) && n > 2);
-      const item: TraceDigest = { asns, lastRtt: lastRttStr };
-      if (premiumKw.test(title)) prem.push(item);
-      else std.push(item);
+
+      const hasUsEuDetour = asns.some((a) => US_EU_TRANSIT_ASNS.has(a));
+      const has23764 = asns.includes('AS23764');
+      const has4809 = asns.includes('AS4809');
+
+      // Detect unannounced 59.43.*.* CN2 GIA backbone hops (where DFZ ASN is '—'):
+      // must enter 59.43.*.* before any 202.97.*.* 163 hop (excluding CN2 GT),
+      // traverse >=2 59.43 hops (or carry explicit CN2/CTGNet operator tag),
+      // and have no US/EU Tier-1 transit or >directRttCap detour prior to 59.43 entry.
+      const idx5943 = rows.findIndex((r) =>
+        (r[1] ?? '').trim().startsWith('59.43.'),
+      );
+      const count5943 =
+        idx5943 === -1
+          ? 0
+          : rows.filter((r) => (r[1] ?? '').trim().startsWith('59.43.')).length;
+      const idx20297 = rows.findIndex((r) =>
+        (r[1] ?? '').trim().startsWith('202.97.'),
+      );
+      const hasCn2Gia5943 =
+        idx5943 !== -1 &&
+        (count5943 >= 2 || /CN2|CTGNet/i.test(rows[idx5943]?.[3] ?? '')) &&
+        (idx20297 === -1 || idx5943 < idx20297) &&
+        rows.slice(0, idx5943 + 1).every((r) => {
+          const hopAsn = (r[2] ?? '').trim().toUpperCase();
+          if (US_EU_TRANSIT_ASNS.has(hopAsn)) return false;
+          const rtt = parseFloat(r[5] ?? '');
+          return !Number.isFinite(rtt) || rtt <= directRttCap;
+        });
+
+      const walksCn2 =
+        hasCn2Gia5943 ||
+        (!hasUsEuDetour &&
+          (has4809 || has23764) &&
+          (lastRtt === undefined || lastRtt <= directRttCap + 20));
+
+      // Unicom AS9929 (CUII): requires actual AS9929 or 218.105.*.* CUII backbone
+      // entry before 219.158.*.* AS4837 (AS10099 -> AS4837 alone is ordinary 4837).
+      const idx218105 = rows.findIndex((r) =>
+        (r[1] ?? '').trim().startsWith('218.105.'),
+      );
+      const idx219158 = rows.findIndex((r) =>
+        (r[1] ?? '').trim().startsWith('219.158.'),
+      );
+      const has9929Ip =
+        idx218105 !== -1 &&
+        (idx219158 === -1 || idx218105 < idx219158) &&
+        rows.slice(0, idx218105 + 1).every((r) => {
+          const hopAsn = (r[2] ?? '').trim().toUpperCase();
+          if (US_EU_TRANSIT_ASNS.has(hopAsn)) return false;
+          const rtt = parseFloat(r[5] ?? '');
+          return !Number.isFinite(rtt) || rtt <= directRttCap + 15;
+        });
+      const walks9929 =
+        !hasUsEuDetour &&
+        (asns.includes('AS9929') || has9929Ip) &&
+        (lastRtt === undefined || lastRtt <= directRttCap + 20);
+
+      // Mobile CMIN2 (AS58807)
+      const walksCmin2 =
+        !hasUsEuDetour &&
+        asns.includes('AS58807') &&
+        (lastRtt === undefined || lastRtt <= directRttCap + 20);
+
+      std.push({
+        asns,
+        walksCn2,
+        walks9929,
+        walksCmin2,
+        has23764,
+        has4809Or5943: has4809 || hasCn2Gia5943,
+        lastRtt,
+      });
     }
-    return { std, prem };
+    return std;
   };
 
   const hasUsEuTransit = (traces: TraceDigest[]) =>
@@ -599,184 +674,90 @@ function classifyChinaReturnRoutes(
     traces.filter((t) => t.asns.some((a) => US_EU_TRANSIT_ASNS.has(a)))
       .length >= Math.ceil(traces.length / 2);
 
-  // 1. China Telecom
-  const ct = parseTraces('电信', /CN2/i);
-  const ctStdHasPremium =
-    ct.std.filter(
-      (t) => t.asns.includes('AS4809') || t.asns.includes('AS23764'),
-    ).length >= 2;
-  const ctStdRtt = median(
-    ct.std.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-  );
-  const ctPremClean =
-    ct.prem.length > 0 &&
-    !hasUsEuTransit(ct.prem) &&
-    ct.prem.some(
-      (t) => t.asns.includes('AS4809') || t.asns.includes('AS23764'),
-    ) &&
-    (median(
-      ct.prem.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-    ) ?? 999) <= directRttCap;
-
-  let ctSummary: CarrierRouteSummary;
-  if (/163PP/i.test(termsText) && /CN2/i.test(termsText)) {
-    ctSummary = {
-      carrier: 'ct',
-      carrierLabel: isEn ? 'CT' : '电信',
-      routeLabel: 'CN2 GIA / 163PP',
-      tier: 'premium',
-    };
-  } else if (ctStdHasPremium) {
-    const has4809 = [...ct.std, ...ct.prem].some((t) =>
-      t.asns.includes('AS4809'),
+  const summarizeCarrier = (
+    carrier: 'ct' | 'cu' | 'cm',
+    carrierLabel: string,
+    std: TraceDigest[],
+    directLabel: string,
+    intlLabel: string,
+  ): CarrierRouteSummary => {
+    const premTraces = std.filter(
+      (t) => t.walksCn2 || t.walks9929 || t.walksCmin2,
     );
-    const has23764 = [...ct.std, ...ct.prem].some((t) =>
-      t.asns.includes('AS23764'),
+    if (premTraces.length >= 2) {
+      const cn2Count = premTraces.filter((t) => t.walksCn2).length;
+      const cuiiCount = premTraces.filter((t) => t.walks9929).length;
+      const cmin2Count = premTraces.filter((t) => t.walksCmin2).length;
+      let routeLabel: string;
+      if (cn2Count >= cuiiCount && cn2Count >= cmin2Count) {
+        const any23764 = premTraces.some((t) => t.has23764);
+        const any4809 = premTraces.some((t) => t.has4809Or5943);
+        routeLabel =
+          any23764 && any4809
+            ? 'CTGNet / CN2 GIA'
+            : any23764
+              ? 'CTGNet GIA'
+              : 'CN2 GIA';
+      } else if (cuiiCount >= cmin2Count) {
+        routeLabel = 'AS9929';
+      } else {
+        routeLabel = 'CMIN2';
+      }
+      return {
+        carrier,
+        carrierLabel,
+        routeLabel,
+        tier: 'premium',
+      };
+    }
+
+    const stdRtt = median(
+      std.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
     );
-    ctSummary = {
-      carrier: 'ct',
-      carrierLabel: isEn ? 'CT' : '电信',
-      routeLabel:
-        has23764 && has4809
-          ? 'CTGNet / CN2 GIA'
-          : has23764
-            ? 'CTGNet GIA'
-            : 'CN2 GIA',
-      tier: 'premium',
-    };
-  } else if (
-    ctStdRtt !== undefined &&
-    ctStdRtt <= directRttCap &&
-    !hasUsEuTransit(ct.std)
-  ) {
-    ctSummary = {
-      carrier: 'ct',
-      carrierLabel: isEn ? 'CT' : '电信',
-      routeLabel: ctPremClean
-        ? isEn
-          ? '163 Direct · CN2'
-          : '163 直连 · CN2'
-        : isEn
-          ? '163 Direct'
-          : '163 直连',
-      tier: ctPremClean ? 'mixed' : 'direct',
-    };
-  } else if (ctStdRtt !== undefined && ctStdRtt <= directRttCap) {
-    ctSummary = {
-      carrier: 'ct',
-      carrierLabel: isEn ? 'CT' : '电信',
-      routeLabel: isEn ? '163 Direct' : '163 直连',
-      tier: 'direct',
-    };
-  } else {
-    ctSummary = {
-      carrier: 'ct',
-      carrierLabel: isEn ? 'CT' : '电信',
-      routeLabel: isEn ? '163 Intl' : '163 国际/绕路',
+    if (
+      stdRtt !== undefined &&
+      stdRtt <= directRttCap &&
+      !hasUsEuTransit(std)
+    ) {
+      return {
+        carrier,
+        carrierLabel,
+        routeLabel: directLabel,
+        tier: 'direct',
+      };
+    }
+
+    return {
+      carrier,
+      carrierLabel,
+      routeLabel: intlLabel,
       tier: 'intl',
     };
-  }
+  };
 
-  // 2. China Unicom
-  const cu = parseTraces('联通', /9929/);
-  const cuStdRtt = median(
-    cu.std.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-  );
-  const cuPremRtt = median(
-    cu.prem.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-  );
-  const cuStdHasPremium =
-    cu.std.filter(
-      (t) => t.asns.includes('AS9929') || t.asns.includes('AS10099'),
-    ).length >= 2 &&
-    !hasUsEuTransit(cu.std) &&
-    (cuStdRtt === undefined || cuStdRtt <= directRttCap + 15);
-  const cuPremFast =
-    cu.prem.some((t) => t.asns.includes('AS9929')) &&
-    !hasUsEuTransit(cu.prem) &&
-    cuPremRtt !== undefined &&
-    cuPremRtt <= (isApac ? 110 : 175);
-
-  let cuSummary: CarrierRouteSummary;
-  if (cuStdHasPremium) {
-    const has9929 = cu.std.some((t) => t.asns.includes('AS9929'));
-    cuSummary = {
-      carrier: 'cu',
-      carrierLabel: isEn ? 'CU' : '联通',
-      routeLabel: has9929 ? 'AS9929' : 'CUG / AS9929',
-      tier: 'premium',
-    };
-  } else if (cuStdRtt !== undefined && cuStdRtt <= directRttCap) {
-    cuSummary = {
-      carrier: 'cu',
-      carrierLabel: isEn ? 'CU' : '联通',
-      routeLabel: cuPremFast
-        ? isEn
-          ? '4837 · 9929 Direct'
-          : '4837 / 9929 直连'
-        : isEn
-          ? '4837 Direct'
-          : '4837 直连',
-      tier: cuPremFast ? 'mixed' : 'direct',
-    };
-  } else if (cuPremFast) {
-    cuSummary = {
-      carrier: 'cu',
-      carrierLabel: isEn ? 'CU' : '联通',
-      routeLabel: isEn ? '9929 Direct (4837 detour)' : '9929 直连（4837 绕路）',
-      tier: 'mixed',
-    };
-  } else {
-    cuSummary = {
-      carrier: 'cu',
-      carrierLabel: isEn ? 'CU' : '联通',
-      routeLabel: isEn ? '4837 Intl' : '4837 国际/绕路',
-      tier: 'intl',
-    };
-  }
-
-  // 3. China Mobile
-  const cm = parseTraces('移动', /CMIN2/i);
-  const cmStdRtt = median(
-    cm.std.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-  );
-  const cmPremRtt = median(
-    cm.prem.map((t) => t.lastRtt).filter((n): n is number => n !== undefined),
-  );
-  const cmStdHasCmin2 =
-    cm.std.filter((t) => t.asns.includes('AS58807')).length >= 2 &&
-    (cmStdRtt === undefined || cmStdRtt <= directRttCap);
-  const cmPremFast =
-    cm.prem.some((t) => t.asns.includes('AS58807')) &&
-    !hasUsEuTransit(cm.prem) &&
-    cmPremRtt !== undefined &&
-    cmPremRtt <= directRttCap;
-
-  let cmSummary: CarrierRouteSummary;
-  if (cmStdHasCmin2) {
-    cmSummary = {
-      carrier: 'cm',
-      carrierLabel: isEn ? 'CM' : '移动',
-      routeLabel: 'CMIN2',
-      tier: 'premium',
-    };
-  } else if (cmStdRtt !== undefined && cmStdRtt <= directRttCap) {
-    cmSummary = {
-      carrier: 'cm',
-      carrierLabel: isEn ? 'CM' : '移动',
-      routeLabel: cmPremFast ? 'CMI / CMIN2' : isEn ? 'CMI Direct' : 'CMI 直连',
-      tier: cmPremFast ? 'mixed' : 'direct',
-    };
-  } else {
-    cmSummary = {
-      carrier: 'cm',
-      carrierLabel: isEn ? 'CM' : '移动',
-      routeLabel: isEn ? 'CMI Intl' : 'CMI 国际/绕路',
-      tier: 'intl',
-    };
-  }
-
-  return [ctSummary, cuSummary, cmSummary];
+  return [
+    summarizeCarrier(
+      'ct',
+      isEn ? 'CT' : '电信',
+      parseStandardTraces('电信'),
+      isEn ? '163 Direct' : '163 直连',
+      isEn ? '163 Intl' : '163 国际/绕路',
+    ),
+    summarizeCarrier(
+      'cu',
+      isEn ? 'CU' : '联通',
+      parseStandardTraces('联通'),
+      isEn ? '4837 Direct' : '4837 直连',
+      isEn ? '4837 Intl' : '4837 国际/绕路',
+    ),
+    summarizeCarrier(
+      'cm',
+      isEn ? 'CM' : '移动',
+      parseStandardTraces('移动'),
+      isEn ? 'CMI Direct' : 'CMI 直连',
+      isEn ? 'CMI Intl' : 'CMI 国际/绕路',
+    ),
+  ];
 }
 
 /** Split clauses on top-level semicolons only (ignoring semicolons inside parentheses). */

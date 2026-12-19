@@ -570,8 +570,11 @@ export interface ChinaRoutesHubData {
   description: string;
   lead: string;
   lastmod: string;
+  totalCount: number;
+  triCarrierRows: ChinaRouteRow[];
+  dualCarrierRows: ChinaRouteRow[];
+  singleCarrierRows: ChinaRouteRow[];
   premiumRows: ChinaRouteRow[];
-  directRows: ChinaRouteRow[];
   items: { name: string; path: string }[];
 }
 
@@ -661,9 +664,7 @@ export function postQualifiesForChinaRoutesHub(
   const summary = buildVendorHubSummary(post.data.vendor, [post], 'zh');
   const row = summary.rows[0];
   if (!row) return false;
-  return row.routes.some(
-    (r) => r.tier === 'premium' || r.tier === 'mixed' || r.tier === 'direct',
-  );
+  return row.routes.some((r) => r.tier === 'premium');
 }
 
 export function buildChinaRoutesHub(
@@ -676,8 +677,9 @@ export function buildChinaRoutesHub(
       !p.data.draft && p.data.kind === 'review' && p.data.reviewType === 'vps',
   );
 
-  const premiumRows: ChinaRouteRow[] = [];
-  const directRows: ChinaRouteRow[] = [];
+  const triCarrierRows: ChinaRouteRow[] = [];
+  const dualCarrierRows: ChinaRouteRow[] = [];
+  const singleCarrierRows: ChinaRouteRow[] = [];
 
   for (const post of vpsPosts) {
     const baseSummary = buildVendorHubSummary(post.data.vendor, [post], locale);
@@ -687,11 +689,11 @@ export function buildChinaRoutesHub(
     const premiumCount = baseRow.routes.filter(
       (r) => r.tier === 'premium',
     ).length;
+    if (premiumCount === 0) continue;
+
     const directOrBetterCount = baseRow.routes.filter(
       (r) => r.tier === 'premium' || r.tier === 'mixed' || r.tier === 'direct',
     ).length;
-
-    if (directOrBetterCount === 0) continue;
 
     const { latencies, overallMedianMs } = extractChinaCarrierLatencies(
       post,
@@ -721,28 +723,28 @@ export function buildChinaRoutesHub(
       directOrBetterCount,
     };
 
-    if (premiumCount >= 2) {
-      premiumRows.push(row);
+    if (premiumCount === 3) {
+      triCarrierRows.push(row);
+    } else if (premiumCount === 2) {
+      dualCarrierRows.push(row);
     } else {
-      directRows.push(row);
+      singleCarrierRows.push(row);
     }
   }
 
-  premiumRows.sort(
-    (a, b) =>
-      b.premiumCount - a.premiumCount ||
-      a.overallMedianMs - b.overallMedianMs ||
-      b.testedDate.localeCompare(a.testedDate),
-  );
-  directRows.sort(
-    (a, b) =>
-      a.overallMedianMs - b.overallMedianMs ||
-      b.directOrBetterCount - a.directOrBetterCount ||
-      b.testedDate.localeCompare(a.testedDate),
-  );
+  const byLatencyAndDate = (a: ChinaRouteRow, b: ChinaRouteRow) =>
+    a.overallMedianMs - b.overallMedianMs ||
+    b.directOrBetterCount - a.directOrBetterCount ||
+    b.testedDate.localeCompare(a.testedDate);
 
-  const totalCount = premiumRows.length + directRows.length;
-  const includedIds = new Set([...premiumRows, ...directRows].map((r) => r.id));
+  triCarrierRows.sort(byLatencyAndDate);
+  dualCarrierRows.sort(byLatencyAndDate);
+  singleCarrierRows.sort(byLatencyAndDate);
+
+  const premiumRows = [...triCarrierRows, ...dualCarrierRows];
+  const allRows = [...triCarrierRows, ...dualCarrierRows, ...singleCarrierRows];
+  const totalCount = allRows.length;
+  const includedIds = new Set(allRows.map((r) => r.id));
   const matchedPosts = vpsPosts.filter((p) =>
     includedIds.has(p.data.recordId ?? p.id),
   );
@@ -756,11 +758,11 @@ export function buildChinaRoutesHub(
     ? 'Premium Network VPS Benchmarks'
     : '精品网回程 VPS 实测对比（Premium Network）';
   const description = isEn
-    ? `Compare ${totalCount} Premium Network & China-optimized VPS benchmarks (${premiumRows.length} multi-carrier CN2 GIA, AS9929 & CMIN2 nodes): return ASNs, TCP RTT & 4K IOPS.`
-    : `基于逐跳回程与 TCP 延迟实测，横向对比 ${premiumRows.length} 台 Premium Network 多网精品回程 VPS（CN2 GIA / AS9929 / CMIN2）与 ${directRows.length} 台直连回国机型的三网走向、延迟中位数与 IOPS。`;
+    ? `Compare ${totalCount} Premium Network VPS benchmarks routing China 163/169/CMNET via CN2, AS9929 & CMIN2 (${triCarrierRows.length} tri-carrier, ${dualCarrierRows.length} dual, ${singleCarrierRows.length} single).`
+    : `严格收录对大陆普通网络（163 / 169 / CMNET）回程走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台精品网 VPS 实测：含 ${triCarrierRows.length} 台三网精品、${dualCarrierRows.length} 台双网精品与 ${singleCarrierRows.length} 台单网精品。`;
   const lead = isEn
-    ? `Side-by-side Mainland China return-route comparison across ${totalCount} offshore VPS benchmarks, separating multi-carrier commercial Premium Network routes (${premiumRows.length} CN2 GIA / CTGNet, AS9929 & CMIN2 nodes) from single-carrier and regional direct backbones (${directRows.length} nodes).`
-    : `基于 LowEndAFF 实机 6 列脱敏回程路由表与全国多城 TCP 握手探测，横向汇总 ${totalCount} 台境外 VPS 的三网回国表现，严格区分多网商业精品回程（${premiumRows.length} 台）与单网精品 / 常规直连机型（${directRows.length} 台）。`;
+    ? `Hands-on comparison of ${totalCount} offshore VPS benchmarks verified to route standard Mainland China carrier traffic (Telecom 163, Unicom 169, Mobile CMNET) over CN2, AS9929, or CMIN2—grouped into tri-carrier (${triCarrierRows.length}), dual-carrier (${dualCarrierRows.length}), and single-carrier (${singleCarrierRows.length}) premium tiers.`
+    : `基于 LowEndAFF 实机 6 列脱敏回程路由表与全国多城 TCP 握手探测，仅收录发往大陆普通网络（电信 163、联通 169、移动 CMNET）回程实测走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台境外 VPS，按三网精品（${triCarrierRows.length} 台）、双网精品（${dualCarrierRows.length} 台）与单网精品（${singleCarrierRows.length} 台）严格分级。`;
 
   return {
     path,
@@ -770,9 +772,12 @@ export function buildChinaRoutesHub(
     description,
     lead,
     lastmod: latestDate(matchedPosts.length ? matchedPosts : vpsPosts),
+    totalCount,
+    triCarrierRows,
+    dualCarrierRows,
+    singleCarrierRows,
     premiumRows,
-    directRows,
-    items: [...premiumRows, ...directRows].map((r) => ({
+    items: allRows.map((r) => ({
       name: `${r.vendor} ${r.city}`,
       path: r.href,
     })),
@@ -1839,15 +1844,21 @@ export function buildVpsTopicsDirectory(
       href: cnHub.path,
       icon: 'route-line',
       title: cnHub.title,
-      ruleBadge: isEn ? 'Home Broadband Probes' : '普通家宽探针回程',
+      ruleBadge: isEn
+        ? 'CN2 · AS9929 · CMIN2 Only'
+        : '普通网走 CN2 / 9929 / CMIN2',
       isStrictCurated: false,
       countBadge: isEn
-        ? `${cnHub.premiumRows.length} premium · ${cnHub.directRows.length} direct`
-        : `${cnHub.premiumRows.length} 台多网精品 · ${cnHub.directRows.length} 台直连`,
+        ? `${cnHub.totalCount} premium ${cnHub.totalCount === 1 ? 'node' : 'nodes'}`
+        : `${cnHub.totalCount} 台精品回程`,
       summary: isEn
-        ? 'Mainland China return routes tested against standard 163 / 169 / CMNET targets for CN2 GIA, AS9929, and CMIN2.'
-        : '按发往北上广普通家庭带宽目标的实际回程 ASN 与中位延迟，区分 CN2 GIA / 9929 / CMIN2 多网精品与普通直连。',
-      sampleNodes: pickSamples([...cnHub.premiumRows, ...cnHub.directRows]),
+        ? `Includes only VMs routing standard 163 / 169 / CMNET traffic over CN2, AS9929, or CMIN2: ${cnHub.triCarrierRows.length} tri-carrier, ${cnHub.dualCarrierRows.length} dual-carrier, and ${cnHub.singleCarrierRows.length} single-carrier.`
+        : `仅收录对大陆普通网络（163 / 169 / CMNET）实测回程走 CN2、AS9929 或 CMIN2 的机型：含 ${cnHub.triCarrierRows.length} 台三网精品、${cnHub.dualCarrierRows.length} 台双网精品与 ${cnHub.singleCarrierRows.length} 台单网精品。`,
+      sampleNodes: pickSamples([
+        ...cnHub.triCarrierRows,
+        ...cnHub.dualCarrierRows,
+        ...cnHub.singleCarrierRows,
+      ]),
     },
     {
       key: 'storage-vps',
