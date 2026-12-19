@@ -195,6 +195,7 @@ const posts = defineCollection({
       residentialIp: z.boolean().optional(),
       bgpSession: z.boolean().optional(),
       storageVps: z.boolean().optional(),
+      triCarrierPremium: z.boolean().optional(),
       country: z.string().regex(/^([A-Z]{2})?$/),
       location: z.string(),
       geo: reviewGeoSchema,

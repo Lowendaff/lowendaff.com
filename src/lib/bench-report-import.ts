@@ -108,6 +108,7 @@ export const benchEditorialSchema = z.object({
   residentialIp: z.boolean().optional(),
   bgpSession: z.boolean().optional(),
   storageVps: z.boolean().optional(),
+  triCarrierPremium: z.boolean().optional(),
   title: z.string().trim().min(1).optional(),
   permalink: z
     .string()
@@ -3147,6 +3148,9 @@ export function renderBenchReport(
       : {}),
     ...(editorial.storageVps !== undefined
       ? { storageVps: editorial.storageVps }
+      : {}),
+    ...(editorial.triCarrierPremium !== undefined
+      ? { triCarrierPremium: editorial.triCarrierPremium }
       : {}),
     permalink,
     title,

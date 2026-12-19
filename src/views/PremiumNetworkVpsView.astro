@@ -295,7 +295,10 @@ const featuredVendors = vendorHubs.filter((v) =>
             carriers plus one ordinary carrier; and{' '}
             <strong>Single-Carrier Premium</strong> covers one premium carrier
             with the other two on ordinary networks. VMs with zero premium
-            carriers on standard networks are excluded.
+            carriers on standard networks are excluded; nodes whose cross-border
+            intermediate hops do not respond (<code>*</code>) are never
+            auto-guessed and enter only when explicitly verified (
+            <code>triCarrierPremium: true</code>).
           </p>
         </>
       ) : (
@@ -317,7 +320,9 @@ const featuredVendors = vendorHubs.filter((v) =>
             AS9929 / CMIN2，或三网均走 CN2）；<strong>双网精品</strong>
             指两家走精品网、一家走普通网；<strong>单网精品</strong>
             特指某一家走精品网、其他两家走普通网。三网均走普通网（含常规 163 /
-            4837 / CMI 直连）的机型不收录于本页。
+            4837 / CMI 直连）的机型不收录于本页；跨境中间跳不回包（
+            <code>*</code>）的机型不做自动猜测，仅在人工核实后通过{' '}
+            <code>triCarrierPremium: true</code> 显式纳入。
           </p>
         </>
       )}

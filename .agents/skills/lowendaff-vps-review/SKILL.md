@@ -49,6 +49,7 @@ tags:
      - **术语隔离铁律（`Native IP` ≠ `Residential IP`）**：未设置 `residentialIp: true` 的常规机房原籍地址，中英文标题、摘要、评价与标签统一称作 **`原生 IP` / `Native IP`**（由 `src/lib/feature-hubs.ts` 自动聚合至 `/native-ip-vps/` 与 `/en/native-ip-vps/`），**严禁**泛写为 `Residential IP` / `Residential VPS`。
    - **`bgpSession`（可选布尔，默认不填，人工核实准入，严禁按标签或促销备注自动猜测）**：驱动双语 **`BGP Session VPS`（`/bgp-vps/` 与 `/en/bgp-vps/`）** 专题分类。**仅当**核实商家常规在售套餐明确提供 BGP Session 开通方式（控制台自助或结账附加项，非过期限时闪购手工赠品或未公开开通流程的隐藏定制项）并经用户明确确认时，才显式设置 `bgpSession: true`。
    - **`storageVps`（可选布尔，默认不填，人工核实准入，严禁按套餐表最高容量或常规 NVMe 盘自动归入）**：驱动双语 **`存储型与大盘鸡 VPS`（`/storage-vps/` 与 `/en/storage-vps/`）** 专题分类。**仅当**实测样机本身即为实际交付并测试大容量数据盘的专项存储型 / 大盘鸡产品线（如 ServaRica 双盘按天扩容 Storage VPS），并经用户明确确认时，才显式设置 `storageVps: true`；仅在套餐表中附列高配大盘档位但实测机为常规小盘或常规建站 NVMe 的文章一律不填。
+   - **`triCarrierPremium`（可选布尔，默认不填，人工核实准入，严禁自动猜测）**：当机型实测跨境中间跳被屏蔽为 `*` 导致跳点分类器无法显式提取 `CN2 / AS9929 / CMIN2`，但经人工核实并由用户明确指定归入双语 **`Premium Network VPS`（`/premium-network-vps/` 与 `/en/premium-network-vps/`）** 的「三网精品回程机型」时，才显式设置 `triCarrierPremium: true`（不改动既有自动跳点判定规则）。
 4. **VPS 多档位购买表格（`## 买`）与聚合摘要字段（`price` / `terms`）**：
    - **`price` / `en.price` 与 `terms` / `en.terms`（推荐必填，除非用户要求隐藏价格）**：商家聚合页（`src/lib/vendor-hub-summary.ts`）与三大对比专题页（`Residential IP VPS`、`Native IP VPS`、`Premium Network VPS`）直接从 Frontmatter 提取起步价（支持 `$`、`€`、`£`、`NT$`、`HK$`、`UAH`、`MYR` 等及 `/月`、`/年`、`/小时`）与购买须知（流量计费方向、超量限速/停机策略、KYC 等级、退款门槛、付款通道及官方 Telegram 频道/Looking Glass/ToS）。
    - **紧凑 6 列横向表（`plans`，VPS 首选）**：

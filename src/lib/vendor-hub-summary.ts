@@ -894,7 +894,18 @@ export function extractVendorCityRow(
   const priceInfo = extractCompactPrice(post, locale);
   const isResidentialIp = Boolean(post.data.residentialIp);
   const ipInfo = extractIpKind(review, locale, isResidentialIp);
-  const routes = classifyChinaReturnRoutes(post, locale);
+  const autoRoutes = classifyChinaReturnRoutes(post, locale);
+  const routes: CarrierRouteSummary[] = post.data.triCarrierPremium
+    ? autoRoutes.map((c) =>
+        c.tier === 'premium'
+          ? c
+          : {
+              ...c,
+              routeLabel: isEn ? 'Premium' : '精品回程',
+              tier: 'premium',
+            },
+      )
+    : autoRoutes;
   const netflix = extractUnlockCell(review, 'Netflix', locale);
   const disney = extractUnlockCell(review, 'Disney+', locale);
 

@@ -1404,6 +1404,132 @@ test('Feature comparison hubs derive RIR-verified Native IP and China-route tabl
     ),
     ['ct:163 直连:direct', 'cu:AS9929:premium', 'cm:CMI 直连:direct'],
   );
+
+  // Masked cross-border hops ('*') must NOT auto-qualify unless triCarrierPremium: true is explicitly set.
+  const maskedHopsBase = {
+    id: 'masked-ams-vps',
+    data: {
+      kind: 'review',
+      draft: false,
+      reviewType: 'vps',
+      title: 'SnapStack 荷兰阿姆斯特丹 Amsterdam Premium VPS 测试记录',
+      permalink:
+        '/reviews/snapstack-荷兰阿姆斯特丹-amsterdam-premium-vps-测试记录-20261129/',
+      description: 'SnapStack AMS',
+      vendor: 'SnapStack',
+      country: 'NL',
+      location: '荷兰阿姆斯特丹',
+      geo: { city: '阿姆斯特丹', latitude: 52.3676, longitude: 4.9041 },
+      publishedAt: '2026-11-29',
+      testedAt: '2026-12-19 23:29 CST',
+      price: '$6.50 / 月',
+      review: {
+        id: 'masked-ams-vps',
+        legacyAnchors: {},
+        sections: [
+          {
+            id: 'routes',
+            title: '路由追踪',
+            level: 2,
+            line: 1,
+            blocks: [
+              {
+                type: 'table',
+                headings: ['中国境内目标', '上海电信 163'],
+                headers: routeHeaders,
+                rows: [
+                  [
+                    '1',
+                    '185.212.*.*',
+                    'AS41378',
+                    'Kirino LLC',
+                    'Amsterdam',
+                    '0.1',
+                  ],
+                  [
+                    '10',
+                    '101.95.*.*',
+                    'AS4812',
+                    '中国电信',
+                    'Shanghai',
+                    '161.0',
+                  ],
+                ],
+              },
+              {
+                type: 'table',
+                headings: ['中国境内目标', '上海联通 169'],
+                headers: routeHeaders,
+                rows: [
+                  [
+                    '1',
+                    '185.212.*.*',
+                    'AS41378',
+                    'Kirino LLC',
+                    'Amsterdam',
+                    '0.1',
+                  ],
+                  [
+                    '13',
+                    '220.196.*.*',
+                    'AS138421',
+                    '中国联通',
+                    'Shanghai',
+                    '150.0',
+                  ],
+                ],
+              },
+              {
+                type: 'table',
+                headings: ['中国境内目标', '上海移动 CMNET'],
+                headers: routeHeaders,
+                rows: [
+                  [
+                    '1',
+                    '185.212.*.*',
+                    'AS41378',
+                    'Kirino LLC',
+                    'Amsterdam',
+                    '0.1',
+                  ],
+                  [
+                    '10',
+                    '111.24.*.*',
+                    'AS9808',
+                    '中国移动',
+                    'Shanghai',
+                    '143.8',
+                  ],
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+  assert.equal(buildChinaRoutesHub([maskedHopsBase], 'zh').totalCount, 0);
+
+  const curatedMaskedPost = {
+    ...maskedHopsBase,
+    data: { ...maskedHopsBase.data, triCarrierPremium: true },
+  };
+  const curatedHubZh = buildChinaRoutesHub([curatedMaskedPost], 'zh');
+  assert.equal(curatedHubZh.totalCount, 1);
+  assert.equal(curatedHubZh.triCarrierRows.length, 1);
+  assert.deepEqual(
+    curatedHubZh.triCarrierRows[0]?.routes.map(
+      (r) => `${r.carrier}:${r.routeLabel}:${r.tier}`,
+    ),
+    ['ct:精品回程:premium', 'cu:精品回程:premium', 'cm:精品回程:premium'],
+  );
+  const curatedHubEn = buildChinaRoutesHub([curatedMaskedPost], 'en');
+  assert.deepEqual(
+    curatedHubEn.triCarrierRows[0]?.routes.map(
+      (r) => `${r.carrier}:${r.routeLabel}:${r.tier}`,
+    ),
+    ['ct:Premium:premium', 'cu:Premium:premium', 'cm:Premium:premium'],
+  );
 });
 
 test('Methodology overview and VPS archive cross-provider comparison table derive live metrics cleanly', () => {
