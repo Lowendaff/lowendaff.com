@@ -405,3 +405,16 @@ test('localizeReviewForEn deterministically translates benchmark sections and ma
   );
   assert.deepEqual(collectPostUnlockFlags({ review: enUnlock }), ['HK', 'US']);
 });
+
+test('single-tilde ranges and approximations never become <del> strikethrough while ~~double-tilde~~ works', () => {
+  const doc = convert(
+    '## 评\n\n除 15~1000GB NVMe 系统盘外默认挂载 1TB、可在 500GB~10TB 间选配，支持 1~6 个 IPv4 及 0~16 个 IPv6（~~旧版规则~~）。',
+  );
+  const para = doc.sections[0].blocks[0];
+  assert.equal(para.type, 'paragraph');
+  assert.ok(para.html.includes('15~1000GB NVMe'));
+  assert.ok(para.html.includes('500GB~10TB'));
+  assert.ok(para.html.includes('1~6 个 IPv4 及 0~16 个 IPv6'));
+  assert.ok(para.html.includes('<del>旧版规则</del>'));
+  assert.equal((para.html.match(/<del>/g) ?? []).length, 1);
+});

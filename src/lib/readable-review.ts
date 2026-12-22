@@ -140,7 +140,9 @@ type Section = {
   line: number;
   blocks: Block[];
 };
-const parser = unified().use(remarkParse).use(remarkGfm);
+const parser = unified()
+  .use(remarkParse)
+  .use(remarkGfm, { singleTilde: false });
 const htmlProcessor = unified().use(remarkRehype).use(rehypeStringify);
 
 /**
