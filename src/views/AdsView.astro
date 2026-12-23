@@ -139,8 +139,8 @@ const adsHref = localePath('/ads/', locale);
             <Icon name="shield-line" size={13} />
             <span class="browser-url-text" data-browser-url>
               {isEn
-                ? 'https://demo.example/en/reviews/sample-vps-benchmark/'
-                : 'https://demo.example/reviews/sample-vps-benchmark/'}
+                ? 'https://lowendaff.com/en/reviews/sample-vps-benchmark/'
+                : 'https://lowendaff.com/reviews/sample-vps-benchmark/'}
             </span>
             <span class="browser-url-actions" aria-hidden="true">
               <Icon name="copy-2-line" size={12} />
@@ -190,7 +190,7 @@ const adsHref = localePath('/ads/', locale);
               data-slot-pill="bundle"
               aria-selected="false"
             >
-              {isEn ? 'All-Access Bundle' : '组合全亮'}
+              {isEn ? 'All-Access Bundle' : '组合套餐'}
             </button>
           </div>
         </div>
@@ -199,7 +199,7 @@ const adsHref = localePath('/ads/', locale);
           <div class="wire-site-header-bar" aria-hidden="true">
             <div class="wire-page-shell wire-nav-inner">
               <span class="wire-brand">
-                <i></i> DemoBlog
+                <i></i> LowEndAFF
               </span>
               <span class="wire-nav-pills">
                 <b></b>
@@ -498,7 +498,7 @@ const adsHref = localePath('/ads/', locale);
       tabindex="0"
     >
       <div>
-        <h2 id="bundle-heading">{isEn ? 'All-Access Bundle' : '组合投放'}</h2>
+        <h2 id="bundle-heading">{isEn ? 'All-Access Bundle' : '组合套餐'}</h2>
         <p>{bundle.description}</p>
       </div>
       <div class="bundle-price">
@@ -589,11 +589,11 @@ const adsHref = localePath('/ads/', locale);
       if (urlText) {
         urlText.textContent = showHome
           ? isEn
-            ? 'https://demo.example/en/'
-            : 'https://demo.example/'
+            ? 'https://lowendaff.com/en/'
+            : 'https://lowendaff.com/'
           : isEn
-            ? 'https://demo.example/en/reviews/sample-vps-benchmark/'
-            : 'https://demo.example/reviews/sample-vps-benchmark/';
+            ? 'https://lowendaff.com/en/reviews/sample-vps-benchmark/'
+            : 'https://lowendaff.com/reviews/sample-vps-benchmark/';
       }
       pills.forEach((pill) => {
         pill.setAttribute(

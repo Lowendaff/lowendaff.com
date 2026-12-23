@@ -366,12 +366,11 @@ const chapterIcon: Record<string, string> = {
               <div class="notion-prop-row">
                 <dt>
                   <Icon name="time-line" size={15} />
-                  <span>{isEn ? 'Sampled At' : '实测采样'}</span>
+                  <span>{isEn ? 'Tested At' : '测试时间'}</span>
                 </dt>
                 <dd class="review-introduction">
                   <span class="notion-prop-inline">
                     <span>
-                      {isEn ? 'Tested: ' : '测试时间：'}
                       <strong>{p.testedAt}</strong>
                     </span>
                     <span class="prop-dot" aria-hidden="true">
@@ -383,7 +382,7 @@ const chapterIcon: Record<string, string> = {
                           ? `lowendaff-bench v${p.benchVersion}`
                           : isEn
                             ? 'Methodology'
-                            : '测评口径'}
+                            : '测评方法'}
                       </span>
                       <Icon name="right-line" size={13} />
                     </a>
@@ -414,7 +413,7 @@ const chapterIcon: Record<string, string> = {
             <div class="notion-prop-row notion-prop-share">
               <dt>
                 <Icon name="share-forward-line" size={15} />
-                <span>{isEn ? 'Share' : '社媒分享'}</span>
+                <span>{isEn ? 'Share' : '分享'}</span>
               </dt>
               <dd>
                 <SocialShare
@@ -563,7 +562,7 @@ const chapterIcon: Record<string, string> = {
                 >
                   知识共享署名 4.0 国际许可协议（CC BY 4.0）
                 </a>{' '}
-                授权。转载、节选或二次整理请保留本文链接与实测采样日期并明确署名。
+                授权。转载、节选或二次整理请保留本文链接与测试日期并明确署名。
               </>
             )}
           </p>
@@ -582,11 +581,11 @@ const chapterIcon: Record<string, string> = {
               <span>
                 {isEn
                   ? 'Related Benchmarks & Topic Channels'
-                  : '相关推荐与延伸线索'}
+                  : '相关测评与推荐'}
               </span>
             </h2>
             <a class="partner-board-cta" href={tagsHref}>
-              {isEn ? 'Tag Cloud' : '星云筛选'}{' '}
+              {isEn ? 'Tag Cloud' : '标签云'}{' '}
               <Icon name="right-line" size={14} />
             </a>
           </div>
@@ -594,10 +593,10 @@ const chapterIcon: Record<string, string> = {
           {(p.vendor || displayLocation || displayTags.length > 0) && (
             <div
               class="related-signal-pills"
-              aria-label={isEn ? 'Article signals' : '本文关联特征'}
+              aria-label={isEn ? 'Article signals' : '本文相关标签'}
             >
               <span class="subtle-label">
-                {isEn ? 'Signals:' : '匹配特征：'}
+                {isEn ? 'Signals:' : '相关标签：'}
               </span>
               {p.vendor && (
                 <a class="tag" href={hubs.vendorHubHref(p.vendor)}>

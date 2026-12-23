@@ -85,7 +85,7 @@ const suiteRows = isEn
     ]
   : [
       {
-        module: '处理器算力与宿主机争抢遥测',
+        module: '处理器算力与宿主机 %st 抢占监控',
         tools:
           'sysbench 1.0.20、UnixBench 6.0.1、7-Zip 26.06、PassMark 11、HPL 2.3、/proc/stat',
         metrics:
@@ -343,7 +343,7 @@ const routeTiers = isEn
                 </code>
                 （支持 <code translate="no">x86_64</code> 与{' '}
                 <code translate="no">aarch64</code> Linux），输出结构化 JSON
-                原始报告并在构建期强校验章节与表头完整性，无需向终端管道执行不透明的{' '}
+                原始报告并在构建期校验章节与表头完整性，不必直接在服务器上运行来路不明的{' '}
                 <code translate="no">curl | bash</code> 脚本。
               </>
             )}
@@ -367,7 +367,7 @@ const routeTiers = isEn
               </>
             ) : (
               <>
-                每篇档案仅代表该台真实交付实例在标注{' '}
+                每篇测评仅代表该台真实交付实例在标注{' '}
                 <code translate="no">testedAt</code>{' '}
                 采样时间点的实测表现，不作长期 SLA
                 背书；因磁盘容量或容器限制客观跳过的测试项，均在{' '}
@@ -394,8 +394,8 @@ const routeTiers = isEn
               </>
             ) : (
               <>
-                导入流水线自动对本机 IP、CIDR
-                前缀与诊断备注执行强脱敏掩码，同时完整保留逐跳自治域（ASN）、运营商、地理位置、最小
+                导入流程自动隐藏测试机公网 IP、CIDR
+                前缀与诊断备注，同时完整保留逐跳自治域（ASN）、运营商、地理位置、最小
                 RTT、脱敏 BGP 矢量拓扑图及{' '}
                 <code translate="no">/ai/reviews/*.md</code> CC BY 4.0
                 原文镜像。
@@ -442,7 +442,7 @@ const routeTiers = isEn
           <h2 id="test-suite-matrix-heading">
             {isEn
               ? 'Standardized Benchmark Suites & Interpretation Matrix'
-              : '六大标准化实测模块与判读口径'}
+              : '六大实测模块与判读标准'}
           </h2>
           <span class="subtle-label mono">
             {isEn
@@ -453,7 +453,7 @@ const routeTiers = isEn
         <p class="feature-section-note">
           {isEn
             ? 'Every review declaring a benchVersion is validated at build time against these six measurement modules and standardized table schemas.'
-            : '所有声明 benchVersion 的测评文章在构建发布时均按以下六大模块核验标准章节、遥测代码块与 6 列路由表头。'}
+            : '所有声明 benchVersion 的测评文章在构建发布时均按以下六大模块核验标准章节、CPU 监控数据块与 6 列路由表头。'}
         </p>
       </div>
 
@@ -561,7 +561,7 @@ const routeTiers = isEn
         <h2 class="more-hubs-title">
           {isEn
             ? 'Explore Live Benchmarks Built on This Methodology'
-            : '按上述口径生成的实测专题与档案库'}
+            : '按上述标准生成的实测专题与汇总'}
         </h2>
       </div>
       <div class="more-hubs-tags">
@@ -572,13 +572,13 @@ const routeTiers = isEn
         </a>
         <a class="tag" href={vpsHref}>
           <Icon name="server-line" size={13} />
-          <span>{isEn ? 'VPS Benchmark Archive' : 'VPS 实测档案库'}</span>
+          <span>{isEn ? 'VPS Benchmark Archive' : 'VPS 实测汇总'}</span>
           <span class="mono">({info.vpsCount})</span>
         </a>
         <a class="tag" href={dedicatedHref}>
           <Icon name="server-2-line" size={13} />
           <span>
-            {isEn ? 'Dedicated Server Archive' : '独立服务器实测档案库'}
+            {isEn ? 'Dedicated Server Archive' : '独立服务器实测汇总'}
           </span>
           <span class="mono">({info.dedicatedCount})</span>
         </a>

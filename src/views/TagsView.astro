@@ -46,7 +46,7 @@ const tagsHref = localePath('/tags/', locale);
   description={
     isEn
       ? 'Pan across an interactive starfield tag canvas to cross-filter LowEndAFF server benchmarks by category, provider, and country.'
-      : '通过星空随机点阵与可自由拖拽的星云画板，按测评类型、商家与国家探索 LowEndAFF 的服务器实测记录。'
+      : '按服务器类型、商家与国家地区组合筛选 LowEndAFF 已发布的全球 VPS 与独立服务器测评记录。'
   }
   breadcrumbs={[
     { name: t.navHome, path: homeHref },
@@ -59,7 +59,7 @@ const tagsHref = localePath('/tags/', locale);
       <p>
         {isEn
           ? 'Drag across the interactive nebula board and click any provider or country node to combine filters live.'
-          : '在星云点阵画板上拖拽漫游，点击任意服务商或地区标签即时组合筛选实测档案。'}
+          : '点击任意服务商或国家地区标签即可组合筛选测评记录，也可拖拽画板查看全部节点。'}
       </p>
     </header>
     {records.length > 0 && (
@@ -90,7 +90,7 @@ const tagsHref = localePath('/tags/', locale);
                 aria-controls="interactive-tag-stage"
               >
                 <Icon name="sparkles-line" size={15} />
-                {isEn ? 'All Nodes' : '星云全景'}{' '}
+                {isEn ? 'All Nodes' : '全部标签'}{' '}
                 <span data-tag-tab-count="all">
                   {merchants.length + countries.length}
                 </span>

@@ -118,7 +118,7 @@ const mapHref = localePath('/map/', locale);
         <p>
           {isEn
             ? `Inspired by Little John Khan's "Exotic Microstates" (Episodes 01–53), we venture far beyond standard US West, Hong Kong, Tokyo, and Singapore hubs to map submarine cables, intercontinental BGP detours, and live server benchmarks across ${baseTerritories.length} rare territories.`
-            : `以小约翰可汗《奇葩小国》第 01–53 期合集为蓝本，跳出美西与港日新的常规航线，横跨四大分区梳理 ${baseTerritories.length} 处国家与地区的海底光缆、跨洲路由与真实机房测试手记。`}
+            : `对照小约翰可汗《奇葩小国》第 01–53 期合集里的 ${baseTerritories.length} 个国家与地区，在美西、香港、日本、新加坡等常见机房之外，按四大分区整理各地的海底光缆、国际路由与服务器实测记录。`}
         </p>
       </div>
       <dl
@@ -126,7 +126,7 @@ const mapHref = localePath('/map/', locale);
         aria-label={isEn ? 'Atlas progress' : '探索进度'}
       >
         <div>
-          <dt>{isEn ? 'Benchmarks Published' : '已点亮奇葩档案'}</dt>
+          <dt>{isEn ? 'Benchmarks Published' : '已点亮测评'}</dt>
           <dd class="mono">
             {isEn ? `${exoticRecords.length}` : `${exoticRecords.length} 篇`}
           </dd>
@@ -148,9 +148,7 @@ const mapHref = localePath('/map/', locale);
           <h2 id="exotic-studio-title">
             <Icon name="compass-3-line" size={18} />
             <span>
-              {isEn
-                ? 'Stamp Atlas & Mystery Roulette'
-                : '奇葩小国集邮册与盲盒罗盘'}
+              {isEn ? 'Stamp Atlas & Random Pick' : '奇葩小国集邮册与随机抽取'}
             </span>
           </h2>
           <p>
@@ -428,7 +426,7 @@ const mapHref = localePath('/map/', locale);
         <h2 id="vault-title">
           {isEn
             ? 'The Exotic Vault Is Awaiting Its First Benchmark'
-            : '探险档案柜正在等待第一台冷门小鸡'}
+            : '暂未收录奇葩小国实测记录'}
         </h2>
         <p>
           {isEn

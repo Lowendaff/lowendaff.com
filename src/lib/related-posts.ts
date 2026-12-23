@@ -7,25 +7,25 @@ import { getReviewTypeLabel } from './review-types.ts';
 import { buildTopicHubs } from './topic-hubs.ts';
 
 const MACRO_REGIONS_ZH: Record<string, string> = {
-  US: '北美西岸与美东',
-  CA: '北美西岸与美东',
+  US: '北美',
+  CA: '北美',
   MX: '北美与拉美',
-  HK: '亚太东亚枢纽',
-  MO: '亚太东亚枢纽',
-  TW: '亚太东亚枢纽',
-  JP: '亚太东亚枢纽',
-  KR: '亚太东亚枢纽',
+  HK: '东亚',
+  MO: '东亚',
+  TW: '东亚',
+  JP: '东亚',
+  KR: '东亚',
   SG: '东南亚与澳新',
   MY: '东南亚与澳新',
   TH: '东南亚与澳新',
   VN: '东南亚与澳新',
   ID: '东南亚与澳新',
   AU: '东南亚与澳新',
-  DE: '欧洲骨干枢纽',
-  NL: '欧洲骨干枢纽',
-  GB: '欧洲骨干枢纽',
-  UK: '欧洲骨干枢纽',
-  FR: '欧洲骨干枢纽',
+  DE: '欧洲',
+  NL: '欧洲',
+  GB: '欧洲',
+  UK: '欧洲',
+  FR: '欧洲',
 };
 
 const MACRO_REGIONS_EN: Record<string, string> = {
@@ -218,7 +218,7 @@ export function buildRecommendations(
         : `${regionText}${currentCity ? ` · ${currentCity}` : ''} 相关测评`,
       subtitle: isEn
         ? `Explore other VPS and dedicated server benchmarks in ${regionText}`
-        : `检索位于${regionText}机房的其他 VPS 与独服实测数据`,
+        : `查看${regionText}的其他 VPS 与独立服务器测评`,
       href: hubs.countryHubHref(p.country),
       icon: 'location-line',
       countryCode: p.country,
@@ -226,7 +226,7 @@ export function buildRecommendations(
   }
   if (currentCity && p.country) {
     inferredTopics.push({
-      badge: isEn ? '3D Globe Locator' : '空间邻近节点',
+      badge: isEn ? '3D Globe Locator' : '地图定位',
       title: isEn
         ? `Locate ${currentCity} on the 3D Globe`
         : `在 3D 地图定位 ${currentCity}`,
@@ -240,15 +240,15 @@ export function buildRecommendations(
   inferredTopics.push({
     badge: isEn
       ? `Provider Profile · ${currentVendor}`
-      : `服务商档案 · ${currentVendor}`,
+      : `商家专栏 · ${currentVendor}`,
     title: isEn
       ? `${currentVendor} Plans & Sibling Benchmarks`
-      : `${currentVendor} 关联机型与同级对比`,
+      : `${currentVendor} 全部测评与套餐对比`,
     subtitle:
       displayTags.length > 0
         ? isEn
           ? `Tags: ${displayTags.slice(0, 3).join(' / ')}`
-          : `关联标签：${displayTags.slice(0, 3).join(' / ')}`
+          : `相关标签：${displayTags.slice(0, 3).join(' / ')}`
         : isEn
           ? 'View all published benchmarks from this provider'
           : '查看这家服务商的其他测评',
@@ -256,13 +256,13 @@ export function buildRecommendations(
     icon: 'building-2-line',
   });
   inferredTopics.push({
-    badge: isEn ? 'Edge & Subsea Atlas' : '边缘网络延伸',
+    badge: isEn ? 'Edge & Subsea Atlas' : '冷门国家机房',
     title: isEn
       ? 'Exotic Atlas · Offbeat ASNs & Subsea Cables'
-      : '奇葩小国 · 冷门地区与稀有海缆图鉴',
+      : '奇葩小国 · 冷门地区与海缆图鉴',
     subtitle: isEn
       ? 'Compare mainstream hubs against 44 rare territories and submarine cable routes'
-      : '对比常规热门机房与全球 44 处奇葩小国节点的路由差异',
+      : '查看热门机房之外 44 个国家与地区的海缆和路由表现',
     href: localePath('/exotic/', locale),
     icon: 'planet-line',
   });

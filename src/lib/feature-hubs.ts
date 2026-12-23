@@ -430,7 +430,7 @@ export function buildResidentialIpHub(
     : `收录 ${count} 台经人工核验具备真实家庭宽带 ISP 运营背景的 Residential IP VPS 实测记录，对比家宽自治域、RIR 归属、风控评分、25 端口与流媒体直出解锁。`;
   const lead = isEn
     ? 'Curated hands-on benchmarks of VPS instances backed directly by verified local residential FTTH, cable, or consumer broadband ISP networks—strictly separated from ordinary datacenter Native IP hosts.'
-    : '收录经人工核验由真实家庭光纤宽带、有线电视或本地居民接入网 ISP 运营（或共享真实家宽自治域地址池）的 VPS 实测档案，与常规机房原生 IP（Native IP）严格区分。';
+    : '收录经人工核验由真实家庭光纤宽带、有线电视或本地居民接入网 ISP 运营（或共享真实家宽自治域地址池）的 VPS 实测记录，与常规机房原生 IP（Native IP）严格区分。';
 
   return {
     path,
@@ -512,7 +512,7 @@ export function buildNativeIpHub(
     : `汇总 ${totalNativeCount} 台经 RIR 顶层分配记录与多源 GeoIP 交叉核验的原生 IPv4 VPS（含 ${cleanNativeRows.length} 台零机房标记节点），对比宣告 ASN、风险评分、25 端口与流媒体直出解锁。`;
   const lead = isEn
     ? `Data-driven comparison of ${totalNativeCount} RIR-verified Native IPv4 VPS nodes (plus ${v6OnlyNativeRows.length} IPv6-native dual-stack nodes) from LowEndAFF hands-on benchmarks, verified across RIR top-level country allocations, physical datacenter locations, and 5-source GeoIP consensus.`
-    : `基于 LowEndAFF 实机检测报告自动聚合 ${totalNativeCount} 台原生 IPv4 VPS（另附 ${v6OnlyNativeRows.length} 台 IPv6 单栈原生双栈机型），统一经「RIR 顶层分配国 × 物理机房国 × 5 源 GeoIP 共识」三维交叉核验。`;
+    : `汇总全站实测报告中的 ${totalNativeCount} 台原生 IPv4 VPS（另附 ${v6OnlyNativeRows.length} 台 IPv4 广播、IPv6 原生的双栈机型），统一按「RIR 顶层分配国 × 物理机房国 × 5 源 GeoIP 共识」交叉核验。`;
 
   return {
     path,
@@ -762,7 +762,7 @@ export function buildChinaRoutesHub(
     : `严格收录对大陆普通网络（163 / 169 / CMNET）回程走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台精品网 VPS 实测：含 ${triCarrierRows.length} 台三网精品、${dualCarrierRows.length} 台双网精品与 ${singleCarrierRows.length} 台单网精品。`;
   const lead = isEn
     ? `Hands-on comparison of ${totalCount} offshore VPS benchmarks verified to route standard Mainland China carrier traffic (Telecom 163, Unicom 169, Mobile CMNET) over CN2, AS9929, or CMIN2—grouped into tri-carrier (${triCarrierRows.length}), dual-carrier (${dualCarrierRows.length}), and single-carrier (${singleCarrierRows.length}) premium tiers.`
-    : `基于 LowEndAFF 实机 6 列脱敏回程路由表与全国多城 TCP 握手探测，仅收录发往大陆普通网络（电信 163、联通 169、移动 CMNET）回程实测走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台境外 VPS，按三网精品（${triCarrierRows.length} 台）、双网精品（${dualCarrierRows.length} 台）与单网精品（${singleCarrierRows.length} 台）严格分级。`;
+    : `仅收录对大陆普通网络（电信 163、联通 169、移动 CMNET）实测回程走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台境外 VPS，按三网精品（${triCarrierRows.length} 台）、双网精品（${dualCarrierRows.length} 台）与单网精品（${singleCarrierRows.length} 台）分级对比。`;
 
   return {
     path,

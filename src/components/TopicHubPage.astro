@@ -102,11 +102,15 @@ const featureHubLinks = getFeatureHubLinks(locale);
       <div class="directory-header-actions">
         <a class="button secondary" href={localePath('/topics/', locale)}>
           <Icon name="layout-grid-line" size={16} />
-          {t.navTopics}
+          {hub.reviewType === 'dedicated'
+            ? isEn
+              ? 'Topics & Hubs'
+              : '专题目录'
+            : t.navTopics}
         </a>
         <a class="button secondary" href={methodologyHref}>
           <Icon name="terminal-box-line" size={16} />
-          {isEn ? 'Methodology' : '测评口径'}
+          {isEn ? 'Methodology' : '测评方法'}
         </a>
         <a class="button secondary" href={mapHref}>
           <Icon name="earth-2-line" size={16} />
@@ -123,7 +127,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
               : '全部商家'
             : isEn
               ? 'Tag Cloud'
-              : '星云筛选'}
+              : '标签云'}
         </a>
       </div>
     </header>
@@ -422,7 +426,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
               <span>
                 {isEn
                   ? 'How We Test (lowendaff-bench)'
-                  : '查看 lowendaff-bench 实测口径'}
+                  : '查看 lowendaff-bench 测评方法'}
               </span>
               <Icon name="right-line" size={12} />
             </a>
@@ -490,9 +494,9 @@ const featureHubLinks = getFeatureHubLinks(locale);
                   <a class="table-cell-link" href={premiumNetworkHref}>
                     {typeSummary.premiumRouteCount} 台商业精品网回程机型
                   </a>
-                  ，完整采样规范见{' '}
+                  ，测试说明详见{' '}
                   <a class="table-cell-link" href={methodologyHref}>
-                    测评方法与口径
+                    测评方法
                   </a>
                   。
                 </>
@@ -526,9 +530,9 @@ const featureHubLinks = getFeatureHubLinks(locale);
                     : ''}
                   。每台机器均核验 SMBIOS 内存插槽、SMART 硬盘通电健康、
                   <code translate="no">fio</code> 4K 随机 IOPS、RIR 顶层 IP
-                  归属与全国三网回程，判读规则详见{' '}
+                  归属与全国三网回程，判读标准详见{' '}
                   <a class="table-cell-link" href={methodologyHref}>
-                    测评方法与口径
+                    测评方法
                   </a>
                   。
                 </>
@@ -568,7 +572,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
                 {typeSummary.lowestUsdMonthly
                   ? `（美元起步套餐 ${typeSummary.lowestUsdMonthly}起）`
                   : ''}
-                。当前档案库包含{' '}
+                。当前汇总包含{' '}
                 <a class="table-cell-link" href={residentialIpHref}>
                   {typeSummary.residentialIpCount} 台人工核验家宽 IP 机型
                 </a>
@@ -580,9 +584,9 @@ const featureHubLinks = getFeatureHubLinks(locale);
                 <a class="table-cell-link" href={premiumNetworkHref}>
                   {typeSummary.premiumRouteCount} 台商业精品网回程机型
                 </a>
-                ，完整采样规范见{' '}
+                ，测试说明详见{' '}
                 <a class="table-cell-link" href={methodologyHref}>
-                  测评方法与口径
+                  测评方法
                 </a>
                 。
               </>

@@ -199,7 +199,7 @@ export function buildTopicHubs(
       key: type,
       slug: type,
       path: localePath(`/${type}/`, locale),
-      title: isEn ? `${label} Benchmarks` : `${label} 测评记录`,
+      title: isEn ? `${label} Benchmarks` : joinZhTokens(label, '测评记录'),
       seoTitle: isEn
         ? type === 'vps'
           ? `VPS Benchmarks: ${matched.length} Tested Plans Compared (CPU, 4K IOPS & Routes) · LowEndAFF`
@@ -207,14 +207,16 @@ export function buildTopicHubs(
         : type === 'vps'
           ? `VPS 测评与实测横向对比（${matched.length} 款机型算力 / 4K IOPS / 三网回程） · LowEndAFF`
           : `独立服务器测评与物理裸机实测对比（${matched.length} 台验机 / 三网回程） · LowEndAFF`,
-      heading: isEn ? `${label} Benchmark Archive` : `${label} 实测档案库`,
+      heading: isEn
+        ? `${label} Benchmark Archive`
+        : joinZhTokens(label, '实测汇总'),
       description,
       lead: isEn
         ? type === 'vps'
           ? 'Side-by-side KVM, Xen, and container VPS test records covering sysbench/UnixBench CPU suites, host steal (%st) telemetry, fio 4K storage IOPS, RIR IP provenance, and Mainland China return routing.'
           : 'Independent bare-metal server verifications covering SMBIOS memory slots, SMART drive health, sysbench compute, bandwidth throughput, RIR IP provenance, and Mainland China return routing.'
         : type === 'vps'
-          ? '横向汇总真实交付 KVM / Xen / 容器云主机的 sysbench 算力、宿主机 %st 争抢遥测、fio 4K IOPS、RIR 原生 IP 核验与全国三网回程。'
+          ? '横向汇总真实交付 KVM / Xen / 容器云主机的 sysbench 算力、宿主机 %st 抢占监控、fio 4K IOPS、RIR 原生 IP 核验与全国三网回程。'
           : '横向汇总真实上架物理裸机的 SMBIOS 硬件规格核验、SMART 磁盘健康、算力跑分、原生解锁与全国三网回程。',
       reviewType: type,
       lastmod: latestDate(matched),
@@ -278,7 +280,7 @@ export function buildTopicHubs(
         description,
         lead: isEn
           ? `Side-by-side comparison of ${matched.length} hands-on server benchmarks in ${regionName} (${cities.join(' / ')}) across ${vendors.length} ${vendors.length === 1 ? 'provider' : 'providers'}${typeSummary.lowestUsdMonthly ? `, starting from ${typeSummary.lowestUsdMonthly}` : ''}.`
-          : `横向汇总${regionName}（${cities.join(' / ')}）共 ${matched.length} 篇真实交付机器实测档案，覆盖 ${vendors.length} 家服务商${typeSummary.lowestUsdMonthly ? `（美元套餐 ${typeSummary.lowestUsdMonthly}起）` : ''}的算力、4K IOPS、IP 属性与全国三网回程。`,
+          : `横向汇总${regionName}（${cities.join(' / ')}）共 ${matched.length} 篇真实交付服务器实测记录，覆盖 ${vendors.length} 家服务商${typeSummary.lowestUsdMonthly ? `（美元套餐 ${typeSummary.lowestUsdMonthly}起）` : ''}的算力、4K IOPS、IP 属性与全国三网回程。`,
         countryCode: code,
         countryName: regionName,
         lastmod: latestDate(matched),

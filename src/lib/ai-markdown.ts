@@ -67,14 +67,14 @@ function summarizeVmTelemetry(rawJson: string, locale: Locale): string {
           `> - SoftIRQ (%si): avg ${Number(si?.avg ?? 0).toFixed(2)}% / P95 ${Number(si?.p95 ?? 0).toFixed(2)}% / peak ${Number(si?.max ?? 0).toFixed(2)}% (${si?.peak_title ?? 'N/A'})`,
         ].join('\n')
       : [
-          `> 虚拟化 CPU 遥测摘要（每 ${parsed.interval_seconds ?? 5}s 采样，共 ${parsed.sample_count ?? 0} 个样本）：`,
+          `> 虚拟化 CPU 监控摘要（每 ${parsed.interval_seconds ?? 5}s 采样，共 ${parsed.sample_count ?? 0} 个样本）：`,
           `> - 宿主机抢占（%st）：均值 ${Number(st?.avg ?? 0).toFixed(2)}% / P95 ${Number(st?.p95 ?? 0).toFixed(2)}% / 峰值 ${Number(st?.max ?? 0).toFixed(2)}%（${st?.peak_title ?? 'N/A'}）`,
           `> - 软中断开销（%si）：均值 ${Number(si?.avg ?? 0).toFixed(2)}% / P95 ${Number(si?.p95 ?? 0).toFixed(2)}% / 峰值 ${Number(si?.max ?? 0).toFixed(2)}%（${si?.peak_title ?? 'N/A'}）`,
         ].join('\n');
   } catch {
     return isEn
       ? '> Interactive VM CPU telemetry chart available on the canonical HTML page.'
-      : '> 虚拟化 CPU 遥测曲线见规范 HTML 页面。';
+      : '> 虚拟化 CPU 监控曲线见规范 HTML 页面。';
   }
 }
 
@@ -267,7 +267,7 @@ export function renderPostAiMarkdown(
         `- **服务商**：${p.vendor}`,
         `- **机房地区**：${p.location}${p.country ? `（${p.country}）` : ''}`,
         ...(p.price ? [`- **参考起步价**：${p.price}`] : []),
-        ...(p.testedAt ? [`- **实测采样时间**：${p.testedAt}`] : []),
+        ...(p.testedAt ? [`- **测试时间**：${p.testedAt}`] : []),
         `- **发布日期**：${p.publishedAt}${p.updatedAt && p.updatedAt !== p.publishedAt ? `（更新于 ${p.updatedAt}）` : ''}`,
         `- **作者与许可**：${p.author}（LowEndAFF），知识共享署名 CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）`,
         ...(p.terms ? [`- **服务条款要点**：${p.terms}`] : []),

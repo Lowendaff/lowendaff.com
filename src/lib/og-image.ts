@@ -683,8 +683,8 @@ export async function renderReviewOgPng(
       : `类型 ${reviewTypeLabels[input.reviewType]}`;
   const headerSubtitle = isEn
     ? '·   Independent Global Server Benchmarks'
-    : '·   全球服务器独立测评手记';
-  const sampledLabel = isEn ? `Tested ${dateMetric}` : `实测采样 ${dateMetric}`;
+    : '·   全球服务器独立实测记录';
+  const sampledLabel = isEn ? `Tested ${dateMetric}` : `测试时间 ${dateMetric}`;
 
   const pillBg = input.reviewType === 'dedicated' ? '#f3f1ee' : '#eef6fe';
   const pillBorder = input.reviewType === 'dedicated' ? '#dad6cf' : '#c5dff8';
@@ -795,8 +795,8 @@ export async function renderDefaultOgPng(
 
   const headerSubtitle = isEn
     ? '·   Independent Global Server Benchmarks'
-    : '·   全球服务器独立测评手记';
-  const pillBadge = isEn ? 'Benchmark Archive' : '独立实测档案库';
+    : '·   全球服务器独立实测记录';
+  const pillBadge = isEn ? 'Benchmark Archive' : '独立实测汇总';
   const headline1 = isEn ? 'Benchmarking the World,' : '我们评测全世界，';
   const headline2 = isEn
     ? 'Backed by Reproducible Data.'

@@ -19,7 +19,7 @@ export const GET: APIRoute = async ({ site }) => {
     `# ${siteIdentity.name} — 全站服务器实测语料汇编`,
     '',
     `> ${siteIdentity.description}`,
-    '> 授权协议：除服务商商标与基准脚本原始输出外，原创内容采用 CC BY 4.0 许可协议（https://creativecommons.org/licenses/by/4.0/）。引用请保留规范链接与实测采样日期。',
+    '> 授权协议：除服务商商标与基准脚本原始输出外，原创内容采用 CC BY 4.0 许可协议（https://creativecommons.org/licenses/by/4.0/）。引用请保留规范链接与测试日期。',
     '',
   ].join('\n');
 
