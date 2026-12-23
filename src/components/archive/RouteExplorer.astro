@@ -96,6 +96,16 @@ const groups = groupNames.map((name) => ({
   name,
   records: records.filter((entry) => groupFor(entry) === name),
 }));
+const hasChinaCarrierTabs = groupNames.some((n) =>
+  [
+    '中国电信',
+    '中国联通',
+    '中国移动',
+    'China Telecom',
+    'China Unicom',
+    'China Mobile',
+  ].includes(n),
+);
 ---
 
 <div class="route-explorer" data-route-explorer={id}>
@@ -111,9 +121,13 @@ const groups = groupNames.map((name) => ({
           ? isEn
             ? 'Outbound vantage points'
             : '去程来源'
-          : isEn
-            ? 'Return route carrier'
-            : '回程运营商'
+          : hasChinaCarrierTabs
+            ? isEn
+              ? 'Return route carrier'
+              : '回程运营商'
+            : isEn
+              ? 'Route target group'
+              : '路由目标分组'
       }
     >
       {groups.map((group, i) => (

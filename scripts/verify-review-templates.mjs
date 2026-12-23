@@ -52,13 +52,16 @@ try {
     });
   };
 
-  for (const name of ['vps', 'dedicated-server']) {
+  for (const name of ['vps', 'dedicated-server', 'leased-line-vps']) {
     const template = await readSource(`templates/reviews/${name}.mdx`);
     assert.equal(parse(template.split('---')[1]).draft, true);
     await addPositive(name, template.replace('draft: true', 'draft: false'));
     await addPositive(`${name}-draft`, template);
   }
   const vpsTemplate = await readSource('templates/reviews/vps.mdx');
+  const leasedLineTemplate = await readSource(
+    'templates/reviews/leased-line-vps.mdx',
+  );
   const dedicated = await readSource('templates/reviews/dedicated-server.mdx');
   const header = dedicated
     .slice(0, dedicated.indexOf('\n## 买'))
@@ -114,13 +117,20 @@ try {
 
     const readDist = (relPath) => readFile(join(positiveDir, relPath), 'utf8');
 
-    for (const name of ['vps', 'dedicated-server']) {
+    for (const name of ['vps', 'dedicated-server', 'leased-line-vps']) {
       const html = await readDist(
         `dist/reviews/template-check-${name}-20261108/index.html`,
       );
       assert(html.includes('class="full-review"'));
       assert(html.includes('data-route-explorer="return-route"'));
-      assert(html.includes('data-route-explorer="return-tcp-route"'));
+      if (name === 'leased-line-vps') {
+        assert(!html.includes('data-route-explorer="return-tcp-route"'));
+        assert(html.includes('公共服务与国际路由'));
+        assert(!html.includes('>回程路由<'));
+        assert(html.includes('专线接入与限制说明'));
+      } else {
+        assert(html.includes('data-route-explorer="return-tcp-route"'));
+      }
       assert(html.includes('data-review-tab="ip-quality"'));
       assert(html.includes('data-review-tab="tcping"'));
       assert(html.includes('data-review-panels="unlock"'));
@@ -129,7 +139,7 @@ try {
       assert(!html.includes('href="#speed"') || html.includes('id="speed"'));
       const heading = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1];
       assert.equal((heading.match(/测试记录/g) || []).length, 1);
-      if (name === 'vps') {
+      if (name === 'vps' || name === 'leased-line-vps') {
         assert(html.includes('data-vm-telemetry-root'));
       }
       if (name === 'dedicated-server') {
@@ -149,6 +159,10 @@ try {
       assert(enHtml.includes('lang="en"'));
       assert(enHtml.includes('ASN Usage Type'));
       assert(enHtml.includes('Mode'));
+      if (name === 'leased-line-vps') {
+        assert(enHtml.includes('Public &amp; Global Routes'));
+        assert(enHtml.includes('Leased-Line Ingress &amp; Restrictions'));
+      }
       await assert.rejects(
         readDist(
           `dist/en/reviews/template-check-${name}-draft-20261108/index.html`,
@@ -397,6 +411,28 @@ try {
       '\n## BGP 透视\n\n### IPv4\n\n![IPv4 BGP 透视](/archive-assets/nonexistent-fixture/bgp-ipv4.svg)\n',
     /missing local asset/,
     false,
+  );
+  queueRejection(
+    'leased-line-missing-front-providers',
+    leasedLineTemplate
+      .replace('draft: true', 'draft: false')
+      .replace('access: direct', 'access: cloud-front'),
+    /frontProviders/,
+  );
+  queueRejection(
+    'leased-line-ip-leak',
+    leasedLineTemplate
+      .replace('draft: true', 'draft: false')
+      .replace(/accessNote: .*/, "accessNote: '国内入口 120.79.18.22 直连'"),
+    /IPv4 or IPv6 address literals/,
+  );
+  queueRejection(
+    'leased-line-on-dedicated',
+    `${header.replace(
+      /^reviewType: dedicated$/m,
+      "reviewType: dedicated\nleasedLine:\n  kind: iepl\n  access: direct\n  entryCity: '广州'\n  exitCity: '香港'",
+    )}\n## 系统信息\n\nValidation fixture.\n`,
+    /leasedLine is only supported on VPS reviews/,
   );
 
   const workerCount = defaultWorkerCount(negativeCases.length, 4);

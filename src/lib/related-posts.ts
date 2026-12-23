@@ -4,6 +4,7 @@ import { postPath } from './posts.ts';
 import { countryLabel } from './records.ts';
 import { reviewPlaceHref } from './review-map.ts';
 import { getReviewTypeLabel } from './review-types.ts';
+import { formatLeasedLineKind } from './leased-line.ts';
 import { buildTopicHubs } from './topic-hubs.ts';
 
 const MACRO_REGIONS_ZH: Record<string, string> = {
@@ -148,6 +149,17 @@ export function buildRecommendations(
         );
       }
 
+      if (p.leasedLine && d.leasedLine) {
+        score += 5;
+        if (p.leasedLine.kind === d.leasedLine.kind) score += 2;
+        const kindLabel = formatLeasedLineKind(d.leasedLine.kind);
+        reasons.push(
+          isEn
+            ? `Leased-Line VPS · ${kindLabel}`
+            : `同类专线机型 · ${kindLabel}`,
+        );
+      }
+
       const candidateTags = (
         isEn
           ? (d.en?.tags ?? d.tags)
@@ -207,6 +219,22 @@ export function buildRecommendations(
   const currentVendor = vendorDisplayName(p.vendor, locale);
   const displayTags = isEn ? (p.en?.tags ?? p.tags) : p.tags;
 
+  if (p.leasedLine) {
+    const kindLabel = formatLeasedLineKind(p.leasedLine.kind);
+    inferredTopics.push({
+      badge: isEn
+        ? `Leased-Line Hub · ${kindLabel}`
+        : `专线专题 · ${kindLabel}`,
+      title: isEn
+        ? 'Leased-Line VPS (IEPL / IPLC / IX) Benchmarks'
+        : '专线 VPS（IEPL / IPLC / IX）实测对比',
+      subtitle: isEn
+        ? 'Compare direct ingress vs. cloud front-end requirements, internal RTT, overseas exit IP unlock, and global connectivity'
+        : '对比公网直连与云厂前置要求、端内实测延迟、海外出口 IP 解锁与国际互联表现',
+      href: localePath('/leased-line-vps/', locale),
+      icon: 'transfer-3-line',
+    });
+  }
   if (p.country) {
     const regionText = countryLabel(p.country, locale);
     inferredTopics.push({

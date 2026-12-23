@@ -31,6 +31,7 @@ const nativeIpHref = localePath('/native-ip-vps/', locale);
 const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const storageHref = localePath('/storage-vps/', locale);
 const port25Href = localePath('/port-25-vps/', locale);
+const leasedLineHref = localePath('/leased-line-vps/', locale);
 const exoticHref = localePath('/exotic/', locale);
 const methodologyHref = localePath('/methodology/', locale);
 ---
@@ -316,6 +317,10 @@ const methodologyHref = localePath('/methodology/', locale);
           <span>
             {isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比'}
           </span>
+        </a>
+        <a class="tag" href={leasedLineHref}>
+          <Icon name="transfer-3-line" size={13} />
+          <span>{isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比'}</span>
         </a>
         <a class="tag" href={exoticHref}>
           <Icon name="planet-line" size={13} />

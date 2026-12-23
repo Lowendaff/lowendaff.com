@@ -4,6 +4,11 @@ import { comparePostOrder } from './post-sort.ts';
 import { postPath } from './records.ts';
 import { getReviewTypeLabel, type ReviewType } from './review-types.ts';
 import type { Review, ReviewBlock, ReviewSection } from './review-model.ts';
+import {
+  formatLeasedLineAccessShort,
+  formatLeasedLineDirection,
+  formatLeasedLineKind,
+} from './leased-line.ts';
 import { stripLeadingFlags } from './title-clean.ts';
 
 export interface UnlockCell {
@@ -14,10 +19,10 @@ export interface UnlockCell {
 }
 
 export interface CarrierRouteSummary {
-  carrier: 'ct' | 'cu' | 'cm';
+  carrier: 'ct' | 'cu' | 'cm' | 'leased';
   carrierLabel: string;
   routeLabel: string;
-  tier: 'premium' | 'mixed' | 'direct' | 'intl';
+  tier: 'premium' | 'mixed' | 'direct' | 'intl' | 'leased';
 }
 
 export interface VendorCityRow {
@@ -547,6 +552,27 @@ function classifyChinaReturnRoutes(
   );
 
   if (!routeBlocks.length) {
+    const ll = post.data.leasedLine;
+    if (ll) {
+      const enLl = post.data.en?.leasedLine;
+      const items: CarrierRouteSummary[] = [
+        {
+          carrier: 'leased',
+          carrierLabel: formatLeasedLineKind(ll.kind),
+          routeLabel: `${formatLeasedLineDirection(ll, enLl, locale)} · ${formatLeasedLineAccessShort(ll, enLl, locale)}`,
+          tier: 'leased',
+        },
+      ];
+      if (ll.internalRttMs !== undefined) {
+        items.push({
+          carrier: 'leased',
+          carrierLabel: isEn ? 'RTT' : '端内',
+          routeLabel: `${ll.internalRttMs} ms`,
+          tier: 'leased',
+        });
+      }
+      return items;
+    }
     return [
       {
         carrier: 'ct',

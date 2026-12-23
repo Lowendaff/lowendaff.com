@@ -50,6 +50,14 @@ tags:
    - **`bgpSession`（可选布尔，默认不填，人工核实准入，严禁按标签或促销备注自动猜测）**：驱动双语 **`BGP Session VPS`（`/bgp-vps/` 与 `/en/bgp-vps/`）** 专题分类。**仅当**核实商家常规在售套餐明确提供 BGP Session 开通方式（控制台自助或结账附加项，非过期限时闪购手工赠品或未公开开通流程的隐藏定制项）并经用户明确确认时，才显式设置 `bgpSession: true`。
    - **`storageVps`（可选布尔，默认不填，人工核实准入，严禁按套餐表最高容量或常规 NVMe 盘自动归入）**：驱动双语 **`存储型与大盘鸡 VPS`（`/storage-vps/` 与 `/en/storage-vps/`）** 专题分类。**仅当**实测样机本身即为实际交付并测试大容量数据盘的专项存储型 / 大盘鸡产品线（如 ServaRica 双盘按天扩容 Storage VPS），并经用户明确确认时，才显式设置 `storageVps: true`；仅在套餐表中附列高配大盘档位但实测机为常规小盘或常规建站 NVMe 的文章一律不填。
    - **`triCarrierPremium`（可选布尔，默认不填，人工核实准入，严禁自动猜测）**：当机型实测跨境中间跳被屏蔽为 `*` 导致跳点分类器无法显式提取 `CN2 / AS9929 / CMIN2`，但经人工核实并由用户明确指定归入双语 **`Premium Network VPS`（`/premium-network-vps/` 与 `/en/premium-network-vps/`）** 的「三网精品回程机型」时，才显式设置 `triCarrierPremium: true`（不改动既有自动跳点判定规则）。
+   - **`leasedLine`（可选结构化对象，专线 VPS 必填，驱动 `/leased-line-vps/` 与 `/en/leased-line-vps/` 专题页）**：
+     - 适用于 **IEPL、IPLC 与上云互联 IX 等跨境专线 VPS**（测机时使用 `--skip network.taier --tcping-groups global --trace-groups services,international --no-trace-tcp` 关闭大陆公网直连项，并在 SSH 预检阶段顺手实测端内延迟 `internalRttMs`；手工模板见 `templates/reviews/leased-line-vps.mdx`）。
+     - **国家与坐标归属**：`country` 与 `geo` 统一按**海外出口落地城市**（如广港填 `HK` 香港、沪日填 `JP` 东京）填写，与实测出口 IP、ASN 与流媒体解锁地一致。
+     - **结构与校验契约**：
+       - `kind`: `'iepl' | 'iplc' | 'ix'`
+       - `access`: `'direct'`（普通可直连入口，可在 `accessNote` 写明全国直连或绑定单省白名单）或 `'cloud-front'`（需国内云厂商前置，**必填 `frontProviders` 数组**列明支持的云厂，如 `['阿里云', '腾讯云', '华为云', '火山引擎']`）
+       - `entryCity` / `exitCity`: 出入口城市（如 `'广州'` / `'香港'`），`internalRttMs` 填预检实测端内延迟（如 `2.1`），按需填写 `ipDelivery`（如 `'双端独享 IPv4'`）、`kycRequired`、`exitOutboundOnly`（海外出口是否只出不进）。
+       - **严禁泄露入口与跳板 IP**：`leasedLine`（及 `en.leasedLine`）和正文严禁包含任何真实或半掩码 IPv4/IPv6 地址、NAT 映射端口号或云厂跳板机 IP（Schema 构建期自动扫描拦截）；`## 评` 首段须直接挑明“家宽能否直连 vs 必须自备哪些云厂前置机”以及实名认证和海外出口只出不进限制。
 4. **VPS 多档位购买表格（`## 买`）与聚合摘要字段（`price` / `terms`）**：
    - **`price` / `en.price` 与 `terms` / `en.terms`（推荐必填，除非用户要求隐藏价格）**：商家聚合页（`src/lib/vendor-hub-summary.ts`）与三大对比专题页（`Residential IP VPS`、`Native IP VPS`、`Premium Network VPS`）直接从 Frontmatter 提取起步价（支持 `$`、`€`、`£`、`NT$`、`HK$`、`UAH`、`MYR` 等及 `/月`、`/年`、`/小时`）与购买须知（流量计费方向、超量限速/停机策略、KYC 等级、退款门槛、付款通道及官方 Telegram 频道/Looking Glass/ToS）。
    - **紧凑 6 列横向表（`plans`，VPS 首选）**：

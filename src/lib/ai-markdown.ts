@@ -3,6 +3,7 @@ import { vendorDisplayName, type Locale } from './i18n.ts';
 import { postPath } from './posts.ts';
 import { localizeReviewForEn } from './review-i18n.ts';
 import { getReviewTypeLabel } from './review-types.ts';
+import { formatLeasedLineCompactSummary } from './leased-line.ts';
 import type { ReviewSection } from './review-model.ts';
 
 const ROUTE_SECTIONS = new Set([
@@ -241,6 +242,9 @@ export function renderPostAiMarkdown(
     ? (p.en?.description ?? p.description)
     : p.description;
   const verdict = isEn ? (p.en?.verdict ?? p.verdict) : p.verdict;
+  const leasedLineSummary = p.leasedLine
+    ? formatLeasedLineCompactSummary(p.leasedLine, p.en?.leasedLine, locale)
+    : undefined;
 
   const metaLines = isEn
     ? [
@@ -250,6 +254,9 @@ export function renderPostAiMarkdown(
         `- **Category**: ${typeLabel}`,
         `- **Provider**: ${vendor}`,
         `- **Location**: ${location}${p.country ? ` (${p.country})` : ''}`,
+        ...(leasedLineSummary
+          ? [`- **Leased-Line Route**: ${leasedLineSummary}`]
+          : []),
         ...(price ? [`- **Starting Price**: ${price}`] : []),
         ...(p.testedAt ? [`- **Tested At**: ${p.testedAt}`] : []),
         `- **Published**: ${p.publishedAt}${p.updatedAt && p.updatedAt !== p.publishedAt ? ` (Updated ${p.updatedAt})` : ''}`,
@@ -266,6 +273,7 @@ export function renderPostAiMarkdown(
         `- **测评类型**：${typeLabel}`,
         `- **服务商**：${p.vendor}`,
         `- **机房地区**：${p.location}${p.country ? `（${p.country}）` : ''}`,
+        ...(leasedLineSummary ? [`- **专线链路**：${leasedLineSummary}`] : []),
         ...(p.price ? [`- **参考起步价**：${p.price}`] : []),
         ...(p.testedAt ? [`- **测试时间**：${p.testedAt}`] : []),
         `- **发布日期**：${p.publishedAt}${p.updatedAt && p.updatedAt !== p.publishedAt ? `（更新于 ${p.updatedAt}）` : ''}`,

@@ -14,6 +14,12 @@ import {
   isReviewPermalink,
 } from './review-url.ts';
 import { vendorDisplayName } from './i18n.ts';
+import {
+  buildLeasedLineSpecTableRows,
+  formatLeasedLineCompactSummary,
+  leasedLineEnSchema,
+  leasedLineSchema,
+} from './leased-line.ts';
 
 export const HANDLED_PLUGIN_IDS = new Set([
   'cpu.bench',
@@ -109,6 +115,7 @@ export const benchEditorialSchema = z.object({
   bgpSession: z.boolean().optional(),
   storageVps: z.boolean().optional(),
   triCarrierPremium: z.boolean().optional(),
+  leasedLine: leasedLineSchema.optional(),
   title: z.string().trim().min(1).optional(),
   permalink: z
     .string()
@@ -166,6 +173,7 @@ export const benchEditorialSchema = z.object({
       verdictParagraphs: z.array(z.string().trim().min(1)).optional(),
       buyMarkdown: z.string().trim().min(1).optional(),
       verdictMarkdown: z.string().trim().min(1).optional(),
+      leasedLine: leasedLineEnSchema.optional(),
     })
     .optional(),
 });
@@ -999,40 +1007,39 @@ function yamlScalar(value: unknown, forceSingleQuote = false): string {
   return `'${str.replaceAll("'", "''")}'`;
 }
 
-function serializeFrontmatter(fm: Record<string, unknown>): string {
-  const lines: string[] = ['---'];
-  for (const [key, value] of Object.entries(fm)) {
+function serializeYamlEntries(
+  obj: Record<string, unknown>,
+  indent = 0,
+): string[] {
+  const pad = ' '.repeat(indent);
+  const lines: string[] = [];
+  for (const [key, value] of Object.entries(obj)) {
     if (value === undefined) continue;
     if (Array.isArray(value)) {
-      if (value.length === 0) {
-        lines.push(`${key}: []`);
-      } else {
-        lines.push(
-          `${key}: [${value.map((item) => yamlScalar(item)).join(', ')}]`,
-        );
-      }
+      lines.push(
+        value.length === 0
+          ? `${pad}${key}: []`
+          : `${pad}${key}: [${value.map((item) => yamlScalar(item)).join(', ')}]`,
+      );
       continue;
     }
     if (value && typeof value === 'object') {
-      lines.push(`${key}:`);
-      for (const [subKey, subVal] of Object.entries(value as AnyRecord)) {
-        if (subVal === undefined) continue;
-        if (Array.isArray(subVal)) {
-          lines.push(
-            subVal.length === 0
-              ? `  ${subKey}: []`
-              : `  ${subKey}: [${subVal.map((item) => yamlScalar(item)).join(', ')}]`,
-          );
-          continue;
-        }
-        lines.push(`  ${subKey}: ${yamlScalar(subVal)}`);
+      const nested = serializeYamlEntries(value as AnyRecord, indent + 2);
+      if (nested.length > 0) {
+        lines.push(`${pad}${key}:`);
+        lines.push(...nested);
+      } else {
+        lines.push(`${pad}${key}: {}`);
       }
       continue;
     }
-    lines.push(`${key}: ${yamlScalar(value)}`);
+    lines.push(`${pad}${key}: ${yamlScalar(value)}`);
   }
-  lines.push('---');
-  return lines.join('\n');
+  return lines;
+}
+
+function serializeFrontmatter(fm: Record<string, unknown>): string {
+  return ['---', ...serializeYamlEntries(fm, 0), '---'].join('\n');
 }
 
 export function renderBenchReport(
@@ -1140,6 +1147,19 @@ export function renderBenchReport(
     const gbLead = gbScores
       ? `Geekbench ${gbScores.version} 单核 ${gbScores.single}、多核 ${gbScores.multi}；`
       : '';
+    if (editorial.leasedLine) {
+      if (reviewType !== 'vps') {
+        throw new Error(
+          'leasedLine is only supported on VPS reviews (reviewType: "vps")',
+        );
+      }
+      const llLead = formatLeasedLineCompactSummary(
+        editorial.leasedLine,
+        editorial.en?.leasedLine,
+        'zh',
+      );
+      return `${cpuLead}${gbLead}${llLead}，下文记录 CPU 基准、内存、磁盘、海外出口 IP 质量、流媒体解锁及 ${traceV4.length} 个公共服务与国际目标路由。`;
+    }
     const routeTail =
       tcpV4.length > 0
         ? `${traceV4.length} 个 IPv4 回程与 ${tcpV4.length} 个 TCP 大包回程。`
@@ -1218,7 +1238,33 @@ export function renderBenchReport(
         ...(hasUrl ? [p.url ? linkCell('立即购买', p.url) : null] : []),
       ]),
     );
+    if (editorial.leasedLine) {
+      heading(3, '专线接入与限制说明');
+      table(
+        ['专线项目', '规格与限制说明'],
+        buildLeasedLineSpecTableRows(
+          editorial.leasedLine,
+          editorial.en?.leasedLine,
+          'zh',
+        ),
+      );
+    }
     if (editorial.planNotes) para(formatBandwidthSpec(editorial.planNotes));
+    if (policyLine) para(policyLine);
+    if (editorial.affiliate) {
+      para('这是推广链接，通过该链接购买，本站可能获得佣金。');
+    }
+  } else if (editorial.leasedLine) {
+    heading(2, '买');
+    heading(3, '专线接入与限制说明');
+    table(
+      ['专线项目', '规格与限制说明'],
+      buildLeasedLineSpecTableRows(
+        editorial.leasedLine,
+        editorial.en?.leasedLine,
+        'zh',
+      ),
+    );
     if (policyLine) para(policyLine);
     if (editorial.affiliate) {
       para('这是推广链接，通过该链接购买，本站可能获得佣金。');
@@ -1244,8 +1290,34 @@ export function renderBenchReport(
     offerRows.push(['月租', price ?? offer.monthly]);
     if (offer.setup) offerRows.push(['一次性初装费', offer.setup]);
     table(['套餐项目', '商家标称配置与费用'], offerRows);
+    if (editorial.leasedLine) {
+      heading(3, '专线接入与限制说明');
+      table(
+        ['专线项目', '规格与限制说明'],
+        buildLeasedLineSpecTableRows(
+          editorial.leasedLine,
+          editorial.en?.leasedLine,
+          'zh',
+        ),
+      );
+    }
     para(`[前往 ${editorial.vendor} 购买此套餐](${editorial.purchaseUrl})`);
     if (offer.notes) para(formatBandwidthSpec(offer.notes));
+    if (policyLine) para(policyLine);
+    if (editorial.affiliate) {
+      para('这是推广链接，通过该链接购买，本站可能获得佣金。');
+    }
+  } else if (editorial.leasedLine) {
+    heading(2, '买');
+    heading(3, '专线接入与限制说明');
+    table(
+      ['专线项目', '规格与限制说明'],
+      buildLeasedLineSpecTableRows(
+        editorial.leasedLine,
+        editorial.en?.leasedLine,
+        'zh',
+      ),
+    );
     if (policyLine) para(policyLine);
     if (editorial.affiliate) {
       para('这是推广链接，通过该链接购买，本站可能获得佣金。');
@@ -3011,6 +3083,14 @@ export function renderBenchReport(
       const gbLead = gbScores
         ? ` Geekbench ${gbScores.version}: ${gbScores.single} single-core / ${gbScores.multi} multi-core.`
         : '';
+      if (editorial.leasedLine) {
+        const llLeadEn = formatLeasedLineCompactSummary(
+          editorial.leasedLine,
+          enEd.leasedLine,
+          'en',
+        );
+        return `${cpuLead}${gbLead} ${llLeadEn}. Full CPU, memory, fio storage, exit IP reputation, streaming unlock, and ${traceV4.length} public & international routes.`;
+      }
       const routeTail =
         tcpV4.length > 0
           ? `${traceV4.length} IPv4 ICMP return routes and ${tcpV4.length} TCP large-packet return routes.`
@@ -3066,7 +3146,36 @@ export function renderBenchReport(
             ]),
           ),
         );
+        if (editorial.leasedLine) {
+          buyParts.push(
+            `### Leased-Line Ingress & Restrictions\n\n${renderTable(
+              ['Leased-Line Spec', 'Details & Restrictions'],
+              buildLeasedLineSpecTableRows(
+                editorial.leasedLine,
+                enEd.leasedLine,
+                'en',
+              ),
+            )}`,
+          );
+        }
         if (enEd.planNotes) buyParts.push(formatBandwidthSpec(enEd.planNotes));
+        if (enPolicyLine) buyParts.push(enPolicyLine);
+        if (editorial.affiliate) {
+          buyParts.push(
+            'Affiliate disclosure: We may earn a commission if you purchase through these links.',
+          );
+        }
+      } else if (editorial.leasedLine) {
+        buyParts.push(
+          `### Leased-Line Ingress & Restrictions\n\n${renderTable(
+            ['Leased-Line Spec', 'Details & Restrictions'],
+            buildLeasedLineSpecTableRows(
+              editorial.leasedLine,
+              enEd.leasedLine,
+              'en',
+            ),
+          )}`,
+        );
         if (enPolicyLine) buyParts.push(enPolicyLine);
         if (editorial.affiliate) {
           buyParts.push(
@@ -3098,8 +3207,37 @@ export function renderBenchReport(
         buyParts.push(
           renderTable(['Item', 'Advertised Spec & Pricing'], rowsEn),
         );
+        if (editorial.leasedLine) {
+          buyParts.push(
+            `### Leased-Line Ingress & Restrictions\n\n${renderTable(
+              ['Leased-Line Spec', 'Details & Restrictions'],
+              buildLeasedLineSpecTableRows(
+                editorial.leasedLine,
+                enEd.leasedLine,
+                'en',
+              ),
+            )}`,
+          );
+        }
         buyParts.push(`[Order from ${enVendor}](${editorial.purchaseUrl})`);
         if (offer.notes) buyParts.push(formatBandwidthSpec(offer.notes));
+        if (enPolicyLine) buyParts.push(enPolicyLine);
+        if (editorial.affiliate) {
+          buyParts.push(
+            'Affiliate disclosure: We may earn a commission if you purchase through these links.',
+          );
+        }
+      } else if (editorial.leasedLine) {
+        buyParts.push(
+          `### Leased-Line Ingress & Restrictions\n\n${renderTable(
+            ['Leased-Line Spec', 'Details & Restrictions'],
+            buildLeasedLineSpecTableRows(
+              editorial.leasedLine,
+              enEd.leasedLine,
+              'en',
+            ),
+          )}`,
+        );
         if (enPolicyLine) buyParts.push(enPolicyLine);
         if (editorial.affiliate) {
           buyParts.push(
@@ -3128,6 +3266,7 @@ export function renderBenchReport(
       ...(enEd.verdict ? { verdict: formatBandwidthSpec(enEd.verdict) } : {}),
       ...(enBuyMd ? { buyMarkdown: enBuyMd } : {}),
       ...(enVerdictMd ? { verdictMarkdown: enVerdictMd } : {}),
+      ...(enEd.leasedLine ? { leasedLine: enEd.leasedLine } : {}),
     };
   }
 
@@ -3152,6 +3291,7 @@ export function renderBenchReport(
     ...(editorial.triCarrierPremium !== undefined
       ? { triCarrierPremium: editorial.triCarrierPremium }
       : {}),
+    ...(editorial.leasedLine ? { leasedLine: editorial.leasedLine } : {}),
     permalink,
     title,
     description,

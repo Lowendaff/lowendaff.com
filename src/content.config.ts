@@ -8,6 +8,7 @@ import { bilibiliUrls } from './lib/bilibili';
 import { reviewTypes } from './lib/review-types';
 import { isEnglishReviewPermalink, isReviewPermalink } from './lib/review-url';
 import { reviewGeoSchema } from './lib/review-map';
+import { leasedLineEnSchema, leasedLineSchema } from './lib/leased-line';
 import {
   compatibilitySchema,
   isBenchVersionBefore,
@@ -196,6 +197,7 @@ const posts = defineCollection({
       bgpSession: z.boolean().optional(),
       storageVps: z.boolean().optional(),
       triCarrierPremium: z.boolean().optional(),
+      leasedLine: leasedLineSchema.optional(),
       country: z.string().regex(/^([A-Z]{2})?$/),
       location: z.string(),
       geo: reviewGeoSchema,
@@ -230,6 +232,7 @@ const posts = defineCollection({
           verdict: z.string().trim().min(1).optional(),
           buyMarkdown: z.string().trim().min(1).optional(),
           verdictMarkdown: z.string().trim().min(1).optional(),
+          leasedLine: leasedLineEnSchema.optional(),
         })
         .optional(),
       showcase: z
@@ -256,6 +259,13 @@ const posts = defineCollection({
         .optional(),
     })
     .superRefine((data, ctx) => {
+      if (data.leasedLine && data.reviewType !== 'vps')
+        ctx.addIssue({
+          code: 'custom',
+          path: ['leasedLine'],
+          message:
+            'leasedLine is only supported on VPS reviews (reviewType: "vps")',
+        });
       if (data.kind === 'review' && !data.permalink)
         ctx.addIssue({
           code: 'custom',
@@ -437,6 +447,8 @@ const posts = defineCollection({
           data.en?.city ?? '',
           data.en?.buyMarkdown ?? '',
           data.en?.verdictMarkdown ?? '',
+          JSON.stringify(data.leasedLine ?? {}),
+          JSON.stringify(data.en?.leasedLine ?? {}),
         ].join('\n');
         if (
           textPool.includes('待填写') ||

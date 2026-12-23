@@ -280,12 +280,14 @@
   color: var(--muted);
   flex-shrink: 0;
 }
-.vendor-route-item.is-premium .vendor-carrier-badge {
+.vendor-route-item.is-premium .vendor-carrier-badge,
+.vendor-route-item.is-leased .vendor-carrier-badge {
   background: var(--sticker-blue-bg);
   color: var(--sticker-blue-fg);
   border-color: transparent;
 }
-.vendor-route-item.is-premium {
+.vendor-route-item.is-premium,
+.vendor-route-item.is-leased {
   color: var(--text);
   font-weight: 500;
 }

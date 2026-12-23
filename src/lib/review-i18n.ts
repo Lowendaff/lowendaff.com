@@ -89,9 +89,13 @@ const EXACT_HEADINGS_EN: Record<string, string> = {
   'IPv4 · 中国大陆常规节点': 'IPv4 · Mainland China Standard Nodes',
   'IPv4 · 中国大陆优化线路': 'IPv4 · Mainland China Premium Routes',
   'IPv4 · 国际与公共节点': 'IPv4 · Global & Public Endpoints',
+  'IPv4 · 全球核心枢纽': 'IPv4 · Global Core Hubs',
   'IPv6 · 中国大陆常规节点': 'IPv6 · Mainland China Standard Nodes',
   'IPv6 · 中国大陆优化线路': 'IPv6 · Mainland China Premium Routes',
   'IPv6 · 国际与公共节点': 'IPv6 · Global & Public Endpoints',
+  'IPv6 · 全球核心枢纽': 'IPv6 · Global Core Hubs',
+  // Leased Line
+  专线接入与限制说明: 'Leased-Line Ingress & Restrictions',
   // Route Tracing
   中国境内目标: 'Mainland China Targets',
   主要公共服务: 'Public Services',
@@ -100,6 +104,8 @@ const EXACT_HEADINGS_EN: Record<string, string> = {
 
 const EXACT_HEADERS_EN: Record<string, string> = {
   // Generic & System
+  专线项目: 'Leased-Line Spec',
+  规格与限制说明: 'Details & Restrictions',
   项目: 'Item',
   结果: 'Value',
   属性: 'Attribute',

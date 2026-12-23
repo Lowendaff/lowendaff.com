@@ -27,6 +27,7 @@ const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const storageHref = localePath('/storage-vps/', locale);
 const port25Href = localePath('/port-25-vps/', locale);
 const bgpHref = localePath('/bgp-vps/', locale);
+const leasedLineHref = localePath('/leased-line-vps/', locale);
 const adsHref = localePath('/ads/', locale);
 const tagsHref = localePath('/tags/', locale);
 
@@ -568,7 +569,7 @@ const routeTiers = isEn
         <a class="tag" href={topicsHref}>
           <Icon name="layout-grid-line" size={13} />
           <span>{isEn ? 'All VPS Topics' : 'VPS 专题总览'}</span>
-          <span class="mono">(6)</span>
+          <span class="mono">(7)</span>
         </a>
         <a class="tag" href={vpsHref}>
           <Icon name="server-line" size={13} />
@@ -621,6 +622,11 @@ const routeTiers = isEn
           <Icon name="chart-network-line" size={13} />
           <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
           <span class="mono">({info.bgpVpsCount})</span>
+        </a>
+        <a class="tag" href={leasedLineHref}>
+          <Icon name="transfer-3-line" size={13} />
+          <span>{isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比'}</span>
+          <span class="mono">({info.leasedLineVpsCount})</span>
         </a>
         <a class="tag" href={`${tagsHref}#provider-hubs`}>
           <Icon name="building-2-line" size={13} />

@@ -181,11 +181,27 @@ export function reviewModel(review: Review, locale: Locale = 'zh') {
     },
   ];
 
+  const returnRouteSec = section(titles.returnRoute);
+  const hasChinaReturnTargets = returnRouteSec.blocks.some(
+    (b) =>
+      b.headings?.[0] === '中国境内目标' ||
+      b.headings?.[0] === 'Mainland China Targets' ||
+      (b.type === 'heading' &&
+        b.level === 3 &&
+        (b.text === '中国境内目标' || b.text === 'Mainland China Targets')),
+  );
+
   const routing: ReviewPanel[] = [
     {
       id: 'return',
-      label: isEn ? 'ICMP Return Routes' : '回程路由',
-      sections: [section(titles.returnRoute)],
+      label: hasChinaReturnTargets
+        ? isEn
+          ? 'ICMP Return Routes'
+          : '回程路由'
+        : isEn
+          ? 'Public & Global Routes'
+          : '公共服务与国际路由',
+      sections: [returnRouteSec],
       route: 'return',
     },
     {

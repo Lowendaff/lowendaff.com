@@ -3,6 +3,7 @@ import { localePath, type Locale } from './i18n.ts';
 import {
   postQualifiesForBgpVpsHub,
   postQualifiesForChinaRoutesHub,
+  postQualifiesForLeasedLineHub,
   postQualifiesForNativeIpHub,
   postQualifiesForPort25VpsHub,
   postQualifiesForResidentialIpHub,
@@ -30,6 +31,7 @@ export interface MethodologyOverview {
   storageVpsCount: number;
   port25OpenCount: number;
   bgpVpsCount: number;
+  leasedLineVpsCount: number;
 }
 
 function compareSemver(a: string, b: string): number {
@@ -97,6 +99,9 @@ export function buildMethodologyOverview(
     postQualifiesForPort25VpsHub,
   ).length;
   const bgpVpsCount = localPosts.filter(postQualifiesForBgpVpsHub).length;
+  const leasedLineVpsCount = localPosts.filter(
+    postQualifiesForLeasedLineHub,
+  ).length;
 
   return {
     path: localePath('/methodology/', locale),
@@ -127,5 +132,6 @@ export function buildMethodologyOverview(
     storageVpsCount,
     port25OpenCount,
     bgpVpsCount,
+    leasedLineVpsCount,
   };
 }

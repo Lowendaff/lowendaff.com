@@ -1,6 +1,16 @@
 import type { CollectionEntry } from 'astro:content';
 import { localePath, vendorDisplayName, type Locale } from './i18n.ts';
 import type { Review, ReviewBlock, ReviewSection } from './review-model.ts';
+import {
+  formatLeasedLineAccessLabel,
+  formatLeasedLineAccessShort,
+  formatLeasedLineDirection,
+  formatLeasedLineKind,
+  formatLeasedLineRestrictionsShort,
+  formatLeasedLineRouteWithKind,
+  type LeasedLineAccessMode,
+  type LeasedLineKind,
+} from './leased-line.ts';
 import { vendorHubSlug } from './topic-hubs.ts';
 import {
   buildVendorHubSummary,
@@ -15,7 +25,8 @@ export interface FeatureHubNavLink {
     | 'premium-network'
     | 'storage-vps'
     | 'port-25-vps'
-    | 'bgp-vps';
+    | 'bgp-vps'
+    | 'leased-line-vps';
   href: string;
   shortLabel: string;
   title: string;
@@ -68,6 +79,13 @@ export function getFeatureHubLinks(locale: Locale = 'zh'): FeatureHubNavLink[] {
       shortLabel: 'BGP Session VPS',
       title: isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比',
       icon: 'chart-network-line',
+    },
+    {
+      key: 'leased-line-vps',
+      href: localePath('/leased-line-vps/', locale),
+      shortLabel: isEn ? 'Leased-Line VPS' : '专线 VPS',
+      title: isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比',
+      icon: 'transfer-3-line',
     },
   ];
 }
@@ -1744,6 +1762,168 @@ export function buildBgpVpsHub(
   };
 }
 
+export interface LeasedLineVpsRow {
+  id: string;
+  href: string;
+  vendor: string;
+  vendorHref: string;
+  country: string;
+  city: string;
+  seriesLabel?: string;
+  testedDate: string;
+  priceLabel: string;
+  hasExplicitPrice: boolean;
+  kind: LeasedLineKind;
+  kindLabel: string;
+  access: LeasedLineAccessMode;
+  accessBadgeLabel: string;
+  directionLabel: string;
+  routeWithKindLabel: string;
+  internalRttLabel: string;
+  internalRttMs?: number;
+  accessDetailLabel: string;
+  restrictionsLabel: string;
+  ipKindLabel: string;
+  asnLabel: string;
+  netflix: UnlockCell;
+  disney: UnlockCell;
+}
+
+export interface LeasedLineVpsHubData {
+  path: string;
+  title: string;
+  seoTitle: string;
+  heading: string;
+  description: string;
+  lead: string;
+  lastmod: string;
+  rows: LeasedLineVpsRow[];
+  directCount: number;
+  cloudFrontCount: number;
+  posts: CollectionEntry<'posts'>[];
+  items: { name: string; path: string }[];
+}
+
+export function postQualifiesForLeasedLineHub(
+  post: CollectionEntry<'posts'>,
+): boolean {
+  return (
+    !post.data.draft &&
+    post.data.kind === 'review' &&
+    post.data.reviewType === 'vps' &&
+    Boolean(post.data.leasedLine)
+  );
+}
+
+export function buildLeasedLineVpsHub(
+  publishedPosts: CollectionEntry<'posts'>[],
+  locale: Locale = 'zh',
+): LeasedLineVpsHubData {
+  const isEn = locale === 'en';
+  const matchedPosts = publishedPosts.filter(postQualifiesForLeasedLineHub);
+  const rows: LeasedLineVpsRow[] = [];
+
+  for (const post of matchedPosts) {
+    const ll = post.data.leasedLine;
+    if (!ll) continue;
+    const enLl = post.data.en?.leasedLine;
+    const baseSummary = buildVendorHubSummary(post.data.vendor, [post], locale);
+    const baseRow = baseSummary.rows[0];
+    if (!baseRow) continue;
+
+    const vendorSlug = vendorHubSlug(post.data.vendor);
+    rows.push({
+      id: baseRow.id,
+      href: baseRow.href,
+      vendor: vendorDisplayName(post.data.vendor, locale),
+      vendorHref: localePath(`/vendors/${vendorSlug}/`, locale),
+      country: baseRow.country,
+      city: baseRow.city,
+      seriesLabel: baseRow.seriesLabel,
+      testedDate: baseRow.testedDate,
+      priceLabel: baseRow.priceLabel,
+      hasExplicitPrice: baseRow.hasExplicitPrice,
+      kind: ll.kind,
+      kindLabel: formatLeasedLineKind(ll.kind),
+      access: ll.access,
+      accessBadgeLabel:
+        ll.access === 'cloud-front'
+          ? isEn
+            ? 'Cloud Front-End'
+            : '需云厂前置'
+          : isEn
+            ? 'Direct Ingress'
+            : '公网直连入口',
+      directionLabel: formatLeasedLineDirection(ll, enLl, locale),
+      routeWithKindLabel: formatLeasedLineRouteWithKind(ll, enLl, locale),
+      internalRttMs: ll.internalRttMs,
+      internalRttLabel:
+        ll.internalRttMs !== undefined
+          ? isEn
+            ? `Internal RTT ${ll.internalRttMs} ms`
+            : `端内延迟 ${ll.internalRttMs} ms`
+          : isEn
+            ? 'Internal RTT —'
+            : '端内延迟 —',
+      accessDetailLabel: formatLeasedLineAccessLabel(ll, enLl, locale),
+      restrictionsLabel: formatLeasedLineRestrictionsShort(ll, enLl, locale),
+      ipKindLabel: baseRow.ipKindLabel,
+      asnLabel: baseRow.asnCode ?? baseRow.asnFull ?? '—',
+      netflix: baseRow.netflix,
+      disney: baseRow.disney,
+    });
+  }
+
+  rows.sort(
+    (a, b) =>
+      (a.internalRttMs ?? 9999) - (b.internalRttMs ?? 9999) ||
+      b.testedDate.localeCompare(a.testedDate),
+  );
+
+  const count = rows.length;
+  const directCount = rows.filter((r) => r.access === 'direct').length;
+  const cloudFrontCount = rows.filter((r) => r.access === 'cloud-front').length;
+  const path = localePath('/leased-line-vps/', locale);
+  const title = isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比';
+  const seoTitle = isEn
+    ? 'Leased-Line VPS Benchmarks (IEPL, IPLC & IX) · LowEndAFF'
+    : '专线 VPS（IEPL / IPLC / IX）实测对比 · LowEndAFF';
+  const heading = isEn
+    ? 'Leased-Line VPS (IEPL / IPLC / IX) Benchmarks'
+    : '专线 VPS（IEPL / IPLC / IX）实测对比';
+  const description = isEn
+    ? `Compare ${count} IEPL, IPLC & IX leased-line VPS ${count === 1 ? 'benchmark' : 'benchmarks'}: direct vs. cloud front-end ingress, internal RTT, exit IP unlock & global routes.`
+    : `收录 ${count} 台 IEPL、IPLC 与 IX 专线 VPS 实测记录，横向对比公网直连与国内云厂商前置要求、端内实测延迟、海外出口 IP 解锁与国际互联表现。`;
+  const lead = isEn
+    ? 'Hands-on benchmarks of cross-border leased-line VPS instances (IEPL, IPLC, and cloud-interconnect IX), comparing direct public ingress vs. required domestic cloud front-ends, measured internal RTT, overseas exit IP reputation, streaming unlock, and global connectivity.'
+    : '收录 IEPL、IPLC 与上云互联 IX 等跨境专线 VPS 实测记录，重点对比公网直连入口（含省级白名单）与需国内云厂商前置机中转的接入条件、端内实测延迟，以及海外出口 IP 原生归属、流媒体解锁与国际互联表现。';
+
+  return {
+    path,
+    title,
+    seoTitle,
+    heading,
+    description,
+    lead,
+    lastmod: latestDate(matchedPosts.length ? matchedPosts : publishedPosts),
+    rows,
+    directCount,
+    cloudFrontCount,
+    posts: matchedPosts,
+    items: rows.map((r) => ({
+      name: `${formatLeasedLineAccessShort(postById(matchedPosts, r.id)?.data.leasedLine ?? { kind: r.kind, access: r.access, entryCity: '', exitCity: '', frontProviders: [] }, postById(matchedPosts, r.id)?.data.en?.leasedLine, locale)} · ${r.vendor} ${r.city}`,
+      path: r.href,
+    })),
+  };
+}
+
+function postById(
+  posts: CollectionEntry<'posts'>[],
+  id: string,
+): CollectionEntry<'posts'> | undefined {
+  return posts.find((p) => (p.data.recordId ?? p.id) === id);
+}
+
 export interface VpsTopicCardNode {
   label: string;
   href: string;
@@ -1795,6 +1975,7 @@ export function buildVpsTopicsDirectory(
   const storageHub = buildStorageVpsHub(cleanPosts, locale);
   const port25Hub = buildPort25VpsHub(cleanPosts, locale);
   const bgpHub = buildBgpVpsHub(cleanPosts, locale);
+  const leasedLineHub = buildLeasedLineVpsHub(cleanPosts, locale);
 
   const pickSamples = (
     list: { vendor: string; city: string; href: string; country: string }[],
@@ -1908,22 +2089,37 @@ export function buildVpsTopicsDirectory(
         : '仅收录常规在售套餐明确支持开通 BGP Session 的机型，对比宿主机 ASN、RPKI 状态、观测到的直接上游与开通条件。',
       sampleNodes: pickSamples(bgpHub.rows),
     },
+    {
+      key: 'leased-line-vps',
+      href: leasedLineHub.path,
+      icon: 'transfer-3-line',
+      title: leasedLineHub.title,
+      ruleBadge: isEn ? 'IEPL · IPLC · IX' : '人工核实 · 专线与上云互联',
+      isStrictCurated: true,
+      countBadge: isEn
+        ? `${leasedLineHub.rows.length} ${leasedLineHub.rows.length === 1 ? 'node' : 'nodes'}`
+        : `${leasedLineHub.rows.length} 台实测`,
+      summary: isEn
+        ? 'Cross-border IEPL, IPLC & IX leased-line VPS instances comparing direct public ingress vs. domestic cloud front-end rules, internal RTT, exit IP unlock & global connectivity.'
+        : '收录 IEPL、IPLC 与上云互联 IX 专线机型，对比公网直连与国内云厂前置门槛、端内实测延迟、海外出口 IP 解锁与国际互联表现。',
+      sampleNodes: pickSamples(leasedLineHub.rows),
+    },
   ];
 
   const path = localePath('/topics/', locale);
   const title = isEn ? 'VPS Topics' : 'VPS 专题';
   const seoTitle = isEn
-    ? 'VPS Topics & Feature Comparison Tables (IP, Routes, Storage & BGP) · LowEndAFF'
-    : 'VPS 专题与实测对比目录（家宽 IP / 原生 IP / 精品回程 / 大盘鸡 / 25 端口 / BGP Session） · LowEndAFF';
+    ? 'VPS Topics & Feature Comparison Tables (IP, Routes, Storage, BGP & Leased Line) · LowEndAFF'
+    : 'VPS 专题与实测对比目录（家宽 IP / 原生 IP / 精品回程 / 大盘鸡 / 25 端口 / BGP / 专线） · LowEndAFF';
   const heading = isEn
     ? 'VPS Topics & Feature Comparison Directory'
     : 'VPS 专题与实测横向对比目录';
   const description = isEn
-    ? `Explore 6 data-driven VPS comparison hubs across ${vpsCount} benchmarks: Residential IP, Native IP, China Premium Routes, Storage VPS, Port 25 & BGP Session.`
-    : `汇总 LowEndAFF 基于 ${vpsCount} 篇 VPS 实测整理的六个对比专题：家宽 IP、RIR 原生 IP、三网精品回程、存储型大盘鸡、开放 25 端口邮局与 BGP Session。`;
+    ? `Explore 7 data-driven VPS comparison hubs across ${vpsCount} benchmarks: Residential IP, Native IP, China Routes, Storage, Port 25, BGP & Leased Line.`
+    : `汇总 LowEndAFF 基于 ${vpsCount} 篇 VPS 实测整理的七个对比专题：家宽 IP、RIR 原生 IP、三网精品回程、存储型大盘鸡、开放 25 端口邮局、BGP Session 与专线 VPS。`;
   const lead = isEn
-    ? `Side-by-side VPS comparison tables built from ${vpsCount} hands-on benchmarks across Residential IP, RIR Native IP, China Premium Routes, Storage I/O, Port 25 Mail, and BGP Sessions, alongside regional and provider directories.`
-    : `按家宽 IP、RIR 原生 IP、三网精品回程、大容量存储、25 端口邮局与 BGP Session 六个维度汇总全站 ${vpsCount} 篇 VPS 实测数据，下方同时附按国家/地区与服务商归档的专题入口。`;
+    ? `Side-by-side VPS comparison tables built from ${vpsCount} hands-on benchmarks across Residential IP, RIR Native IP, China Premium Routes, Storage I/O, Port 25 Mail, BGP Sessions, and Leased-Line VPS, alongside regional and provider directories.`
+    : `按家宽 IP、RIR 原生 IP、三网精品回程、大容量存储、25 端口邮局、BGP Session 与专线 VPS 七个维度汇总全站 ${vpsCount} 篇 VPS 实测数据，下方同时附按国家/地区与服务商归档的专题入口。`;
 
   return {
     path,

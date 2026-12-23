@@ -56,8 +56,8 @@ const methodologyHref = localePath('/methodology/', locale);
         <p>{directory.lead}</p>
         <p class="subtle-label directory-meta-line">
           {isEn
-            ? `6 comparison tables · ${directory.vpsCount} VPS benchmarks · ${vendorHubs.length} provider hubs · ${countryHubs.length} country hubs · Updated ${directory.lastmod}`
-            : `共 6 个专项对比表 · 基于 ${directory.vpsCount} 篇 VPS 实测 · ${vendorHubs.length} 个商家专题 · ${countryHubs.length} 个地区汇总 · 最近更新 ${directory.lastmod}`}
+            ? `${directory.cards.length} comparison tables · ${directory.vpsCount} VPS benchmarks · ${vendorHubs.length} provider hubs · ${countryHubs.length} country hubs · Updated ${directory.lastmod}`
+            : `共 ${directory.cards.length} 个专项对比表 · 基于 ${directory.vpsCount} 篇 VPS 实测 · ${vendorHubs.length} 个商家专题 · ${countryHubs.length} 个地区汇总 · 最近更新 ${directory.lastmod}`}
         </p>
       </div>
       <div class="directory-header-actions">

@@ -19,6 +19,7 @@ import { buildTopicHubs, vendorHubSlug } from '../lib/topic-hubs';
 import {
   postQualifiesForBgpVpsHub,
   postQualifiesForChinaRoutesHub,
+  postQualifiesForLeasedLineHub,
   postQualifiesForNativeIpHub,
   postQualifiesForPort25VpsHub,
   postQualifiesForResidentialIpHub,
@@ -132,6 +133,14 @@ const relatedComparisonHubs = [
         {
           href: localePath('/bgp-vps/', locale),
           label: isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比',
+        },
+      ]
+    : []),
+  ...(postQualifiesForLeasedLineHub(post)
+    ? [
+        {
+          href: localePath('/leased-line-vps/', locale),
+          label: isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比',
         },
       ]
     : []),

@@ -10,6 +10,7 @@ import { buildTopicHubs } from '../src/lib/topic-hubs.ts';
 import {
   buildBgpVpsHub,
   buildChinaRoutesHub,
+  buildLeasedLineVpsHub,
   buildNativeIpHub,
   buildPort25VpsHub,
   buildResidentialIpHub,
@@ -17,6 +18,8 @@ import {
   buildVpsTopicsDirectory,
   getFeatureHubLinks,
   postQualifiesForBgpVpsHub,
+  postQualifiesForChinaRoutesHub,
+  postQualifiesForLeasedLineHub,
   postQualifiesForPort25VpsHub,
   postQualifiesForStorageVpsHub,
 } from '../src/lib/feature-hubs.ts';
@@ -1873,6 +1876,7 @@ test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics dire
       'storage-vps',
       'port-25-vps',
       'bgp-vps',
+      'leased-line-vps',
     ],
   );
   assert.deepEqual(
@@ -1884,6 +1888,7 @@ test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics dire
       '/en/storage-vps/',
       '/en/port-25-vps/',
       '/en/bgp-vps/',
+      '/en/leased-line-vps/',
     ],
   );
 
@@ -2388,7 +2393,7 @@ test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics dire
     'en',
   );
   assert.equal(topicsDirEn.path, '/en/topics/');
-  assert.equal(topicsDirEn.cards.length, 6);
+  assert.equal(topicsDirEn.cards.length, 7);
   assert.deepEqual(
     topicsDirEn.cards.map((c) => c.key),
     [
@@ -2398,7 +2403,112 @@ test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics dire
       'storage-vps',
       'port-25-vps',
       'bgp-vps',
+      'leased-line-vps',
     ],
   );
   assert.ok(topicsDirEn.description.length <= 160);
+
+  // Strict Leased-Line VPS curation: tag 'IEPL' alone MUST NOT qualify without explicit leasedLine object.
+  const ieplTaggedOnlyPost = {
+    ...smallBlockedPost,
+    id: 'unverified-iepl-tag-only',
+    data: {
+      ...smallBlockedPost.data,
+      tags: ['IEPL', '专线'],
+    },
+  };
+  const directIeplPost = {
+    ...smallBlockedPost,
+    id: 'mkcloud-gz-hk-iepl',
+    data: {
+      ...smallBlockedPost.data,
+      vendor: 'Mkcloud',
+      country: 'HK',
+      location: '广港 IEPL · 香港出口',
+      geo: { city: '香港', latitude: 22.27832, longitude: 114.17469 },
+      leasedLine: {
+        kind: 'iepl',
+        access: 'direct',
+        entryCity: '广州',
+        exitCity: '香港',
+        internalRttMs: 2.1,
+        frontProviders: [],
+        accessNote: '需绑定单省白名单',
+        ipDelivery: '双端独享 IPv4',
+        kycRequired: true,
+        exitOutboundOnly: true,
+      },
+      en: {
+        ...smallBlockedPost.data.en,
+        city: 'Hong Kong',
+        location: 'Guangzhou → Hong Kong IEPL (Hong Kong Exit)',
+        leasedLine: {
+          accessNote: 'Single-province mainland whitelist',
+          ipDelivery: 'Dedicated entry + exit IPv4',
+        },
+      },
+    },
+  };
+  const cloudFrontIxPost = {
+    ...smallBlockedPost,
+    id: 'mkcloud-sh-tyo-ix',
+    data: {
+      ...smallBlockedPost.data,
+      vendor: 'Mkcloud',
+      country: 'JP',
+      location: '沪日 IX · 东京出口',
+      geo: { city: '东京', latitude: 35.6895, longitude: 139.6917 },
+      leasedLine: {
+        kind: 'ix',
+        access: 'cloud-front',
+        entryCity: '上海',
+        exitCity: '东京',
+        internalRttMs: 26.4,
+        frontProviders: ['阿里云', '腾讯云', '华为云'],
+        accessNote: '仅限云厂国内 BGP 连入',
+        kycRequired: true,
+        exitOutboundOnly: true,
+      },
+      en: {
+        ...smallBlockedPost.data.en,
+        city: 'Tokyo',
+        location: 'Shanghai → Tokyo IX (Tokyo Exit)',
+      },
+    },
+  };
+
+  assert.equal(postQualifiesForLeasedLineHub(ieplTaggedOnlyPost), false);
+  assert.equal(postQualifiesForLeasedLineHub(directIeplPost), true);
+  assert.equal(postQualifiesForLeasedLineHub(cloudFrontIxPost), true);
+  // Leased-line posts without public China return routes must NOT leak into /premium-network-vps/
+  assert.equal(postQualifiesForChinaRoutesHub(directIeplPost), false);
+  assert.equal(postQualifiesForChinaRoutesHub(cloudFrontIxPost), false);
+
+  const llZh = buildLeasedLineVpsHub(
+    [ieplTaggedOnlyPost, directIeplPost, cloudFrontIxPost],
+    'zh',
+  );
+  assert.equal(llZh.path, '/leased-line-vps/');
+  assert.equal(llZh.rows.length, 2);
+  assert.equal(llZh.directCount, 1);
+  assert.equal(llZh.cloudFrontCount, 1);
+  assert.equal(llZh.rows[0]?.directionLabel, '广州 → 香港');
+  assert.equal(llZh.rows[0]?.internalRttLabel, '端内延迟 2.1 ms');
+  assert.equal(llZh.rows[1]?.directionLabel, '上海 → 东京');
+  assert(llZh.rows[1]?.accessDetailLabel.includes('阿里云 / 腾讯云 / 华为云'));
+
+  const llEn = buildLeasedLineVpsHub(
+    [ieplTaggedOnlyPost, directIeplPost, cloudFrontIxPost],
+    'en',
+  );
+  assert.equal(llEn.path, '/en/leased-line-vps/');
+  assert.equal(llEn.rows.length, 2);
+  assert.equal(llEn.rows[0]?.directionLabel, 'Guangzhou → Hong Kong');
+  assert.equal(llEn.rows[1]?.directionLabel, 'Shanghai → Tokyo');
+  assert(
+    llEn.rows[1]?.accessDetailLabel.includes(
+      'Alibaba Cloud / Tencent Cloud / Huawei Cloud',
+    ),
+  );
+  assert.ok(llEn.description.length <= 160);
 });

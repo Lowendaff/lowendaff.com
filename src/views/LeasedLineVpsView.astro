@@ -1,0 +1,413 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import RecordList from '../components/RecordList.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import { buildLeasedLineVpsHub } from '../lib/feature-hubs';
+import '../styles/directory.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts();
+const hub = buildLeasedLineVpsHub(posts, locale);
+const records = getRecords(hub.posts, locale);
+const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+
+const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
+const tagsHref = localePath('/tags/', locale);
+const residentialIpHref = localePath('/residential-ip-vps/', locale);
+const nativeIpHref = localePath('/native-ip-vps/', locale);
+const premiumNetworkHref = localePath('/premium-network-vps/', locale);
+const storageHref = localePath('/storage-vps/', locale);
+const port25Href = localePath('/port-25-vps/', locale);
+const bgpHref = localePath('/bgp-vps/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+---
+
+<BaseLayout
+  title={hub.title}
+  seoTitle={hub.seoTitle}
+  description={hub.description}
+  active="topics"
+  locale={locale}
+  breadcrumbs={[
+    { name: t.navHome, path: homeHref },
+    { name: t.navTopics, path: topicsHref },
+    { name: hub.title, path: hub.path },
+  ]}
+  items={hub.items}
+>
+  <div class="shell directory-page home-revision">
+    <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
+      <a href={homeHref}>
+        <Icon name="book-2-line" size={14} />
+        <span>{t.navHome}</span>
+      </a>
+      <Icon name="right-line" size={14} />
+      <a href={topicsHref}>{t.navTopics}</a>
+      <Icon name="right-line" size={14} />
+      <span class="breadcrumb-current">{hub.title}</span>
+    </nav>
+
+    <header class="directory-heading">
+      <div>
+        <h1>{hub.heading}</h1>
+        <p>{hub.lead}</p>
+        <p class="subtle-label directory-meta-line">
+          {isEn
+            ? `${hub.rows.length} verified leased-line ${hub.rows.length === 1 ? 'VM' : 'VMs'} (${hub.directCount} direct · ${hub.cloudFrontCount} cloud front-end) · Updated ${hub.lastmod}`
+            : `共 ${hub.rows.length} 台专线 VPS 实测记录（${hub.directCount} 台公网直连 · ${hub.cloudFrontCount} 台需云厂前置） · 最近更新 ${hub.lastmod}`}
+        </p>
+      </div>
+      <div class="directory-header-actions">
+        <a class="button secondary" href={topicsHref}>
+          <Icon name="layout-grid-line" size={16} />
+          {isEn ? 'All VPS Topics' : '全部 VPS 专题'}
+        </a>
+        <a class="button secondary" href={premiumNetworkHref}>
+          <Icon name="route-line" size={16} />
+          {isEn ? 'Premium Network VPS' : '精品网回程 VPS'}
+        </a>
+        <a class="button secondary" href={`${tagsHref}#provider-hubs`}>
+          <Icon name="building-2-line" size={16} />
+          {isEn ? 'All Providers' : '全部商家专题'}
+        </a>
+      </div>
+    </header>
+
+    {hub.rows.length > 0 ? (
+      <section
+        class="vendor-compare-section feature-table-section"
+        id="verified-leased-line-vps"
+        aria-labelledby="verified-leased-line-heading"
+      >
+        <div class="feature-section-head">
+          <div class="vendor-section-head">
+            <h2 id="verified-leased-line-heading">
+              {isEn
+                ? 'Leased-Line VPS Comparison (IEPL / IPLC / IX)'
+                : '专线 VPS 实测对比表（IEPL / IPLC / IX）'}
+            </h2>
+            <span class="subtle-label mono">
+              {isEn
+                ? `${hub.rows.length} ${hub.rows.length === 1 ? 'node' : 'nodes'}`
+                : `${hub.rows.length} 台`}
+            </span>
+          </div>
+          <p class="feature-section-note">
+            {isEn
+              ? 'Each entry is grouped by its overseas exit datacenter. Compare cross-border route direction, measured internal RTT, ingress requirements (direct public access vs. domestic cloud BGP front-end), overseas exit IP unlock, and global connectivity.'
+              : '按海外出口落地城市归类，横向对比出入口方向、实测端内延迟、接入门槛（公网直连入口 vs 需国内云厂商前置），以及海外出口 IP 原生属性、流媒体解锁与国际互联表现。'}
+          </p>
+        </div>
+
+        <div
+          class="data-table panel vendor-compare-table"
+          tabindex="0"
+          role="region"
+          aria-labelledby="verified-leased-line-heading"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{isEn ? 'Provider & Exit' : '服务商与出口'}</th>
+                <th scope="col">{isEn ? 'Entry Price' : '参考价格'}</th>
+                <th scope="col">
+                  {isEn ? 'Route & Internal RTT' : '专线方向与端内延迟'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Ingress & Restrictions' : '接入方式与限制'}
+                </th>
+                <th scope="col">
+                  {isEn ? 'Exit IP & Unlock' : '海外出口 IP 与解锁'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {hub.rows.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <a class="vendor-node-link" href={row.href}>
+                      <Flag code={row.country} size={14} />
+                      <span class="vendor-node-name">
+                        <span translate="no">{row.vendor}</span>
+                        <span>· {row.city}</span>
+                        {row.seriesLabel && (
+                          <span class="vendor-node-series" translate="no">
+                            {row.seriesLabel}
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <div class="vendor-node-sub">
+                      <a class="feature-vendor-pill" href={row.vendorHref}>
+                        <Icon name="building-2-line" size={12} />
+                        <span>{isEn ? 'Provider Hub' : '商家页'}</span>
+                      </a>
+                      <span class="mono">{row.testedDate}</span>
+                    </div>
+                  </th>
+                  <td class="mono vendor-price-td">
+                    {row.hasExplicitPrice ? (
+                      row.priceLabel
+                    ) : (
+                      <a class="table-cell-link" href={`${row.href}#purchase`}>
+                        {row.priceLabel}
+                      </a>
+                    )}
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span class="vendor-cpu-text mono">
+                          {row.directionLabel}
+                        </span>
+                        <span class="feature-tier-pill is-highlight">
+                          {row.kindLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-iops-text mono">
+                        {row.internalRttLabel}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-hw-stack">
+                      <div class="feature-badge-line">
+                        <span
+                          class:list={[
+                            'feature-tier-pill',
+                            row.access === 'direct' && 'is-highlight',
+                          ]}
+                        >
+                          {row.accessBadgeLabel}
+                        </span>
+                      </div>
+                      <span class="vendor-cpu-text">
+                        {row.accessDetailLabel}
+                      </span>
+                      {row.restrictionsLabel && (
+                        <span class="feature-sub-note">
+                          {row.restrictionsLabel}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="vendor-unlock-stack">
+                      <span class="vendor-ip-kind">
+                        {row.ipKindLabel}
+                        {row.asnLabel !== '—' ? ` · ${row.asnLabel}` : ''}
+                      </span>
+                      <div class="vendor-stream-row">
+                        <span
+                          class:list={[
+                            'vendor-stream-pill',
+                            `is-${row.netflix.status}`,
+                          ]}
+                        >
+                          <Icon
+                            name={
+                              row.netflix.status === 'ok'
+                                ? 'check-line'
+                                : row.netflix.status === 'no'
+                                  ? 'close-line'
+                                  : 'information-line'
+                            }
+                            size={13}
+                          />
+                          <span>Netflix {row.netflix.label}</span>
+                        </span>
+                        <span
+                          class:list={[
+                            'vendor-stream-pill',
+                            `is-${row.disney.status}`,
+                          ]}
+                        >
+                          <Icon
+                            name={
+                              row.disney.status === 'ok'
+                                ? 'check-line'
+                                : row.disney.status === 'no'
+                                  ? 'close-line'
+                                  : 'information-line'
+                            }
+                            size={13}
+                          />
+                          <span>Disney+ {row.disney.label}</span>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ) : (
+      <section class="panel feature-method-panel" aria-live="polite">
+        <h2>
+          {isEn
+            ? 'No Published Leased-Line VPS Benchmarks Yet'
+            : '暂未收录已发布专线 VPS 实测记录'}
+        </h2>
+        <p>
+          {isEn
+            ? 'Verified IEPL, IPLC, and IX leased-line VPS benchmarks will appear here automatically once published.'
+            : '已完成专线测试模板与收录校验；后续发布的 IEPL、IPLC 与上云互联 IX 专线 VPS 实测记录将自动汇总至本页。'}
+        </p>
+      </section>
+    )}
+
+    <section
+      class="feature-method-panel panel"
+      aria-labelledby="leased-line-vps-methodology-heading"
+    >
+      <h2 id="leased-line-vps-methodology-heading">
+        {isEn
+          ? 'Inclusion Criteria & Testing Method: Direct Ingress vs. Cloud Front-End'
+          : '收录标准与测试方法：公网直连专线 vs 需云厂商前置专线'}
+      </h2>
+      {isEn ? (
+        <>
+          <p>
+            Leased-line VPS products (IEPL, IPLC, and IX cloud-interconnect
+            instances) route inbound traffic through a mainland China entry
+            point and send outbound traffic from an overseas exit IP (which is
+            typically outbound-only and blocks direct inbound public
+            connections). Running standard mainland China return-route tests
+            from inside the VM only measures the overseas public fallback
+            gateway rather than the leased line itself.
+          </p>
+          <p>
+            For leased-line reviews, LowEndAFF measures internal entry-to-exit
+            latency during SSH preflight, skips mainland direct public speed and
+            return-route tests in <code>lowendaff-bench</code>, and focuses
+            on-box testing on hardware, hypervisor <code>%st</code> contention,
+            overseas exit IP reputation, streaming/AI unlock, and global routes.
+            Entries explicitly distinguish{' '}
+            <strong>Direct Public Ingress</strong> (noting any single-province
+            whitelist rules) from <strong>Cloud Front-End Required</strong>{' '}
+            plans that only accept traffic from whitelisted domestic cloud BGP
+            networks (such as Alibaba Cloud, Tencent Cloud, Huawei Cloud, or
+            Volcengine).
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            跨境专线 VPS（IEPL、IPLC 与上云互联 IX
+            机型）普遍采用「国内入口进、海外出口出（海外出口通常只出不进、不可直接反向建站）」的路由方式。若在机器内部直接向大陆三网发包测速或跑回程追踪，数据包走的是海外默认公网网关绕回，测出的并非真实专线表现。
+          </p>
+          <p>
+            因此本站对专线 VPS 采用针对性测试方法：在 SSH
+            登录预检阶段顺手实测入口至出口的<strong>端内延迟</strong>，在运行{' '}
+            <code>lowendaff-bench</code>{' '}
+            时关闭大陆直连测速、大陆节点延迟与大陆回程追踪，重点实测宿主机硬件算力、
+            <code>%st</code> 抢占、海外出口 IP 原生归属、流媒体/AI
+            解锁与国际网络路由；同时在规格中明确区分
+            <strong>普通公网直连入口</strong>（含是否绑定单省白名单）与
+            <strong>需国内云厂商前置</strong>
+            （仅放行阿里云、腾讯云、华为云、火山引擎等国内云厂 BGP
+            白名单，必须自备国内云主机中转）两类接入要求。
+          </p>
+        </>
+      )}
+    </section>
+
+    {records.length > 0 && (
+      <RecordList
+        records={records}
+        showTypeFilter={false}
+        showVerdict={true}
+        locale={locale}
+      />
+    )}
+
+    <section
+      class="more-hubs-section"
+      aria-label={isEn ? 'Related benchmark hubs' : '相关测评专题'}
+    >
+      <div class="section-heading">
+        <h2 class="more-hubs-title">
+          {isEn ? 'More Benchmark Topics' : '更多测评专题'}
+        </h2>
+      </div>
+      <div class="more-hubs-tags">
+        <a class="tag" href={topicsHref}>
+          <Icon name="layout-grid-line" size={13} />
+          <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+        </a>
+        <a class="tag" href={methodologyHref}>
+          <Icon name="terminal-box-line" size={13} />
+          <span>{isEn ? 'Testing Methodology' : '测评方法'}</span>
+        </a>
+        <a class="tag" href={residentialIpHref}>
+          <Icon name="home-4-line" size={13} />
+          <span>{isEn ? 'Residential IP VPS' : '家宽 IP VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={nativeIpHref}>
+          <Icon name="shield-line" size={13} />
+          <span>
+            {isEn ? 'Verified Native IP VPS' : '原生 IP VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={premiumNetworkHref}>
+          <Icon name="route-line" size={13} />
+          <span>
+            {isEn ? 'Premium Network VPS' : '精品网回程 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={storageHref}>
+          <Icon name="storage-line" size={13} />
+          <span>
+            {isEn
+              ? 'Storage & High-Capacity VPS'
+              : '存储型与大盘鸡 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={port25Href}>
+          <Icon name="mail-send-line" size={13} />
+          <span>
+            {isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比'}
+          </span>
+        </a>
+        <a class="tag" href={bgpHref}>
+          <Icon name="chart-network-line" size={13} />
+          <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={exoticHref}>
+          <Icon name="planet-line" size={13} />
+          <span>{t.navExotic}</span>
+        </a>
+        {typeHubs.map((th) => (
+          <a class="tag" href={th.path}>
+            <Icon name="server-line" size={13} />
+            <span>{th.title}</span>
+            <span class="mono">({th.posts.length})</span>
+          </a>
+        ))}
+        {countryHubs.slice(0, 6).map((ch) => (
+          <a class="tag" href={ch.path}>
+            {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+            <span>{ch.title}</span>
+            <span class="mono">({ch.posts.length})</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

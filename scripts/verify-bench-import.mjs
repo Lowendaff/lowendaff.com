@@ -1000,3 +1000,175 @@ test('v0.1.7 ip.quality geolocation observations validate against schemas and de
     ),
   );
 });
+
+test('Leased-line VPS import generates bilingual spec tables, omits TCP return routes, and blocks IP leaks', async () => {
+  const base = await readJson('tests/fixtures/bench/vps-v0.1.2.json');
+  const llReport = structuredClone(base);
+  llReport.version = '0.1.9';
+
+  // Simulate `--skip network.taier --tcping-groups global --trace-groups services,international --no-trace-tcp`
+  const taierRun = llReport.runs.find((r) => r.id === 'network.taier');
+  if (taierRun) {
+    taierRun.status = 'skipped';
+    taierRun.output = null;
+  }
+  const tcpingRun = llReport.runs.find((r) => r.id === 'network.tcping');
+  if (tcpingRun?.output) {
+    tcpingRun.output.settings = {
+      ...(tcpingRun.output.settings ?? {}),
+      groups: ['global'],
+    };
+    tcpingRun.output.targets = (tcpingRun.output.targets ?? []).filter(
+      (item) => item.group === 'global',
+    );
+  }
+  const traceRun = llReport.runs.find((r) => r.id === 'network.trace');
+  if (traceRun?.output) {
+    traceRun.output.ipv4 = (traceRun.output.ipv4 ?? [])
+      .filter((item) => item.target?.Listed?.group !== 'China')
+      .map((item) => ({ ...item, tcp: null }));
+    traceRun.output.ipv6 = (traceRun.output.ipv6 ?? [])
+      .filter((item) => item.target?.Listed?.group !== 'China')
+      .map((item) => ({ ...item, tcp: null }));
+  }
+
+  const baseMeta = {
+    vendor: 'Mkcloud',
+    country: 'HK',
+    location: '广港 IX · 香港出口',
+    geo: { city: '香港', latitude: 22.27832, longitude: 114.17469 },
+    publishedAt: '2026-12-23',
+    testedAt: '2026-12-23 20:00 CST',
+    plans: [
+      {
+        name: 'GZ-HK IX Lite',
+        cpu: '2 vCPU',
+        memory: '2 GB',
+        disk: '20 GB SSD',
+        traffic: '500 GB @ 200 Mbps',
+        price: '¥99.00 / 月',
+        url: 'https://example.com/order',
+      },
+    ],
+    leasedLine: {
+      kind: 'ix',
+      access: 'cloud-front',
+      entryCity: '广州',
+      exitCity: '香港',
+      internalRttMs: 2.1,
+      frontProviders: ['阿里云', '腾讯云', '华为云'],
+      accessNote: '仅限云厂国内 BGP 连入',
+      ipDelivery: '双端独享 IPv4',
+      kycRequired: true,
+      exitOutboundOnly: true,
+    },
+    en: {
+      location: 'Guangzhou → Hong Kong IX (Hong Kong Exit)',
+      city: 'Hong Kong',
+      tags: ['KVM', 'IX', 'Leased Line'],
+      plans: [
+        {
+          name: 'GZ-HK IX Lite',
+          cpu: '2 vCPU',
+          memory: '2 GB',
+          disk: '20 GB SSD',
+          traffic: '500 GB @ 200 Mbps',
+          price: '¥99.00 / mo',
+          url: 'https://example.com/order',
+        },
+      ],
+      leasedLine: {
+        accessNote: 'Whitelisted domestic cloud BGP only',
+        ipDelivery: 'Dedicated entry + exit IPv4',
+      },
+    },
+  };
+
+  const rendered = renderBenchReport(llReport, baseMeta, {
+    assetSlug: 'fixture-mkcloud-ix',
+  });
+  assert.deepEqual(rendered.omittedSections, ['TCP 大包回程路由']);
+  assert(rendered.mdx.includes('### 专线接入与限制说明'));
+  assert(rendered.mdx.includes('| 专线类别与方向 | 广州 → 香港 · IX |'));
+  assert(
+    rendered.mdx.includes(
+      '需云厂商前置（阿里云 / 腾讯云 / 华为云）· 仅限云厂国内 BGP 连入',
+    ),
+  );
+  assert(rendered.mdx.includes('| 实测端内延迟 | 2.1 ms |'));
+  assert(rendered.mdx.includes('海外出口只出不进'));
+  assert(
+    String(rendered.frontmatter.en?.buyMarkdown ?? '').includes(
+      '### Leased-Line Ingress & Restrictions',
+    ),
+  );
+  assert(
+    String(rendered.frontmatter.en?.buyMarkdown ?? '').includes(
+      'Cloud Front-End (Alibaba Cloud / Tencent Cloud / Huawei Cloud)',
+    ),
+  );
+  assert(!rendered.mdx.includes('### 中国境内目标'));
+  assert(!rendered.mdx.includes('[object Object]'));
+  assert(
+    rendered.mdx.includes(
+      "  leasedLine:\n    accessNote: 'Whitelisted domestic cloud BGP only'\n    ipDelivery: 'Dedicated entry + exit IPv4'",
+    ),
+  );
+
+  // Negative 1: cloud-front without frontProviders must fail
+  assert.throws(
+    () =>
+      renderBenchReport(
+        llReport,
+        {
+          ...baseMeta,
+          leasedLine: {
+            ...baseMeta.leasedLine,
+            frontProviders: [],
+          },
+        },
+        { assetSlug: 'fixture-mkcloud-bad-providers' },
+      ),
+    /frontProviders/,
+  );
+
+  // Negative 2: raw IPv4, masked IPv4, and IPv6 literals inside leasedLine must fail
+  for (const leakedNote of [
+    '入口 120.79.18.22 直连',
+    '入口段 120.79.*.* 绑定白名单',
+    '入口 240e:978:1200::1 直连',
+  ]) {
+    assert.throws(
+      () =>
+        renderBenchReport(
+          llReport,
+          {
+            ...baseMeta,
+            leasedLine: {
+              ...baseMeta.leasedLine,
+              accessNote: leakedNote,
+            },
+          },
+          { assetSlug: 'fixture-mkcloud-ip-leak' },
+        ),
+      /IPv4 or IPv6 address literals/,
+    );
+  }
+
+  // Negative 3: dedicated report with leasedLine must fail
+  const dedReport = await readJson(
+    'tests/fixtures/bench/dedicated-v0.1.2.json',
+  );
+  assert.throws(
+    () =>
+      renderBenchReport(
+        dedReport,
+        {
+          ...baseMeta,
+          reviewType: 'dedicated',
+        },
+        { assetSlug: 'fixture-ded-leased-line' },
+      ),
+    /leasedLine is only supported on VPS reviews/,
+  );
+});

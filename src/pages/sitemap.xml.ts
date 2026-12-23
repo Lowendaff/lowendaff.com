@@ -5,6 +5,7 @@ import { buildTopicHubs } from '../lib/topic-hubs';
 import {
   buildBgpVpsHub,
   buildChinaRoutesHub,
+  buildLeasedLineVpsHub,
   buildNativeIpHub,
   buildPort25VpsHub,
   buildResidentialIpHub,
@@ -30,12 +31,18 @@ export const GET: APIRoute = async ({ site }) => {
   const zhStorageHub = siteIndexable ? buildStorageVpsHub(posts, 'zh') : null;
   const zhPort25Hub = siteIndexable ? buildPort25VpsHub(posts, 'zh') : null;
   const zhBgpHub = siteIndexable ? buildBgpVpsHub(posts, 'zh') : null;
+  const zhLeasedLineHub = siteIndexable
+    ? buildLeasedLineVpsHub(posts, 'zh')
+    : null;
   const enResHub = siteIndexable ? buildResidentialIpHub(posts, 'en') : null;
   const enNativeHub = siteIndexable ? buildNativeIpHub(posts, 'en') : null;
   const enCnHub = siteIndexable ? buildChinaRoutesHub(posts, 'en') : null;
   const enStorageHub = siteIndexable ? buildStorageVpsHub(posts, 'en') : null;
   const enPort25Hub = siteIndexable ? buildPort25VpsHub(posts, 'en') : null;
   const enBgpHub = siteIndexable ? buildBgpVpsHub(posts, 'en') : null;
+  const enLeasedLineHub = siteIndexable
+    ? buildLeasedLineVpsHub(posts, 'en')
+    : null;
   const latestAll = latestPostDate(posts);
   const latestExotic = latestPostDate(posts.filter(isExoticPost));
   const entries = siteIndexable
@@ -66,6 +73,10 @@ export const GET: APIRoute = async ({ site }) => {
         {
           path: '/bgp-vps/',
           lastmod: zhBgpHub?.lastmod || latestAll,
+        },
+        {
+          path: '/leased-line-vps/',
+          lastmod: zhLeasedLineHub?.lastmod || latestAll,
         },
         ...(posts.length ? [{ path: '/map/', lastmod: latestAll }] : []),
         ...(posts.length ? [{ path: '/tags/', lastmod: latestAll }] : []),
@@ -107,6 +118,10 @@ export const GET: APIRoute = async ({ site }) => {
         {
           path: '/en/bgp-vps/',
           lastmod: enBgpHub?.lastmod || latestAll,
+        },
+        {
+          path: '/en/leased-line-vps/',
+          lastmod: enLeasedLineHub?.lastmod || latestAll,
         },
         { path: '/en/map/', lastmod: latestAll },
         { path: '/en/tags/', lastmod: latestAll },
