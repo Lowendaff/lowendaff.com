@@ -488,6 +488,7 @@ const EXACT_CELLS_EN: Record<string, string> = {
   亚马逊: 'Amazon',
   美国Cogent通信公司: 'Cogent Communications',
   '美国Level 3通信公司': 'Level 3 / Lumen',
+  威瑞森通信: 'Verizon',
   '世纪互联（流明科技）': '21Vianet (Lumen)',
   巴帝电信: 'Bharti Airtel',
   特利亚电信公司: 'Telia / Arelion',
