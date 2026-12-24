@@ -29,7 +29,7 @@
 
 1Panel 已将宿主机 `/opt/1panel/www` 挂载到 OpenResty 的 `/www`，所以版本、根目录和相对链接均放在此挂载内。不要将 index 改为指向容器不可见的宿主机路径。通过 1Panel 编辑配置后，核查代理 include 和 index 软链接仍存在。
 
-`deploy/openresty-location.conf` 同时设置 server 级 `charset utf-8`（含 `text/plain`、`text/markdown` 等类型）、安全响应头（`X-Content-Type-Options: nosniff`、`Referrer-Policy`）、英文路径 404 错误页（`location /en/ { error_page 404 /en/404/index.html; }`，中文 `error_page 404 /404.html;` 已由 1Panel 站点外层配置提供）以及 `/_astro/`（一年 `immutable`）、`/flags/`（30 天）与 `/og/`（7 天）的静态缓存策略。`deploy/deploy.py` 要求 `404.html` 与 `en/404/index.html` 始终保持 `noindex,nofollow` 且不进入 `sitemap.xml`。静态文件响应头由 OpenResty 决定，不能依靠 Astro 源码里的 Response header；将该片段与 `deploy/deploy.py` 同步至服务器后先执行 OpenResty `-t`，成功再 reload。核验 `/llms.txt` 与 `/ai/reviews/*.md` 中文正常解码。自动 CI 产物发布不修改该服务器配置。
+`deploy/openresty-location.conf` 同时设置 server 级 `charset utf-8`（含 `text/plain`、`text/markdown` 等类型）、基于 `more_set_headers` 的全局安全头与 HTTP/3 `Alt-Svc` 声明（自动继承至所有静态目录与 404 错误页）、英文路径 404 错误页（`location /en/ { error_page 404 /en/404/index.html; }`，中文 `error_page 404 /404.html;` 已由 1Panel 站点外层配置提供）、`/ai/` 与 `/en/ai/` 的 `text/markdown` MIME 兜底，以及 `/_astro/`（一年 `immutable`）、`/flags/` 与 `/brand/`（30 天）、`/og/` 与 `/archive-assets/`（7 天）和 `/deployment.json`、`/search-index.json`（`no-cache`）的缓存策略。`deploy/deploy.py` 要求 `404.html` 与 `en/404/index.html` 始终保持 `noindex,nofollow` 且不进入 `sitemap.xml`。静态文件响应头由 OpenResty 决定，不能依靠 Astro 源码里的 Response header；将该片段与 `deploy/deploy.py` 同步至服务器后先执行 OpenResty `-t`，成功再 reload。核验 `/llms.txt` 与 `/ai/reviews/*.md` 中文正常解码。自动 CI 产物发布不修改该服务器配置。
 
 ## 检查与回退
 
