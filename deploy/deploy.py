@@ -171,6 +171,8 @@ def verify_site(directory, payload):
         if policy.redirect:
             continue
         expected = 'index,follow' if indexable else 'noindex,nofollow'
+        if relative in ('404.html', 'en/404/index.html'):
+            expected = 'noindex,nofollow'  # Error pages must never be indexed or listed in sitemap.
         if relative in ('tags/index.html', 'map/index.html') and policy.robots == ['noindex,nofollow']:
             expected = 'noindex,nofollow'  # Empty collections are not search landing pages.
         if policy.robots != [expected]:

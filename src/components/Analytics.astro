@@ -4,8 +4,16 @@ import { analyticsSchema, analyticsForPage } from '../lib/analytics';
 import { serializeJsonLd } from '../lib/seo';
 import { siteIndexable } from '../lib/site';
 
+interface Props {
+  pagePath?: string;
+}
+
 const config = analyticsSchema.parse(rawConfig);
-const providers = analyticsForPage(config, siteIndexable, Astro.url.pathname);
+const providers = analyticsForPage(
+  config,
+  siteIndexable,
+  Astro.props.pagePath ?? Astro.url.pathname,
+);
 ---
 
 {providers.length > 0 && (

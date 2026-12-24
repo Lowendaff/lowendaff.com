@@ -85,6 +85,10 @@ assert.equal(
 );
 assert.equal(new Set(urls).size, urls.length, 'Unique sitemap URLs');
 const pageSet = new Set(pages);
+const errorPages = new Set(['404.html', 'en/404/index.html']);
+for (const errFile of errorPages) {
+  assert(pageSet.has(errFile), `Missing static 404 error page: ${errFile}`);
+}
 const extractHreflangMap = (html) => {
   const map = new Map();
   for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
@@ -95,8 +99,10 @@ const extractHreflangMap = (html) => {
   }
   return map;
 };
-const urlToPageFile = (href) =>
-  `${decodeURIComponent(new URL(href).pathname.slice(1))}index.html`;
+const urlToPageFile = (href) => {
+  const pathname = decodeURIComponent(new URL(href).pathname.slice(1));
+  return pathname.endsWith('.html') ? pathname : `${pathname}index.html`;
+};
 const hreflangByFile = new Map();
 const expectedUrls = new Set();
 for (const file of pages) {
@@ -163,6 +169,7 @@ for (const file of pages) {
   );
   const policy =
     indexable &&
+    !errorPages.has(file) &&
     !(
       ['tags/index.html', 'map/index.html'].includes(file) &&
       !pages.some((path) => path.startsWith('reviews/'))

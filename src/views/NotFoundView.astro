@@ -1,0 +1,389 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
+import { localePath, ui, type Locale } from '../lib/i18n';
+import { getPublishedPosts } from '../lib/posts';
+import { getRecords } from '../lib/records';
+import { buildTopicHubs } from '../lib/topic-hubs';
+import '../styles/not-found.css';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? 'zh';
+const isEn = locale === 'en';
+const t = ui(locale);
+
+const posts = await getPublishedPosts({ honorPinned: false });
+const { typeHubs, vendorHubs, countryHubs } = buildTopicHubs(posts, locale);
+const recentRecords = getRecords(posts, locale)
+  .filter((item) => !item.external)
+  .sort((a, b) => a.chronoRank - b.chronoRank)
+  .slice(0, 4);
+
+const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
+const exoticHref = localePath('/exotic/', locale);
+const mapHref = localePath('/map/', locale);
+const tagsHref = localePath('/tags/', locale);
+const methodologyHref = localePath('/methodology/', locale);
+
+const canonicalPath = isEn ? '/en/404/' : '/404.html';
+const alternatePath = isEn ? '/404.html' : '/en/404/';
+const defaultDisplayPath = canonicalPath;
+
+const pageTitle = isEn ? '404 · Page Not Found' : '404 · 找不到这个页面';
+const seoTitle = isEn
+  ? '404 Page Not Found · LowEndAFF'
+  : '404 找不到页面 · LowEndAFF';
+const pageDesc = isEn
+  ? 'The requested URL does not exist on LowEndAFF. Search published VPS and dedicated server benchmarks or browse by provider and region.'
+  : '你访问的页面不存在或属于未迁移的早期旧链接。可通过全站搜索或专题目录查阅已发布的 VPS 与独立服务器实测记录。';
+
+const directoryLinks = [
+  {
+    href: topicsHref,
+    icon: 'layout-grid-line',
+    label: t.navTopics,
+    count: undefined as number | undefined,
+  },
+  ...typeHubs.map((hub) => ({
+    href: hub.path,
+    icon: hub.key === 'dedicated' ? 'server-2-line' : 'server-line',
+    label: hub.title,
+    count: hub.posts.length,
+  })),
+  {
+    href: exoticHref,
+    icon: 'planet-line',
+    label: t.navExotic,
+    count: undefined,
+  },
+  {
+    href: mapHref,
+    icon: 'earth-2-line',
+    label: t.navMap,
+    count: undefined,
+  },
+  {
+    href: tagsHref,
+    icon: 'tag-line',
+    label: t.navTags,
+    count: undefined,
+  },
+  {
+    href: methodologyHref,
+    icon: 'terminal-box-line',
+    label: isEn ? 'Methodology' : '测评方法',
+    count: undefined,
+  },
+];
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  seoTitle={seoTitle}
+  description={pageDesc}
+  active=""
+  noindex={true}
+  isErrorPage={true}
+  canonicalPath={canonicalPath}
+  alternatePath={alternatePath}
+>
+  <div class="shell not-found-stage" data-not-found-page>
+    <section class="panel not-found-sheet" aria-labelledby="not-found-title">
+      <header class="not-found-header">
+        <div class="not-found-title-row">
+          <h1 id="not-found-title">
+            {isEn ? 'Page Not Found' : '找不到这个页面'}
+          </h1>
+          <span class="not-found-badge mono" translate="no">
+            <span class="not-found-dot" aria-hidden="true"></span>
+            <span>HTTP 404</span>
+          </span>
+        </div>
+
+        <p class="not-found-lead">
+          {isEn
+            ? 'The link you followed does not match any published page on LowEndAFF, or points to an unmigrated legacy URL. Search all server benchmarks by provider, region, or plan, or continue from the directories below.'
+            : '你访问的地址不存在，或属于未迁移的早期旧版链接。你可以直接搜索商家、地区与机型，或从下方目录继续查阅实测记录。'}
+        </p>
+      </header>
+
+      <figure class="terminal not-found-terminal">
+        <figcaption>
+          <span class="terminal-icon">
+            <Icon name="route-line" size={16} />
+          </span>
+          <span class="mono" translate="no">
+            nexttrace --http 404
+          </span>
+          <small>{isEn ? 'Route Diagnostic' : '路径诊断'}</small>
+        </figcaption>
+
+        <ol
+          class="not-found-hops mono"
+          aria-label={
+            isEn ? 'HTTP 404 route diagnostic' : 'HTTP 404 路径诊断摘要'
+          }
+        >
+          <li class="not-found-hop">
+            <span class="not-found-hop-num" translate="no">
+              01
+            </span>
+            <span class="not-found-hop-rtt" translate="no">
+              0.4 ms
+            </span>
+            <span class="not-found-hop-node" translate="no">
+              client -&gt; lowendaff.com
+            </span>
+            <span class="not-found-hop-note">
+              <span class="not-found-hop-ok">
+                <span class="not-found-hop-ok-dot" aria-hidden="true"></span>
+                <span>
+                  {isEn ? 'TLS 1.3 · Edge reachable' : 'TLS 1.3 · 站点连接正常'}
+                </span>
+              </span>
+            </span>
+          </li>
+          <li class="not-found-hop">
+            <span class="not-found-hop-num" translate="no">
+              02
+            </span>
+            <span class="not-found-hop-rtt" translate="no">
+              1.1 ms
+            </span>
+            <span class="not-found-hop-node" translate="no">
+              static-archive / router
+            </span>
+            <span class="not-found-hop-note">
+              {isEn ? 'Permalink index lookup' : '静态归档索引检索'}
+            </span>
+          </li>
+          <li class="not-found-hop is-dead">
+            <span class="not-found-hop-num" translate="no">
+              03
+            </span>
+            <span class="not-found-hop-rtt" translate="no">
+              * * *
+            </span>
+            <span class="not-found-hop-node">
+              <code
+                class="not-found-target-path"
+                data-not-found-path
+                translate="no"
+              >
+                {defaultDisplayPath}
+              </code>
+            </span>
+            <span class="not-found-hop-note not-found-hop-err">
+              {isEn
+                ? 'ENOENT · Target page not found'
+                : 'ENOENT · 目标页面不存在'}
+            </span>
+          </li>
+        </ol>
+
+        <div class="terminal-footer not-found-terminal-footer">
+          <span class="not-found-terminal-meta">
+            {isEn
+              ? 'Published review permalinks are permanently frozen without legacy redirects.'
+              : '站内已发布测评链接永久固定，不设旧版地址自动跳转。'}
+          </span>
+          <button
+            type="button"
+            class="copy-button"
+            data-copy-broken-path
+            data-copy-value={defaultDisplayPath}
+            data-label-default={isEn ? 'Copy Path' : '复制路径'}
+            data-label-copied={isEn ? 'Copied' : '已复制'}
+            aria-label={isEn ? 'Copy requested path' : '复制当前请求路径'}
+          >
+            <Icon name="copy-2-line" size={14} />
+            <span data-copy-broken-label>
+              {isEn ? 'Copy Path' : '复制路径'}
+            </span>
+          </button>
+          <span
+            class="sr-only"
+            data-copy-broken-status
+            aria-live="polite"
+          ></span>
+        </div>
+      </figure>
+
+      <div class="not-found-actions">
+        <button
+          type="button"
+          class="button primary"
+          data-search-open
+          aria-haspopup="dialog"
+          aria-controls="site-search-dialog"
+        >
+          <Icon name="search-line" size={16} />
+          <span>{isEn ? 'Search All Benchmarks' : '搜索全站测评'}</span>
+          <kbd class="not-found-kbd" data-search-kbd translate="no">
+            ⌘K
+          </kbd>
+        </button>
+        <a class="button secondary" href={homeHref}>
+          <Icon name="book-2-line" size={16} />
+          <span>{isEn ? 'Back to Home' : '返回测评首页'}</span>
+        </a>
+      </div>
+
+      <section
+        class="not-found-section"
+        aria-labelledby="not-found-dirs-heading"
+      >
+        <div class="not-found-section-head">
+          <h2 id="not-found-dirs-heading">
+            {isEn ? 'Browse Benchmark Directories' : '常用导航目录'}
+          </h2>
+          {posts.length > 0 && (
+            <span class="subtle-label mono">
+              {isEn
+                ? `${posts.length} reviews · ${vendorHubs.length} providers · ${countryHubs.length} regions`
+                : `${posts.length} 篇实测 · ${vendorHubs.length} 家服务商 · ${countryHubs.length} 个国家/地区`}
+            </span>
+          )}
+        </div>
+
+        <div class="not-found-dir-list">
+          {directoryLinks.map((item) => (
+            <a class="tag not-found-dir-link" href={item.href}>
+              <Icon name={item.icon} size={15} />
+              <span>{item.label}</span>
+              {typeof item.count === 'number' && (
+                <span class="not-found-dir-count mono">{item.count}</span>
+              )}
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {recentRecords.length > 0 && (
+        <section
+          class="not-found-section"
+          aria-labelledby="not-found-recent-heading"
+        >
+          <div class="not-found-section-head">
+            <h2 id="not-found-recent-heading">
+              {isEn ? 'Latest Published Benchmarks' : '最新发布的实测记录'}
+            </h2>
+            <a class="not-found-all-link" href={homeHref}>
+              <span>{isEn ? 'All reviews' : '查看全部'}</span>
+              <Icon name="arrow-right-line" size={14} />
+            </a>
+          </div>
+
+          <div class="not-found-recent-list">
+            {recentRecords.map((item) => (
+              <a class="not-found-recent-row" href={item.href}>
+                <span class="not-found-recent-main">
+                  <Flag code={item.country} size={15} />
+                  <span class="not-found-recent-title">{item.title}</span>
+                </span>
+                <span class="not-found-recent-meta">
+                  <span class="tag not-found-type-pill" translate="no">
+                    {item.reviewTypeLabel}
+                  </span>
+                  <time
+                    class="not-found-recent-date mono"
+                    datetime={item.publishedAt}
+                  >
+                    {item.publishedAt}
+                  </time>
+                  <Icon
+                    name="arrow-right-line"
+                    size={15}
+                    class="not-found-recent-arrow"
+                  />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </section>
+  </div>
+
+  <script is:inline>
+    (() => {
+      try {
+        const pathEl = document.querySelector('[data-not-found-path]');
+        const copyBtn = document.querySelector('[data-copy-broken-path]');
+        const copyLabel = document.querySelector('[data-copy-broken-label]');
+        const copyStatus = document.querySelector('[data-copy-broken-status]');
+
+        const params = new URLSearchParams(window.location.search);
+        const fromParam = params.get('from');
+        const isDirect404 =
+          window.location.pathname === '/404.html' ||
+          window.location.pathname === '/404/' ||
+          window.location.pathname === '/404' ||
+          window.location.pathname === '/en/404.html' ||
+          window.location.pathname === '/en/404/' ||
+          window.location.pathname === '/en/404';
+
+        const rawSource =
+          fromParam && fromParam.startsWith('/')
+            ? fromParam
+            : window.location.pathname +
+              window.location.search +
+              window.location.hash;
+        let displayPath = rawSource;
+        try {
+          displayPath = decodeURI(rawSource);
+        } catch {}
+
+        if (displayPath && pathEl) {
+          pathEl.textContent = displayPath;
+        }
+        if (displayPath && copyBtn) {
+          copyBtn.setAttribute('data-copy-value', displayPath);
+        }
+
+        // Preserve original broken path across manual language switching
+        if (!isDirect404 || (fromParam && fromParam.startsWith('/'))) {
+          document.querySelectorAll('a[data-set-locale]').forEach((anchor) => {
+            try {
+              const url = new URL(
+                anchor.getAttribute('href') || '',
+                window.location.origin,
+              );
+              url.searchParams.set('from', displayPath);
+              anchor.setAttribute('href', url.pathname + url.search);
+            } catch {}
+          });
+        }
+
+        if (copyBtn) {
+          let timer = 0;
+          copyBtn.addEventListener('click', async () => {
+            const value =
+              copyBtn.getAttribute('data-copy-value') ||
+              window.location.pathname;
+            const copiedText =
+              copyBtn.getAttribute('data-label-copied') || 'Copied';
+            const defaultText =
+              copyBtn.getAttribute('data-label-default') || 'Copy Path';
+            try {
+              await navigator.clipboard.writeText(value);
+              if (copyLabel) copyLabel.textContent = copiedText;
+              if (copyStatus) copyStatus.textContent = copiedText;
+              window.clearTimeout(timer);
+              timer = window.setTimeout(() => {
+                if (copyLabel) copyLabel.textContent = defaultText;
+                if (copyStatus) copyStatus.textContent = '';
+              }, 1800);
+            } catch {}
+          });
+        }
+      } catch {}
+    })();
+  </script>
+</BaseLayout>

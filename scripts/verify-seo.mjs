@@ -2512,3 +2512,10 @@ test('Storage VPS, Port 25 Open VPS, strict BGP Session VPS, and VPS Topics dire
   );
   assert.ok(llEn.description.length <= 160);
 });
+
+test('Bilingual 404 error page paths map cleanly across locales without trailing-slash drift', () => {
+  assert.equal(localeFromPathname('/404.html'), 'zh');
+  assert.equal(localeFromPathname('/en/404/'), 'en');
+  assert.equal(defaultAlternatePath('/404.html', 'zh'), '/en/404.html');
+  assert.equal(defaultAlternatePath('/en/404/', 'en'), '/404/');
+});

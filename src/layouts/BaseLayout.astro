@@ -47,6 +47,8 @@ interface Props {
   markdownAlternate?: string;
   locale?: Locale;
   alternatePath?: string;
+  canonicalPath?: string;
+  isErrorPage?: boolean;
 }
 
 const {
@@ -62,18 +64,21 @@ const {
   markdownAlternate,
   locale: localeProp,
   alternatePath,
+  canonicalPath,
+  isErrorPage = false,
 } = Astro.props;
 
-const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
+const effectivePath = canonicalPath ?? Astro.url.pathname;
+const effectiveNoindex = noindex || isErrorPage;
+const locale: Locale = localeProp ?? localeFromPathname(effectivePath);
 const isEn = locale === 'en';
 const t = ui(locale);
 const description = Astro.props.description ?? SITE_DESCRIPTIONS[locale];
 
-const pairPath =
-  alternatePath ?? defaultAlternatePath(Astro.url.pathname, locale);
-const zhPath = isEn ? pairPath : Astro.url.pathname;
-const enPath = isEn ? Astro.url.pathname : pairPath;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const pairPath = alternatePath ?? defaultAlternatePath(effectivePath, locale);
+const zhPath = isEn ? pairPath : effectivePath;
+const enPath = isEn ? effectivePath : pairPath;
+const canonical = new URL(effectivePath, Astro.site);
 const zhUrl = new URL(zhPath, Astro.site);
 const enUrl = new URL(enPath, Astro.site);
 
@@ -154,7 +159,10 @@ const navItems = [
 ---
 
 <!doctype html>
-<html lang={HTML_LANG[locale]}>
+<html
+  lang={HTML_LANG[locale]}
+  data-error-page={isErrorPage ? '404' : undefined}
+>
   <head>
     {import.meta.env.DEV && import.meta.env.PUBLIC_FIGMA_CAPTURE === 'true' && (
       <script
@@ -194,7 +202,9 @@ const navItems = [
     />
     <meta
       name="robots"
-      content={siteIndexable && !noindex ? 'index,follow' : 'noindex,nofollow'}
+      content={
+        siteIndexable && !effectiveNoindex ? 'index,follow' : 'noindex,nofollow'
+      }
     />
     <link rel="canonical" href={canonical} />
     <link
@@ -218,7 +228,7 @@ const navItems = [
       title={isEn ? 'LowEndAFF (English)' : 'LowEndAFF'}
       href={rssPath}
     />
-    {siteIndexable && !noindex && (
+    {siteIndexable && !effectiveNoindex && (
       <link
         rel="alternate"
         type="text/plain"
@@ -228,7 +238,7 @@ const navItems = [
         href={llmsPath}
       />
     )}
-    {siteIndexable && !noindex && markdownAlternate && (
+    {siteIndexable && !effectiveNoindex && markdownAlternate && (
       <link
         rel="alternate"
         type="text/markdown"
@@ -283,11 +293,12 @@ const navItems = [
     )}
     <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
     <title>{pageTitle}</title>
-    <Analytics />
+    <Analytics pagePath={effectivePath} />
     <script is:inline>
-      // 1) Browser language detection & saved preference redirect (skipping crawlers/WebDriver).
+      // 1) Browser language detection & saved preference redirect (skipping crawlers/WebDriver/error pages).
       (() => {
         try {
+          if (document.documentElement.dataset.errorPage) return;
           if (navigator.webdriver) return;
           const ua = navigator.userAgent || '';
           if (
