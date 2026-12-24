@@ -469,6 +469,8 @@ const EXACT_CELLS_EN: Record<string, string> = {
   '中国联通/骨干网': 'China Unicom Backbone',
   '联通/骨干网': 'China Unicom Backbone',
   '中国联通（香港）': 'China Unicom (HK)',
+  '中国联通 CUII': 'China Unicom CUII',
+  '联通 CUII': 'China Unicom CUII',
   'chinaunicom.cn 联通 CUII': 'China Unicom CUII',
   中国移动: 'China Mobile',
   '中国移动/基站WiFi': 'China Mobile',
