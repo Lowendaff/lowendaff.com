@@ -7,7 +7,7 @@ description:
   ONLY for VPS / 云主机 / 虚拟机 / 容器 reviews (reviewType=vps), never for bare-metal Dedicated
   Servers (use lowendaff-dedicated-review instead). Triggers when the user provides
   a VPS benchmark JSON report, multi-tier VPS plans, affiliate links, Residential IP / Native IP / Premium Network classification, or VPS verdicts
-  (VPS 测试记录、云主机测评、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、家宽 residentialIp 人工核验、多源地理位置对照、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
+  (VPS 测试记录、云主机测评、官网实际套餐/产品线命名核验、套餐表格、%st/%si 折线图、原生 IP/广播 IP 权威核验、家宽 residentialIp 人工核验、多源地理位置对照、原生/DNS 流媒体解锁、TCP 延迟测试、三网回程路由).
 tags:
   - lowendaff
   - vps
@@ -28,9 +28,14 @@ tags:
 收到 JSON 报告或商家素材后，先从报告提取客观虚拟化/时间字段，再核对以下社论参数（缺项或存疑时先向用户确认，**切勿猜测坐标或擅自冻结标题**）：
 
 1. **标题与固定链接（极其关键）**：
-   - 标准格式：`{Vendor} {地区} {系列/机型} VPS 测试记录`（如 `GoMami 香港 HKG.Turin VPS 测试记录`）。
+   - 标准格式：`{Vendor} {地区} {官网实际产品线/套餐名} VPS 测试记录`（如 `GoMami 香港 HKG.Turin VPS 测试记录`、`NNC 日本东京 TYO LITE VPS 测试记录`、`Zouter 日本东京 JP BGP Global - Standard VPS 测试记录`、`Melbicom 阿联酋富查伊拉 KVM-1-FJR VPS 测试记录`）；若官网套餐名本身已以 `VPS ` 开头（如 `VPS Micro`、`VPS S`、`VPS I`、`VPS 1 v26`），写 `{Vendor} {地区} {VPS 套餐名} 测试记录`（如 `AVS ISP 阿尔巴尼亚地拉那 VPS Micro 测试记录`），英文对应写 `{Vendor} {City[, Country]} {VPS Plan} Benchmark Review`，避免出现 `VPS ... VPS` 叠词。
+   - **官网实际产品线 / 套餐命名核验铁律（必查官网下单页，严禁凭印象简写或混用）**：
+     - 拟定 `title` 与 `en.title` 前，**必须**对照商家官网订购页、Deploy 控制台或商品分组 API 核实真实在售命名。标题不仅在首次 `draft: false` 发布时永久冻结 URL，还会由 `src/lib/vendor-hub-summary.ts` 的 `extractSeriesLabel()` 自动提取 `seriesLabel` 展示在商家聚合页（`/vendors/{slug}/`）、国家聚合页（`/countries/{code}/`）、`/vps/` 及各专题对比表中：
+       1. **多产品线 / 多区域分组商家保留完整官方系列标识**：严禁擅自截断区域前缀或子系列后缀——例如 NNC 必须写完整分组名 `TYO STD` / `TYO LITE` / `LAX LITE` / `LAX PRO` / `SG LITE` / `TW LITE`（严禁简写为裸 `STD` 或 `LITE`）；Zouter 必须写明子系列 `JP BGP Global - Standard` / `HK BGP Global - Standard`（以区分同区的 `Plus` / `Performance` / `Storage`）；Evoxt 多城同系产品统一按官网命名写 `Premium Network`（严禁同一商家混出 `Premium` 与 `Malaysia Premium` 等不一致写法）；DMIT 写完整系列如 `LAX.AS3.Pro` / `LAX.AS3.T1`；RackGenius 写 `Value KVM`、Lazco 写 `Compute`、IP ServerOne 写 `NovaCloud`、NetFront 写 `Zone C SSD`。
+       2. **无独立系列名的单系列商城填实测套餐 / SKU 名**：当商家某地区商城未划分多条子产品线、仅按档位或 SKU 命名时，标题应写入**实际测试的具体套餐名 / SKU**（如 Melbicom `KVM-1-FJR`、AVS ISP `VPS Micro`、Astra Cloud / Datascale `Nano`、CCIHosting `VPS S`、LinkData `LS 2x4`、MetroVPS `Cloud Mastery`、Servitro `$1 Server`、VIAFACIL `VPS 1 v26`、Nexroute `Lite`）。仅当商家全站为无套餐名的纯弹性自定义滑块计费（如 MAXKO Hosting 萨拉热窝）或无型号历史测试机时，才省略套餐名字段。
+       3. **`extractSeriesLabel()` 提取对齐与防城市重复契约**：`extractSeriesLabel()` 依次剥离 `{vendor}`、末尾 `(?:VPS\s*)?(?:Benchmark Review|Server Benchmark Review|测试记录|测评记录|实测记录)` 及开头的 `{location}` / `{city}`，仅当剩余字符串长度在 **`1–26` 字符**内时作为聚合表 `seriesLabel` 徽标（超出 `26` 字符会被忽略）。中文 `title` 中紧跟 `{Vendor}` 的 `{地区}` 用词须与 Frontmatter `location` 对齐（如 `location: '波黑萨拉热窝'` 则标题写 `波黑萨拉热窝` 而非全称 `波斯尼亚和黑塞哥维那萨拉热窝`）；英文 `en.title` 中紧跟 `{Vendor}` 的地区前缀必须严格采用与 `en.location` 一致的 **`City, Country` 顺序**（如 `Melbicom Fujairah, UAE KVM-1-FJR VPS Benchmark Review`，**严禁**倒写成 `UAE Fujairah`，否则城市名无法被剥离而在对比表出现 `Fujairah Fujairah KVM-1-FJR` 重复）；若官方套餐名已自带英文城市前缀（如 `Taipei Premium`、`Amsterdam Premium`），英文标题直接写 `TCSCloud Taipei Premium VPS Benchmark Review` 以免城市名重复。
    - **输入法错别字检查**：一旦以 `draft: false` 提交，`/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/` 即被 CI 永久冻结且全站禁止 301/别名跳转。若发现疑似拼音误输（如“香港”误输为“相关”），必须在生成正式链接前确认修正。
-   - **已发布文章重跑更新规则**：若对已上线的 `draft: false` 测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式锁定原 `permalink` 与原 `publishedAt`，并增补 `updatedAt: 'YYYY-MM-DD'`，绝不可因 `testedAt` 日期变化而改动已冻结 URL。
+   - **已发布文章重跑更新与标题修订规则**：若对已上线的 `draft: false` 测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式锁定原 `permalink` 与原 `publishedAt`，并增补 `updatedAt: 'YYYY-MM-DD'`，绝不可因 `testedAt` 日期变化而改动已冻结 URL；若仅统一或修正已上线文章的套餐命名，**只能修改 `title` 与 `en.title`，绝对禁止改动已冻结的 `permalink` 与 `en.permalink`**。
    - **国旗与产品 Emoji 规则**：标题中不写国旗 Emoji（页头与列表由 `country` 自动渲染 `@iconify-json/flagpack` 矢量国旗）；套餐名称或特性中的产品标识 Emoji（如 `🌋HKG.Turin.Mini`、`Windows-ready ⊞`）**必须完整保留**。
    - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `筋斗雲`、`MEJIRO Network`、`Evoxt`）；纯中文商家名若需纯 ASCII 英文品牌名与聚合页 slug，须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册（如 `物语云: 'WuyuIDC'`、`筋斗雲: 'Nimbus'`）。
    - **双语 SEO 标题与摘要（`description` / `en.title` / `en.description`）**：`en.title` 须自然包含商家名、城市/系列与 `VPS Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 以避免 SERP 截断，浓缩起步价、核心硬件/IOPS、RIR 原生/广播 IP 属性及回程/解锁结论。润色已发布文章的 `title` / `en.title` 或 `description` / `en.description` 时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。

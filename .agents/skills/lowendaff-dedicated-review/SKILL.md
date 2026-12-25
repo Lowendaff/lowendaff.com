@@ -7,7 +7,7 @@ description:
   / 母鸡 / 单板物理机 reviews (reviewType=dedicated), never for VPS / VMs (use lowendaff-vps-review
   instead). Triggers when the user provides a dedicated server benchmark JSON report,
   bare-metal server offer/specs, IPMI/RAID/SMART details, or dedicated server verdicts
-  (独立服务器测试记录、独服测评、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生 IP/广播 IP 权威核验、多源地理位置对照、原生/DNS 解锁、TCP 延迟测试).
+  (独立服务器测试记录、独服测评、官网实际套餐/实例型号命名核验、物理机验机、SMBIOS 内存插槽、SMART 硬盘健康、NUMA、原生 IP/广播 IP 权威核验、多源地理位置对照、原生/DNS 解锁、TCP 延迟测试).
 tags:
   - lowendaff
   - dedicated-server
@@ -28,9 +28,13 @@ tags:
 收到裸机 JSON 报告与商家配置后，先核对报告中的物理硬件探测结果（`system.hardware`、`system.storage`、`disk.health`、`system.cards`、`memory.numa`），再确认以下社论信息（存疑或缺失时先向用户确认，**切勿猜测坐标或擅自冻结标题**）：
 
 1. **标题与固定链接（极其关键）**：
-   - 标准格式：`{Vendor} {地区} {CPU型号/系列} 独立服务器测试记录`，盲盒或特价活动机可写 `{Vendor} {地区} 独立服务器盲盒测试记录`。
+   - 标准格式：`{Vendor} {地区} {官网实际套餐名/实例型号或CPU型号} 独立服务器测试记录`，盲盒或特价活动机可写 `{Vendor} {地区} 独立服务器盲盒测试记录`。
+   - **官网实际套餐 / 实例型号命名优先规则与聚合页 `seriesLabel` 对齐**：
+     - 拟定 `title` 与 `en.title` 前，**必须**先核查商家官网独服订购页的实际商品命名：
+       1. **优先采用官网标准化套餐名 / 实例代号**：若商家商城使用明确的实例系列或套餐型号（如 `物语云 中国宁波电信 通用实例B3 独立服务器测试记录` / `WuyuIDC Ningbo, China Telecom B3 Dedicated Server Benchmark Review`、`MEJIRO Network 香港 ARM 独立服务器测试记录`），优先写入官网实际套餐/机型名称；仅当商家直接以裸硬件配置上架、无独立套餐代号时，才退回使用核心 CPU 型号（如 `E-2388G`）或 `独立服务器盲盒`。
+       2. **`extractSeriesLabel()` 提取对齐与防地区重复**：商家聚合页（`/vendors/{slug}/`）与 `/dedicated/` 列表通过 `src/lib/vendor-hub-summary.ts` 的 `extractSeriesLabel()` 剥离 `{vendor}`、地区前缀与末尾修饰词后提取长度 **`≤ 26` 字符**的型号徽标。中文标题地区前缀须与 `location` 对齐，英文 `en.title` 地区前缀必须采用与 `en.location` 一致的 **`City, Country` 顺序**（严禁倒写为 `Country City` 导致城市名残留重复）。
    - **输入法错别字检查**：一旦以 `draft: false` 提交，`/reviews/{规范化中文标题}-{测试日期YYYYMMDD}/` 即被 CI 永久冻结且全站禁止 301/别名跳转，生成正式链接前务必复核中文用字。
-   - **已发布文章重跑更新规则**：若对已上线的 `draft: false` 独服测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式保留原 `permalink` 与原 `publishedAt`，并填写 `updatedAt: 'YYYY-MM-DD'`。
+   - **已发布文章重跑更新与标题修订规则**：若对已上线的 `draft: false` 独服测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式保留原 `permalink` 与原 `publishedAt`，并填写 `updatedAt: 'YYYY-MM-DD'`；若仅修正已上线文章的套餐/实例命名，**只能修改 `title` 与 `en.title`，绝对禁止改动已冻结的 `permalink` 与 `en.permalink`**。
    - **国旗与产品 Emoji 规则**：标题中不重复写国旗 Emoji（页头由 `country` 自动渲染矢量国旗）；商家机型或方案自带的标识 Emoji 原样保留。
    - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`，同商家同时拥有 VPS 与独服测评时自动标注类型徽标并汇总横向跑分表）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `MEJIRO Network`、`物语云`）；纯中文商家名须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册英文品牌名以生成纯 ASCII 聚合页 slug。
    - **双语 SEO 标题、摘要与购买摘要（`price` / `terms` / `en.description`）**：`en.title` 自然包含商家名、地区、核心硬件与 `Dedicated Server Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 防 SERP 截断；推荐填写清晰的 `price` / `en.price` 与 `terms` / `en.terms`（计费方向、IPMI 权限、退款/换盘条款、付款方式），供商家聚合页直接提取购买要点。润色已发布文章的标题或摘要时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
