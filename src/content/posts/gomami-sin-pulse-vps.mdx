@@ -7,7 +7,7 @@ draft: false
 pinned: true
 permalink: '/reviews/gomami-新加坡-sin-pulse-vps-测试记录-20261130/'
 title: 'GoMami 新加坡 SIN.Pulse VPS 测试记录'
-description: '实测机型为 GoMami 新加坡 SIN.Pulse.Mini（2 vCPU AMD EPYC 7663、4 GB 内存、60 GB NVMe、1000 GB @ 1 Gbps，月付 $49；入门 Nano $29/月起）。三网回程分走电信 CTGNet AS23764、联通 CUG AS10099 与移动 CMIN2 AS58807，泰尔对华上行达 268–904 Mbps，双 0 分低风险新加坡广播 IP（GeoIP 全票定位新加坡）直连解锁 Netflix、Disney+ 等主流流媒体，支持信用卡、Stripe 支付宝与加密货币。'
+description: 'GoMami 新加坡 SIN.Pulse 实测（$29/月起，实测 Mini $49）：EPYC 7663，%st 0.05%，4K 5.6 万 IOPS，0 分新加坡广播 IP 解流媒体，CTGNet/CMIN2 精品回程 + 联通 CUG 转 4837 直连。'
 author: 'jam'
 publishedAt: '2026-11-30'
 updatedAt: '2026-12-01'
@@ -29,7 +29,7 @@ verdict: 'GoMami 新加坡 SIN.Pulse 比此前香港 HKG.Turin 入手门槛更�
 en:
   permalink: '/en/reviews/gomami-singapore-sin-pulse-vps-benchmark-review-20261130/'
   title: 'GoMami Singapore SIN.Pulse VPS Benchmark Review'
-  description: 'GoMami Singapore SIN.Pulse VPS ($29/mo, Mini $49): 2x EPYC 7663, 0.05% steal, 0-risk SG Broadcast IP (SG Netflix/Disney+), CTGNet, CUG & CMIN2 return.'
+  description: 'GoMami Singapore SIN.Pulse VPS ($29/mo, Mini $49): 2x EPYC 7663, 0.05% steal, 56k 4K IOPS, 0-risk SG Broadcast IP, CTGNet/CMIN2 premium + CUG->4837 return.'
   location: 'Singapore'
   city: 'Singapore'
   tags: ['Singapore', 'EPYC', 'China Optimized', 'Streaming Unlock']
@@ -68,7 +68,7 @@ en:
     In exchange, the Singapore host node is even quieter—CPU steal (`%st`) averaged 0.05% and peaked at 0.78% across 36 minutes and 435 samples (versus 0.44% mean / 7.08% peak on Hong Kong Turin). NVMe fio reached 56,452 / 56,601 IOPS (~221 MiB/s, versus >116k 4K IOPS in Hong Kong) in 4K random R/W and 1.64 / 1.75 GiB/s in 1M sequential R/W, plenty for web hosting, databases, or high-concurrency relay traffic.
 
 
-    Originated under `AS36002` (RPKI `valid`), Mainland China return paths (identical across ICMP and 1024-byte TCP probes) split onto each carrier's premium network: **China Telecom enters CTGNet `AS23764` in Singapore** (handing off to `AS4809` in Guangzhou at ~45.3 ms and carrying Beijing/Shanghai 163 traffic over `AS23764` too), **China Unicom rides CUG `AS10099` straight from Singapore** into `AS9929` or Guangzhou `AS4837`, and **China Mobile sends all CMNET and CMIN2 targets directly onto CMIN2 `AS58807`**.
+    Originated under `AS36002` (RPKI `valid`), Mainland China return paths (identical across ICMP and 1024-byte TCP probes) pair dual-carrier Telecom/Mobile premium routing with direct CUG Unicom handoff: **China Telecom enters CTGNet `AS23764` in Singapore** (handing off to `AS4809` in Guangzhou at ~45.3 ms and carrying Beijing/Shanghai 163 traffic over `AS23764` too), **China Mobile sends all CMNET and CMIN2 targets directly onto CMIN2 `AS58807`**, and **China Unicom rides international CUG `AS10099` straight from Singapore** (handing off to Guangzhou `AS4837` on standard 169 targets and `AS9929` on dedicated 9929 probes).
 
 
     All 9 Beijing/Shanghai/Guangzhou CAICT speedtest nodes completed (unlike Hong Kong's earlier run where Mobile upload probes timed out), pushing **904.18 Mbps to Guangzhou Mobile, 865.89 Mbps to Guangzhou Telecom, 531–628 Mbps to Beijing/Shanghai Telecom & Mobile, and 268–432 Mbps to Unicom** outbound on the 1 Gbps port. Local Cloudflare SIN hit `942.88 / 1000.74 Mbps` (Bufferbloat Grade A) and 4-thread Apple CDN pulled `950.60 Mbps` down, confirming unthrottled international ingress alongside ~21 Mbps (`20.7–21.6 Mbps`) shaping on Mainland China-to-VPS uploads.
@@ -110,7 +110,7 @@ CPU 比香港退一代：香港 `HKG.Turin` 采用 Zen 5 AMD EPYC 9575F（Geekbe
 
 新加坡母鸡负载更轻，全程 36 分钟 435 次采样中 CPU 抢占（`%st`）均值仅 0.05%、峰值 0.78%（优于香港实测均值 0.44% / 峰值 7.08%）。NVMe 盘 fio 4K 随机读写 56,452 / 56,601 IOPS（约 221 MiB/s，香港为 11.6 万+ IOPS）、1M 顺序读写 1.64 / 1.75 GiB/s，跑常规建站、数据库或高并发转发都够用。
 
-机器宣告自有 `AS36002`（RPKI `valid`），回国回程（ICMP 与 1024B TCP 大包路径一致）三网分走精品网：**电信直入 CTGNet `AS23764`**（广州 CN2 对接 `AS4809` 约 45.3 ms，京沪 163 也全程走 `AS23764` 入境），**联通直走 CUG `AS10099`**（9929 直进精品网、4837 直连广州入境），**移动全线直走 CMIN2 `AS58807`**。
+机器宣告自有 `AS36002`（RPKI `valid`），回国回程（ICMP 与 1024B TCP 大包路径一致）为电信与移动双网精品回程、联通经境外 CUG 直连：**电信直入 CTGNet `AS23764`**（广州 CN2 对接 `AS4809` 约 45.3 ms，京沪 163 也全程走 `AS23764` 入境），**移动全线直走 CMIN2 `AS58807`**，**联通经境外子公司 CUG `AS10099`**（普通 169 入境交接广州 `AS4837` 直连，专属 9929 目标进 `AS9929`）。
 
 泰尔北上广三网 9 个节点全部测通（此前香港移动节点偶发超时），1Gbps 口对华出站上行跑出广州移动 904.18 Mbps、广州电信 865.89 Mbps、京沪电信/移动 531–628 Mbps、三地联通 268–432 Mbps。本机拉新加坡 Cloudflare SIN 达 942.88 / 1000.74 Mbps（缓冲膨胀评级 A）、Apple CDN 四线程下行 950.60 Mbps，仅大陆往本机上传方向有约 21 Mbps 限速。
 

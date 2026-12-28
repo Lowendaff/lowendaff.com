@@ -6,7 +6,7 @@ reviewType: 'vps'
 draft: false
 permalink: '/reviews/eugamehost-英国诺里奇-vps-测试记录-20261201/'
 title: 'EUGameHost 英国诺里奇 VPS 测试记录'
-description: '实测英国诺里奇自营机房服务商 EUGameHost KVM VPS（1 vCPU Intel Broadwell、1GB 内存、10GB 磁盘）：上游直连澳大利亚 GSL（AS137409）高防骨干、公网突发约 1Gbps，分配双 0 分低风险英国定位广播 IPv4（25 端口全通、原生解锁 BBC iPlayer / Channel 4 / 英区 Netflix & Disney+），但本机磁盘 I/O 存在严苛限速（4K 约 290 IOPS、1M 顺序超时）。'
+description: 'EUGameHost 英国诺里奇 KVM VPS 实测：直连 GSL 高防骨干、出站约 1Gbps，%st 0.06%，双 0 分英国广播 IPv4 通 25 端口并解 BBC iPlayer/英区 Netflix（磁盘限 290 IOPS）。'
 author: 'jam'
 publishedAt: '2026-12-02'
 testedAt: '2026-12-01 23:42 CST'
@@ -26,7 +26,7 @@ verdict: 'EUGameHost 英国诺里奇自建机房（AS203758）上游直连 GSL�
 en:
   permalink: '/en/reviews/eugamehost-norwich-uk-vps-benchmark-review-20261201/'
   title: 'EUGameHost Norwich UK VPS Benchmark Review'
-  description: "Hands-on benchmark of EUGameHost's KVM VPS in Norwich, UK (1 vCPU Intel Broadwell, 1 GB RAM, 10 GB disk): backed by GSL Networks (AS137409) DDoS-protected transit with ~1 Gbps public bursts and a dual-0/100 low-risk UK Broadcast IPv4 (open port 25, native BBC iPlayer / Channel 4 / UK Netflix & Disney+ unlocks), offset by tight disk I/O throttling (~290 4K IOPS, 1M sequential timeout)."
+  description: 'EUGameHost Norwich UK KVM VPS: GSL AS137409 DDoS transit (~1Gbps, 7.8ms London), 0-risk UK Broadcast IPv4 (Port 25 open, BBC iPlayer/Netflix), 290 IOPS cap.'
   location: 'Norwich, UK'
   city: 'Norwich'
   tags: ['United Kingdom', 'Streaming Unlock', 'Port 25 Open', 'DDoS Protected']
@@ -62,7 +62,7 @@ en:
     Upstream transit connects directly to Australian DDoS-mitigation carrier GSL Networks (AS137409 / AS7578), reaching London from Norwich in 7.2–7.8 ms, Amsterdam in 12.94 ms median TCP RTT, Frankfurt in 26.06 ms, and Ashburn in 86.17 ms. Cloudflare London (LHR) hit 669.89 Mbps down and 992.36 Mbps up (Bufferbloat Grade A, 0.37 ms UDP STUN jitter), Apple CDN peaked at 1,091.21 Mbps up and 755.90 Mbps down, and 8-stream iperf3 uploads sustained 884.5–1,083.2 Mbps to Frankfurt, Ashburn, Los Angeles, and Tokyo.
 
 
-    Although not a China-optimized VPS, GSL's European peering helps premium return routes: China Unicom 9929 enters CUG (AS10099 -> AS9929) directly in London (201.6 ms median to Beijing 9929, 0% loss), China Mobile CMIN2 peers directly with CMI (AS58807) in Frankfurt (248.9–254.1 ms, 0% loss across Beijing, Shanghai, and Guangzhou), and standard China Telecom 163 transits Lumen in Europe (211.8 ms to Beijing, 245.7–253.6 ms across Shanghai, Guangzhou, and Wuhan), holding 99.9–111.8 Mbps CAICT upload to Telecom and Mobile.
+    Although not a China-optimized VPS, GSL's European peering helps premium return routes: China Unicom 9929 enters CUG (AS10099 -> AS9929) directly in London (201.6 ms median to Beijing 9929, 0% loss), China Mobile CMIN2 probes peer directly with CMIN2 (AS58807) in Frankfurt (248.9–254.1 ms, 0% loss across Beijing, Shanghai, and Guangzhou), and standard China Telecom 163 transits Lumen in Europe (211.8 ms to Beijing, 245.7–253.6 ms across Shanghai, Guangzhou, and Wuhan), holding 99.9–111.8 Mbps CAICT upload to Telecom and Mobile.
 
 
     As long as you avoid heavy disk writes, it works well as a GSL-protected UK streaming exit node or outbound mail host; Bank, Debit & Credit Cards and PayPal are accepted."
@@ -92,7 +92,7 @@ Scamalytics 与 ProxyCheck 欺诈分均为 0/100（低风险，仅 Scamalytics �
 
 上游直连澳洲高防商 GSL Networks（AS137409 / AS7578），出站 7.2–7.8 ms 进伦敦，阿姆斯特丹 TCP 12.94 ms、法兰克福 26.06 ms、阿什本 86.17 ms；伦敦 Cloudflare 为 669.89 / 992.36 Mbps（缓冲膨胀 A 级，STUN 抖动 0.37 ms），Apple CDN 755.90 / 1,091.21 Mbps，法兰克福、阿什本、洛杉矶、东京 iperf3 上行 884.5–1,083.2 Mbps。
 
-虽非回国优化机，但受益于 GSL 欧洲互联，联通 9929 在伦敦直入 CUG（AS10099 -> AS9929，北京 9929 中位 201.6 ms 零丢包），移动 CMIN2 在法兰克福直连 CMI（AS58807，北上广 248.9–254.1 ms 零丢包），普通电信 163 经欧洲 Lumen 回国（北京 211.8 ms、沪穗汉 245.7–253.6 ms），泰尔电信与移动上行稳定在 99.9–111.8 Mbps。
+虽非回国优化机，但受益于 GSL 欧洲互联，联通 9929 在伦敦直入 CUG（AS10099 -> AS9929，北京 9929 中位 201.6 ms 零丢包），移动 CMIN2 目标在法兰克福直连 CMIN2（AS58807，北上广 248.9–254.1 ms 零丢包），普通电信 163 经欧洲 Lumen 回国（北京 211.8 ms、沪穗汉 245.7–253.6 ms），泰尔电信与移动上行稳定在 99.9–111.8 Mbps。
 
 只要避开重度磁盘读写，适合用作 GSL 高防英区流媒体解锁落地机或发信节点；支持 Bank, Debit & Credit Cards 与 PayPal 付款。
 

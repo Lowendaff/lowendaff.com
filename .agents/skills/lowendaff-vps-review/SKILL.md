@@ -38,7 +38,11 @@ tags:
    - **已发布文章重跑更新与标题修订规则**：若对已上线的 `draft: false` 测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式锁定原 `permalink` 与原 `publishedAt`，并增补 `updatedAt: 'YYYY-MM-DD'`，绝不可因 `testedAt` 日期变化而改动已冻结 URL；若仅统一或修正已上线文章的套餐命名，**只能修改 `title` 与 `en.title`，绝对禁止改动已冻结的 `permalink` 与 `en.permalink`**。
    - **国旗与产品 Emoji 规则**：标题中不写国旗 Emoji（页头与列表由 `country` 自动渲染 `@iconify-json/flagpack` 矢量国旗）；套餐名称或特性中的产品标识 Emoji（如 `🌋HKG.Turin.Mini`、`Windows-ready ⊞`）**必须完整保留**。
    - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `筋斗雲`、`MEJIRO Network`、`Evoxt`）；纯中文商家名若需纯 ASCII 英文品牌名与聚合页 slug，须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册（如 `物语云: 'WuyuIDC'`、`筋斗雲: 'Nimbus'`）。
-   - **双语 SEO 标题与摘要（`description` / `en.title` / `en.description`）**：`en.title` 须自然包含商家名、城市/系列与 `VPS Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 以避免 SERP 截断，浓缩起步价、核心硬件/IOPS、RIR 原生/广播 IP 属性及回程/解锁结论。润色已发布文章的 `title` / `en.title` 或 `description` / `en.description` 时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
+   - **双语 SEO 标题与全站统一 SERP 摘要门禁（`description` / `en.title` / `en.description`）**：
+     - `en.title` 须自然包含商家名、城市/系列与 `VPS Benchmark Review`。
+     - **中文 `description` 硬门禁**：控制在 **`95–135` 字符（Schema 构建期硬上限 `≤ 140` 字符）**，直起 `{Vendor} {地区} {系列/套餐} 实测（{价格}）：{CPU/%st/4K IOPS}，{RIR 原生/广播或家宽属性 + 25端口/解锁}，{普通家庭带宽三网回程结论}。`——**严禁**以 `实测机器为`、`实测机型为` 等冗长套话开头，**严禁**带 `下文记录 CPU 八项基准……` 目录废话。
+     - **英文 `en.description` 硬门禁**：控制在 **`120–155` 字符（Schema 构建期硬上限 `≤ 160` 字符）** 防 Google SERP 截断，直起 `{Vendor} {City} {Plan} ({Price}): {CPU/%st/4K IOPS}, {RIR IP tier & unlocks}, {China return route}.`——**严禁**以 `Hands-on benchmark of ...`、`Benchmark review of ...`、`Updated lowendaff-bench ...` 等低信息密度抬头起句。
+     - **全站统一适用与冻结 URL 铁律**：无论是新发测评、重测更新还是历史存量文章统一巡检，**全站所有已发布文章均须统一满足**上述双语摘要长度上限与跨境回程判定口径（必须以发往 `163/169/CMNET` 普通家庭带宽探针的真实回程为准，严禁把专属 `CN2/9929/CMIN2` 探针命中或境外 `CUG AS10099 -> AS4837` / `CTGNet AS23764 -> AS4134` 泛写为三网精品回程）；润色已发布文章的标题、摘要或评价时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
 2. **地理位置与 3D 地球坐标（必填，禁止自动猜测）**：
    - `country`：两位大写 ISO 代码（如 `HK`、`JP`、`US`、`SG`、`DE`）。
    - `location`：机房地区中文名（如 `香港`、`东京`）。
@@ -177,7 +181,7 @@ tags:
   ],
   "en": {
     "title": "GoMami Hong Kong HKG.Turin VPS Benchmark Review",
-    "description": "Hands-on GoMami HKG.Turin VPS benchmark (EPYC 9575F, $29/mo): GB6 1941/3551, 0/100 HK Broadcast IP unlocking HK streaming, and CN2 GIA / 163PP return routes.",
+    "description": "GoMami Hong Kong HKG.Turin VPS ($29/mo): EPYC 9575F (GB7 1941/3551), 0/100 HK Broadcast IP unlocking HK streaming, CN2 GIA/163PP & 9929/CMIN2 return.",
     "location": "Hong Kong",
     "city": "Hong Kong",
     "tags": ["EPYC", "CN2 GIA", "163PP"],

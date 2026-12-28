@@ -37,7 +37,11 @@ tags:
    - **已发布文章重跑更新与标题修订规则**：若对已上线的 `draft: false` 独服测评重跑新版 `lowendaff-bench` 更新数据，必须在 `editorial.json` 中显式保留原 `permalink` 与原 `publishedAt`，并填写 `updatedAt: 'YYYY-MM-DD'`；若仅修正已上线文章的套餐/实例命名，**只能修改 `title` 与 `en.title`，绝对禁止改动已冻结的 `permalink` 与 `en.permalink`**。
    - **国旗与产品 Emoji 规则**：标题中不重复写国旗 Emoji（页头由 `country` 自动渲染矢量国旗）；商家机型或方案自带的标识 Emoji 原样保留。
    - **商家命名与全量商家聚合页契约（`/vendors/{slug}/` 与 `/en/vendors/{slug}/`）**：全站对所有拥有 `≥ 1` 篇已发布测评的商家自动生成双语商家聚合页（`MIN_VENDOR_HUB_POSTS = 1`，同商家同时拥有 VPS 与独服测评时自动标注类型徽标并汇总横向跑分表）。`vendor` 大小写与简繁体必须与仓库同商家既有文章严格一致（如 `MEJIRO Network`、`物语云`）；纯中文商家名须在 `src/lib/i18n.ts` 的 `VENDOR_EN_NAMES` 注册英文品牌名以生成纯 ASCII 聚合页 slug。
-   - **双语 SEO 标题、摘要与购买摘要（`price` / `terms` / `en.description`）**：`en.title` 自然包含商家名、地区、核心硬件与 `Dedicated Server Benchmark Review`；`en.description` 控制在 **120–155 字符（硬上限 ≤ 160 字符）** 防 SERP 截断；推荐填写清晰的 `price` / `en.price` 与 `terms` / `en.terms`（计费方向、IPMI 权限、退款/换盘条款、付款方式），供商家聚合页直接提取购买要点。润色已发布文章的标题或摘要时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
+   - **双语 SEO 标题、全站统一 SERP 摘要门禁与购买摘要（`price` / `terms` / `description` / `en.description`）**：
+     - `en.title` 自然包含商家名、地区、核心硬件与 `Dedicated Server Benchmark Review`。
+     - **中文 `description` 硬门禁**：控制在 **`95–135` 字符（Schema 构建期硬上限 `≤ 140` 字符）**，前置品牌机型、起步价、主板/CPU/ECC/SMART 损耗、RIR 原生/广播 IP 与三网回程结论，**严禁**使用 `实测机器为`、`实测机型为` 或 `下文记录……` 套话。
+     - **英文 `en.description` 硬门禁**：控制在 **`120–155` 字符（Schema 构建期硬上限 `≤ 160` 字符）** 防 SERP 截断，直起 `{Vendor} {City} {Model} Dedicated Server ({Price}): ...`，**严禁**使用 `Hands-on benchmark of ...` 或 `Benchmark review of ...` 低密度开头。
+     - **全站统一适用与冻结 URL 铁律**：新发独服与全站存量文章统一遵守上述双语摘要门禁与普通家庭带宽回程核验口径；推荐填写清晰的 `price` / `en.price` 与 `terms` / `en.terms`（计费方向、IPMI 权限、退款/换盘条款、付款方式）供商家聚合页提取。润色已发布文章时，**严禁改动已冻结的 `permalink` 与 `en.permalink`**。
 2. **地理位置与 3D 地球坐标（必填，禁止自动猜测）**：
    - `country`：两位大写 ISO 代码（如 `HK`、`JP`、`US`、`TW`、`NL`、`DE`）。
    - `location`：机房地区中文名（如 `香港`、`东京`、`法兰克福`）。

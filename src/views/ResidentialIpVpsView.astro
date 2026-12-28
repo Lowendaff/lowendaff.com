@@ -31,6 +31,7 @@ const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const storageHref = localePath('/storage-vps/', locale);
 const port25Href = localePath('/port-25-vps/', locale);
 const bgpHref = localePath('/bgp-vps/', locale);
+const leasedLineHref = localePath('/leased-line-vps/', locale);
 const exoticHref = localePath('/exotic/', locale);
 ---
 
@@ -368,6 +369,10 @@ const exoticHref = localePath('/exotic/', locale);
         <a class="tag" href={bgpHref}>
           <Icon name="chart-network-line" size={13} />
           <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={leasedLineHref}>
+          <Icon name="transfer-3-line" size={13} />
+          <span>{isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比'}</span>
         </a>
         <a class="tag" href={exoticHref}>
           <Icon name="planet-line" size={13} />

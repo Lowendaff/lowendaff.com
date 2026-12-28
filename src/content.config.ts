@@ -432,6 +432,20 @@ const posts = defineCollection({
         !data.draft &&
         !data.permalink?.startsWith('/reviews/template-check-')
       ) {
+        if (data.description.length > 140) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['description'],
+            message: `Published review description must be <= 140 characters to avoid SERP truncation (got ${data.description.length})`,
+          });
+        }
+        if (data.en && data.en.description.length > 160) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['en', 'description'],
+            message: `Published review en.description must be <= 160 characters to avoid SERP truncation (got ${data.en.description.length})`,
+          });
+        }
         const textPool = [
           data.title,
           data.description,
