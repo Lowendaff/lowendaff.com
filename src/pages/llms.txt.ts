@@ -4,6 +4,7 @@ import { buildTopicHubs } from '../lib/topic-hubs';
 import {
   buildBgpVpsHub,
   buildChinaRoutesHub,
+  buildLeasedLineVpsHub,
   buildNativeIpHub,
   buildPort25VpsHub,
   buildResidentialIpHub,
@@ -26,6 +27,9 @@ export const GET: APIRoute = async ({ site }) => {
   const storageHub = siteIndexable ? buildStorageVpsHub(posts, 'zh') : null;
   const port25Hub = siteIndexable ? buildPort25VpsHub(posts, 'zh') : null;
   const bgpHub = siteIndexable ? buildBgpVpsHub(posts, 'zh') : null;
+  const leasedLineHub = siteIndexable
+    ? buildLeasedLineVpsHub(posts, 'zh')
+    : null;
   const methodOverview = siteIndexable
     ? buildMethodologyOverview(posts, 'zh')
     : null;
@@ -95,6 +99,11 @@ export const GET: APIRoute = async ({ site }) => {
           ...(bgpHub
             ? [
                 `- [${markdownText(bgpHub.title)}](${url(bgpHub.path)}): ${markdownText(bgpHub.lead)}`,
+              ]
+            : []),
+          ...(leasedLineHub
+            ? [
+                `- [${markdownText(leasedLineHub.title)}](${url(leasedLineHub.path)}): ${markdownText(leasedLineHub.lead)}`,
               ]
             : []),
           ...allHubs.map(

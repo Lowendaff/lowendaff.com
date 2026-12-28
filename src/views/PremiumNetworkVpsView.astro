@@ -28,6 +28,7 @@ const nativeIpHref = localePath('/native-ip-vps/', locale);
 const storageHref = localePath('/storage-vps/', locale);
 const port25Href = localePath('/port-25-vps/', locale);
 const bgpHref = localePath('/bgp-vps/', locale);
+const leasedLineHref = localePath('/leased-line-vps/', locale);
 
 const sections: {
   id: string;
@@ -67,7 +68,15 @@ const apacCountryHubs = countryHubs.filter((c) =>
   ['US', 'JP', 'HK', 'SG', 'MY', 'TW'].includes(c.countryCode ?? ''),
 );
 const featuredVendors = vendorHubs.filter((v) =>
-  ['dmit', 'gomami', 'evoxt'].includes(v.slug),
+  [
+    'dmit',
+    'gomami',
+    'evoxt',
+    'nexroute',
+    'snapstack',
+    'yinnet',
+    'zouter',
+  ].includes(v.slug),
 );
 ---
 
@@ -300,6 +309,20 @@ const featuredVendors = vendorHubs.filter((v) =>
             auto-guessed and enter only when explicitly verified (
             <code>triCarrierPremium: true</code>).
           </p>
+          <p>
+            <strong>Routing architecture boundaries:</strong>{' '}
+            <code>CN2 GIA</code> enters <code>59.43.*.*</code> at the domestic
+            core layer before the congested cross-border gateway queue (whereas
+            overseas subsidiary ASNs such as <code>CTGNet AS23764</code> or{' '}
+            <code>CUG AS10099</code> qualify only when handing off to domestic{' '}
+            <code>59.43.*.*</code> or <code>AS9929</code> rather than standard{' '}
+            <code>AS4134</code> / <code>AS4837</code>). Single-carrier premium
+            VMs still face domestic inter-carrier IXP bottlenecks for users on
+            the other two ISPs, and server-side benchmarks measure{' '}
+            <strong>return (server-to-China) routes</strong> controlled by the
+            host—outbound paths remain controlled by the user&apos;s local ISP
+            unless bidirectional optimization is provisioned.
+          </p>
         </>
       ) : (
         <>
@@ -323,6 +346,20 @@ const featuredVendors = vendorHubs.filter((v) =>
             4837 / CMI 直连）的机型不收录于本页；跨境中间跳不回包（
             <code>*</code>）的机型不做自动猜测，仅在人工核实后通过{' '}
             <code>triCarrierPremium: true</code> 显式纳入。
+          </p>
+          <p>
+            <strong>跨境骨干与访问优化边界：</strong>
+            <code>
+              CN2 GIA
+            </code> 在国内骨干核心层（进入跨境出口排队前）即切入{' '}
+            <code>59.43.*.*</code>；电信国际 <code>CTGNet（AS23764）</code>{' '}
+            与联通国际 <code>CUG（AS10099）</code>{' '}
+            均属境外独立运营的「仅国际」网络，入境后须落入境内{' '}
+            <code>59.43.*.*</code> 或 <code>AS9929（218.105.*.*）</code>{' '}
+            才计为精品回程（落入 <code>AS4134</code> 或 <code>AS4837</code>{' '}
+            仅算普通直连）。单网精品机对其余两网用户仍受国内跨网骨干交换点（IXP）容量制约；且服务器侧脚本实测的是由机房决定的
+            <strong>回程路由</strong>
+            ，去程仍取决于用户侧本地运营商（除非商家采购双向引流或用户办理本地接入优化）。
           </p>
         </>
       )}
@@ -373,6 +410,10 @@ const featuredVendors = vendorHubs.filter((v) =>
         <a class="tag" href={bgpHref}>
           <Icon name="chart-network-line" size={13} />
           <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
+        </a>
+        <a class="tag" href={leasedLineHref}>
+          <Icon name="transfer-3-line" size={13} />
+          <span>{isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比'}</span>
         </a>
         {featuredVendors.map((vh) => (
           <a class="tag" href={vh.path}>

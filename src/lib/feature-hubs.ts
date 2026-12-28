@@ -776,8 +776,8 @@ export function buildChinaRoutesHub(
     ? 'Premium Network VPS Benchmarks'
     : '精品网回程 VPS 实测对比（Premium Network）';
   const description = isEn
-    ? `Compare ${totalCount} Premium Network VPS benchmarks routing China 163/169/CMNET via CN2, AS9929 & CMIN2 (${triCarrierRows.length} tri-carrier, ${dualCarrierRows.length} dual, ${singleCarrierRows.length} single).`
-    : `严格收录对大陆普通网络（163 / 169 / CMNET）回程走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台精品网 VPS 实测：含 ${triCarrierRows.length} 台三网精品、${dualCarrierRows.length} 台双网精品与 ${singleCarrierRows.length} 台单网精品。`;
+    ? `Compare ${totalCount} China-optimized Premium Network VPS benchmarks (CN2 GIA, AS9929 & CMIN2 return routes): ${triCarrierRows.length} tri-carrier, ${dualCarrierRows.length} dual & ${singleCarrierRows.length} single-carrier.`
+    : `严格收录对大陆普通网络（163 / 169 / CMNET）回程走 CN2 GIA、AS9929 或 CMIN2 的 ${totalCount} 台精品网 VPS 实测：含 ${triCarrierRows.length} 台三网精品、${dualCarrierRows.length} 台双网精品与 ${singleCarrierRows.length} 台单网精品。`;
   const lead = isEn
     ? `Hands-on comparison of ${totalCount} offshore VPS benchmarks verified to route standard Mainland China carrier traffic (Telecom 163, Unicom 169, Mobile CMNET) over CN2, AS9929, or CMIN2—grouped into tri-carrier (${triCarrierRows.length}), dual-carrier (${dualCarrierRows.length}), and single-carrier (${singleCarrierRows.length}) premium tiers.`
     : `仅收录对大陆普通网络（电信 163、联通 169、移动 CMNET）实测回程走 CN2、AS9929 或 CMIN2 的 ${totalCount} 台境外 VPS，按三网精品（${triCarrierRows.length} 台）、双网精品（${dualCarrierRows.length} 台）与单网精品（${singleCarrierRows.length} 台）分级对比。`;

@@ -18,7 +18,7 @@ const t = ui(locale);
 
 const posts = await getPublishedPosts();
 const hub = buildNativeIpHub(posts, locale);
-const { countryHubs, typeHubs } = buildTopicHubs(posts, locale);
+const { countryHubs, vendorHubs, typeHubs } = buildTopicHubs(posts, locale);
 
 const homeHref = localePath('/', locale);
 const topicsHref = localePath('/topics/', locale);
@@ -28,8 +28,20 @@ const premiumNetworkHref = localePath('/premium-network-vps/', locale);
 const storageHref = localePath('/storage-vps/', locale);
 const port25Href = localePath('/port-25-vps/', locale);
 const bgpHref = localePath('/bgp-vps/', locale);
+const leasedLineHref = localePath('/leased-line-vps/', locale);
 const exoticHref = localePath('/exotic/', locale);
 const methodologyHref = localePath('/methodology/', locale);
+const featuredNativeVendors = vendorHubs.filter((v) =>
+  [
+    'dmit',
+    'lazco',
+    'rackgenius',
+    'cometvps',
+    'servitro',
+    'ccihosting',
+    'yinnet',
+  ].includes(v.slug),
+);
 
 const sections: {
   id: string;
@@ -377,10 +389,21 @@ const sections: {
           <Icon name="chart-network-line" size={13} />
           <span>{isEn ? 'BGP Session VPS' : 'BGP Session VPS 实测对比'}</span>
         </a>
+        <a class="tag" href={leasedLineHref}>
+          <Icon name="transfer-3-line" size={13} />
+          <span>{isEn ? 'Leased-Line VPS' : '专线 VPS 实测对比'}</span>
+        </a>
         <a class="tag" href={exoticHref}>
           <Icon name="planet-line" size={13} />
           <span>{t.navExotic}</span>
         </a>
+        {featuredNativeVendors.map((vh) => (
+          <a class="tag" href={vh.path}>
+            <Icon name="building-2-line" size={13} />
+            <span translate="no">{vh.title}</span>
+            <span class="mono">({vh.posts.length})</span>
+          </a>
+        ))}
         {typeHubs.map((th) => (
           <a class="tag" href={th.path}>
             <Icon name="server-line" size={13} />
