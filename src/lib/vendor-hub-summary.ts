@@ -302,7 +302,7 @@ function extractSeriesLabel(
 
 function parseShortPrice(source: string, isEn: boolean): string | undefined {
   const symbolMatch = source.match(
-    /(?:NT\$|HK\$|US\$|\$|€|£|¥)\s*\d+(?:\.\d+)?(?:\s*\/?\s*(?:yr|year|hr|hour|mo|month|年|小时|时|月))?/i,
+    /(?:CA\$|NT\$|HK\$|US\$|\$|€|£|¥)\s*\d+(?:\.\d+)?(?:\s*\/?\s*(?:yr|year|hr|hour|mo|month|年|小时|时|月))?/i,
   );
   const isoPrefixMatch = !symbolMatch
     ? source.match(
@@ -320,7 +320,7 @@ function parseShortPrice(source: string, isEn: boolean): string | undefined {
   let contextSlice = source;
   if (symbolMatch) {
     const rawAmt = symbolMatch[0].match(
-      /(?:NT\$|HK\$|US\$|\$|€|£|¥)\s*\d+(?:\.\d+)?/,
+      /(?:CA\$|NT\$|HK\$|US\$|\$|€|£|¥)\s*\d+(?:\.\d+)?/i,
     )?.[0];
     amountText = rawAmt?.replace(/\s+/g, '').replace(/\.00$/, '');
     contextSlice = symbolMatch[0];
