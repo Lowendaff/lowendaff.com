@@ -1,5 +1,10 @@
 import type { CollectionEntry } from 'astro:content';
 import {
+  buildCuratedCountryHubContent,
+  buildCuratedTypeHubContent,
+  type HubDecisionGuide,
+} from './hub-guides.ts';
+import {
   localePath,
   vendorDisplayName,
   vendorZhAliases,
@@ -12,6 +17,7 @@ import {
   reviewTypes,
   type ReviewType,
 } from './review-types.ts';
+import type { FaqEntry } from './seo.ts';
 import {
   buildVendorHubSummary,
   extractVendorCityRow,
@@ -56,6 +62,8 @@ export interface TopicHub {
   records: ReturnType<typeof getRecords>;
   vendorSummary?: VendorHubSummary;
   typeSummary?: TypeArchiveSummary;
+  guide?: HubDecisionGuide;
+  faqs?: FaqEntry[];
 }
 
 const VENDOR_SLUG_OVERRIDES: Record<string, string> = {
@@ -186,13 +194,17 @@ export function buildTopicHubs(
     );
     const vendors = new Set(matched.map(({ data }) => data.vendor));
     const typeSummary = buildTypeArchiveSummary(matched, locale);
-    const description = isEn
-      ? type === 'vps'
-        ? `Compare ${matched.length} hands-on VPS benchmarks across ${countries.size} countries & ${vendors.size} providers: sysbench CPU, %st steal, fio 4K IOPS, RIR Native IP & China routes.`
-        : `Compare ${matched.length} bare-metal dedicated server benchmarks across ${countries.size} countries & ${vendors.size} providers: SMBIOS/SMART, sysbench CPU, 4K IOPS & China routes.`
-      : type === 'vps'
-        ? `横向对比 LowEndAFF 已发布的 ${matched.length} 款全球 VPS 实测数据，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 sysbench 算力、%st 抢占、4K IOPS、原生 IP 与全国三网回程。`
-        : `横向对比 LowEndAFF 已发布的 ${matched.length} 台独立服务器物理裸机实测数据，覆盖 ${countries.size} 个国家或地区与 ${vendors.size} 家服务商的 SMBIOS/SMART 验机、4K IOPS 与全国三网回程。`;
+    const curatedType = buildCuratedTypeHubContent(
+      type,
+      {
+        count: matched.length,
+        countryCount: countries.size,
+        providerCount: vendors.size,
+        cities: [],
+        lowestUsdMonthly: typeSummary.lowestUsdMonthly,
+      },
+      locale,
+    );
 
     typeHubs.push({
       kind: 'type',
@@ -200,29 +212,19 @@ export function buildTopicHubs(
       slug: type,
       path: localePath(`/${type}/`, locale),
       title: isEn ? `${label} Benchmarks` : joinZhTokens(label, '测评记录'),
-      seoTitle: isEn
-        ? type === 'vps'
-          ? `VPS Benchmarks: ${matched.length} Tested Plans Compared (CPU, 4K IOPS & Routes) · LowEndAFF`
-          : `Dedicated Server Benchmarks (${matched.length} Tested): Bare-Metal, SMART & Routes · LowEndAFF`
-        : type === 'vps'
-          ? `VPS 测评与实测横向对比（${matched.length} 款机型算力 / 4K IOPS / 三网回程） · LowEndAFF`
-          : `独立服务器测评与物理裸机实测对比（${matched.length} 台验机 / 三网回程） · LowEndAFF`,
+      seoTitle: curatedType.seoTitle,
       heading: isEn
         ? `${label} Benchmark Archive`
         : joinZhTokens(label, '实测汇总'),
-      description,
-      lead: isEn
-        ? type === 'vps'
-          ? 'Side-by-side KVM, Xen, and container VPS test records covering sysbench/UnixBench CPU suites, host steal (%st) telemetry, fio 4K storage IOPS, RIR IP provenance, and Mainland China return routing.'
-          : 'Independent bare-metal server verifications covering SMBIOS memory slots, SMART drive health, sysbench compute, bandwidth throughput, RIR IP provenance, and Mainland China return routing.'
-        : type === 'vps'
-          ? '横向汇总真实交付 KVM / Xen / 容器云主机的 sysbench 算力、宿主机 %st 抢占监控、fio 4K IOPS、RIR 原生 IP 核验与全国三网回程。'
-          : '横向汇总真实上架物理裸机的 SMBIOS 硬件规格核验、SMART 磁盘健康、算力跑分、原生解锁与全国三网回程。',
+      description: curatedType.description,
+      lead: curatedType.lead,
       reviewType: type,
       lastmod: latestDate(matched),
       posts: matched,
       records: getRecords(matched, locale),
       typeSummary,
+      guide: curatedType.guide,
+      faqs: curatedType.faqs,
     });
   }
 
@@ -256,9 +258,21 @@ export function buildTopicHubs(
         ),
       ];
       const typeSummary = buildTypeArchiveSummary(matched, locale);
+      const curatedCountry = buildCuratedCountryHubContent(
+        code,
+        {
+          count: matched.length,
+          countryCount: 1,
+          providerCount: vendors.length,
+          cities,
+          lowestUsdMonthly: typeSummary.lowestUsdMonthly,
+          hasMixedReviewTypes: typeSummary.hasMixedReviewTypes,
+        },
+        locale,
+      );
       const citySampleEn = cities.slice(0, 3).join(', ');
       const enDescFull = `Compare ${matched.length} ${regionName} VPS & server benchmarks${citySampleEn ? ` (${citySampleEn})` : ''}: sysbench CPU, %st steal, fio 4K IOPS, RIR Native IP & China routes.`;
-      const description = isEn
+      const fallbackDescription = isEn
         ? enDescFull.length <= 160
           ? enDescFull
           : `Compare ${matched.length} ${regionName} VPS & server benchmarks: sysbench CPU, %st steal, fio 4K IOPS, RIR Native IP & China routes.`
@@ -271,22 +285,28 @@ export function buildTopicHubs(
         title: isEn
           ? `${regionName} VPS & Server Benchmarks`
           : `${regionName} VPS 与服务器测评`,
-        seoTitle: isEn
-          ? `${regionName} VPS & Server Benchmarks (${matched.length} Tested: CPU, 4K IOPS & Routes) · LowEndAFF`
-          : `${regionName} VPS 与独立服务器实测汇总（三网回程 / 流媒体解锁） · LowEndAFF`,
+        seoTitle:
+          curatedCountry?.seoTitle ??
+          (isEn
+            ? `${regionName} VPS & Server Benchmarks (${matched.length} Tested: CPU, 4K IOPS & Routes) · LowEndAFF`
+            : `${regionName} VPS 与独立服务器实测汇总（三网回程 / 流媒体解锁） · LowEndAFF`),
         heading: isEn
           ? `${regionName} Server Benchmarks`
           : `${regionName} 服务器实测专题`,
-        description,
-        lead: isEn
-          ? `Side-by-side comparison of ${matched.length} hands-on server benchmarks in ${regionName} (${cities.join(' / ')}) across ${vendors.length} ${vendors.length === 1 ? 'provider' : 'providers'}${typeSummary.lowestUsdMonthly ? `, starting from ${typeSummary.lowestUsdMonthly}` : ''}.`
-          : `横向汇总${regionName}（${cities.join(' / ')}）共 ${matched.length} 篇真实交付服务器实测记录，覆盖 ${vendors.length} 家服务商${typeSummary.lowestUsdMonthly ? `（美元套餐 ${typeSummary.lowestUsdMonthly}起）` : ''}的算力、4K IOPS、IP 属性与全国三网回程。`,
+        description: curatedCountry?.description ?? fallbackDescription,
+        lead:
+          curatedCountry?.lead ??
+          (isEn
+            ? `Side-by-side comparison of ${matched.length} hands-on server benchmarks in ${regionName} (${cities.join(' / ')}) across ${vendors.length} ${vendors.length === 1 ? 'provider' : 'providers'}${typeSummary.lowestUsdMonthly ? `, starting from ${typeSummary.lowestUsdMonthly}` : ''}.`
+            : `横向汇总${regionName}（${cities.join(' / ')}）共 ${matched.length} 篇真实交付服务器实测记录，覆盖 ${vendors.length} 家服务商${typeSummary.lowestUsdMonthly ? `（美元套餐 ${typeSummary.lowestUsdMonthly}起）` : ''}的算力、4K IOPS、IP 属性与全国三网回程。`),
         countryCode: code,
         countryName: regionName,
         lastmod: latestDate(matched),
         posts: matched,
         records: getRecords(matched, locale),
         typeSummary,
+        guide: curatedCountry?.guide,
+        faqs: curatedCountry?.faqs,
       };
     });
 

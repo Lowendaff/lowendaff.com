@@ -37,6 +37,11 @@ export interface ListEntry {
   path: string;
 }
 
+export interface FaqEntry {
+  question: string;
+  answer: string;
+}
+
 export const toIsoDateTimeCst = (date: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00+08:00` : date;
 
@@ -48,6 +53,7 @@ export function structuredData({
   coverImage,
   breadcrumbs = [],
   items = [],
+  faqs = [],
   locale = 'zh',
 }: {
   title: string;
@@ -57,6 +63,7 @@ export function structuredData({
   coverImage?: string;
   breadcrumbs?: Breadcrumb[];
   items?: ListEntry[];
+  faqs?: FaqEntry[];
   locale?: Locale;
 }) {
   const home = new URL('/', canonical).href;
@@ -67,6 +74,7 @@ export function structuredData({
   const page = `${canonical.href}#webpage`;
   const breadcrumb = `${canonical.href}#breadcrumb`;
   const itemListId = `${canonical.href}#itemlist`;
+  const faqId = `${canonical.href}#faq`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -103,6 +111,7 @@ export function structuredData({
           : items.length
             ? { mainEntity: { '@id': itemListId } }
             : {}),
+        ...(!article && faqs.length ? { hasPart: [{ '@id': faqId }] } : {}),
       },
       ...(article
         ? [
@@ -173,6 +182,24 @@ export function structuredData({
                 position: index + 1,
                 name: item.name,
                 item: new URL(item.path, home).href,
+              })),
+            },
+          ]
+        : []),
+      ...(!article && faqs.length
+        ? [
+            {
+              '@type': 'FAQPage',
+              '@id': faqId,
+              inLanguage: lang,
+              isPartOf: { '@id': page },
+              mainEntity: faqs.map((entry) => ({
+                '@type': 'Question',
+                name: entry.question,
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: entry.answer,
+                },
               })),
             },
           ]

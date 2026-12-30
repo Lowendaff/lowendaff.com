@@ -1758,7 +1758,7 @@ test('Methodology overview and VPS archive cross-provider comparison table deriv
   );
   assert.equal(
     jpHubZh?.seoTitle,
-    '日本 VPS 与独立服务器实测汇总（三网回程 / 流媒体解锁） · LowEndAFF',
+    '日本 VPS 与服务器测评汇总（2 款东京与大阪实测：三网精品 / 软银直连 / 日区解锁） · LowEndAFF',
   );
 
   // Chinese community vendor aliases (狗妈 / 大妈) apply strictly to zh hubs and zh title search, never leaking to en.
@@ -2518,4 +2518,115 @@ test('Bilingual 404 error page paths map cleanly across locales without trailing
   assert.equal(localeFromPathname('/en/404/'), 'en');
   assert.equal(defaultAlternatePath('/404.html', 'zh'), '/en/404.html');
   assert.equal(defaultAlternatePath('/en/404/', 'en'), '/404/');
+});
+
+test('Pillar type and top country hubs emit curated guides, FAQs, SERP-length descriptions, and FAQPage JSON-LD', () => {
+  const mk = (id, country, reviewType = 'vps') => ({
+    id,
+    data: {
+      kind: 'review',
+      draft: false,
+      reviewType,
+      title: `Vendor ${country} ${id} 测试记录`,
+      permalink: `/reviews/${id}-20261230/`,
+      description: '实测记录',
+      vendor: `Vendor-${id}`,
+      country,
+      location: country,
+      price: '$4.00 / 月起',
+      geo: { city: country, latitude: 25.03, longitude: 121.56 },
+      publishedAt: '2026-12-30',
+      en: {
+        permalink: `/en/reviews/${id}-20261230/`,
+        title: `Vendor ${country} ${id} Benchmark Review`,
+        description: 'Benchmark record.',
+        location: country,
+        city: country,
+        price: 'From $4.00 / mo',
+      },
+    },
+  });
+
+  const fixturePosts = [
+    ...['HK', 'JP', 'US', 'SG', 'TW', 'NL', 'DE'].flatMap((cc) => [
+      mk(`${cc.toLowerCase()}-1`, cc, 'vps'),
+      mk(`${cc.toLowerCase()}-2`, cc, 'vps'),
+    ]),
+    mk('dedi-hk', 'HK', 'dedicated'),
+  ];
+
+  const zhHubs = buildTopicHubs(fixturePosts, 'zh');
+  const enHubs = buildTopicHubs(fixturePosts, 'en');
+
+  for (const key of ['vps', 'dedicated']) {
+    const zh = zhHubs.typeHubs.find((h) => h.key === key);
+    const en = enHubs.typeHubs.find((h) => h.key === key);
+    assert.ok(zh && en, `Missing type hub ${key}`);
+    assert.ok(zh.guide && zh.guide.tiers.length === 3);
+    assert.ok(en.guide && en.guide.tiers.length === 3);
+    assert.equal(zh.faqs?.length, 3);
+    assert.equal(en.faqs?.length, 3);
+    assert.ok(
+      zh.description.length <= 140,
+      `ZH ${key} description too long (${zh.description.length}): ${zh.description}`,
+    );
+    assert.ok(
+      en.description.length <= 160,
+      `EN ${key} description too long (${en.description.length}): ${en.description}`,
+    );
+  }
+
+  for (const code of ['HK', 'JP', 'US', 'SG', 'TW', 'NL']) {
+    const zh = zhHubs.countryHubs.find((h) => h.key === code);
+    const en = enHubs.countryHubs.find((h) => h.key === code);
+    assert.ok(zh && en, `Missing country hub ${code}`);
+    assert.ok(zh.guide && zh.guide.tiers.length === 3);
+    assert.ok(en.guide && en.guide.tiers.length === 3);
+    assert.equal(zh.faqs?.length, 3);
+    assert.equal(en.faqs?.length, 3);
+    assert.ok(
+      zh.description.length <= 140,
+      `ZH ${code} description too long (${zh.description.length}): ${zh.description}`,
+    );
+    assert.ok(
+      en.description.length <= 160,
+      `EN ${code} description too long (${en.description.length}): ${en.description}`,
+    );
+  }
+
+  // Taiwan hub documents Chief Telecom AS17408 & TPIX peering without unreviewed vendor names
+  const twZh = zhHubs.countryHubs.find((h) => h.key === 'TW');
+  const twEn = enHubs.countryHubs.find((h) => h.key === 'TW');
+  assert.ok(
+    twZh.description.includes('AS17408') &&
+      !JSON.stringify(twZh).includes('101'),
+  );
+  assert.ok(
+    twEn.description.includes('AS17408') &&
+      !JSON.stringify(twEn).includes('101'),
+  );
+
+  // Uncurated country hubs fall back cleanly without empty FAQPage schema
+  const deEn = enHubs.countryHubs.find((h) => h.key === 'DE');
+  assert.equal(deEn.guide, undefined);
+  assert.equal(deEn.faqs, undefined);
+
+  const canonical = new URL('https://lowendaff.com/en/countries/tw/');
+  const faqSchema = structuredData({
+    title: twEn.title,
+    description: twEn.description,
+    canonical,
+    locale: 'en',
+    items: [{ name: 'Sample TW VPS', path: '/en/reviews/tw-1-20261230/' }],
+    faqs: twEn.faqs,
+  });
+  const graph = faqSchema['@graph'];
+  const webPage = graph.find((n) => n['@type'] === 'WebPage');
+  const faqNode = graph.find((n) => n['@type'] === 'FAQPage');
+  assert.ok(faqNode, 'Expected FAQPage node in JSON-LD graph');
+  assert.equal(faqNode.inLanguage, 'en');
+  assert.equal(faqNode.mainEntity.length, 3);
+  assert.equal(faqNode.mainEntity[0]['@type'], 'Question');
+  assert.equal(faqNode.mainEntity[0].acceptedAnswer['@type'], 'Answer');
+  assert.deepEqual(webPage.hasPart, [{ '@id': `${canonical.href}#faq` }]);
 });

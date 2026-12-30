@@ -25,7 +25,7 @@ const { hub, otherHubs = [], locale: localeProp } = Astro.props;
 const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
 const isEn = locale === 'en';
 const t = ui(locale);
-const activeNav = hub.kind === 'type' ? 'home' : 'tags';
+const activeNav = hub.kind === 'type' ? 'home' : 'topics';
 const items = hub.posts.map((post) => ({
   name: isEn ? (post.data.en?.title ?? post.data.title) : post.data.title,
   path: postPath(post, locale),
@@ -43,6 +43,9 @@ const vendors = [
   ...new Set(hub.posts.map(({ data }) => data.vendor).filter(Boolean)),
 ];
 const homeHref = localePath('/', locale);
+const topicsHref = localePath('/topics/', locale);
+const vpsHref = localePath('/vps/', locale);
+const dedicatedHref = localePath('/dedicated/', locale);
 const tagsHref = localePath('/tags/', locale);
 const mapHref = localePath('/map/', locale);
 const methodologyHref = localePath('/methodology/', locale);
@@ -65,10 +68,11 @@ const featureHubLinks = getFeatureHubLinks(locale);
   locale={locale}
   breadcrumbs={[
     { name: t.navHome, path: homeHref },
-    ...(hub.kind !== 'type' ? [{ name: t.navTags, path: tagsHref }] : []),
+    ...(hub.kind !== 'type' ? [{ name: t.navTopics, path: topicsHref }] : []),
     { name: hub.title, path: hub.path },
   ]}
   items={items}
+  faqs={hub.faqs}
 >
   <div class="shell directory-page home-revision">
     <nav class="breadcrumb" aria-label={isEn ? 'Breadcrumb' : '面包屑'}>
@@ -79,7 +83,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
       {hub.kind !== 'type' && (
         <>
           <Icon name="right-line" size={14} />
-          <a href={tagsHref}>{t.navTags}</a>
+          <a href={topicsHref}>{t.navTopics}</a>
         </>
       )}
       <Icon name="right-line" size={14} />
@@ -100,7 +104,25 @@ const featureHubLinks = getFeatureHubLinks(locale);
         </p>
       </div>
       <div class="directory-header-actions">
-        <a class="button secondary" href={localePath('/topics/', locale)}>
+        {hub.kind !== 'type' && (
+          <a class="button secondary" href={vpsHref}>
+            <Icon name="server-line" size={16} />
+            {isEn ? 'All VPS Benchmarks' : 'VPS 全量总表'}
+          </a>
+        )}
+        {hub.kind === 'type' && hub.reviewType === 'vps' && (
+          <a class="button secondary" href={dedicatedHref}>
+            <Icon name="server-2-line" size={16} />
+            {isEn ? 'Dedicated Servers' : '独立服务器总表'}
+          </a>
+        )}
+        {hub.kind === 'type' && hub.reviewType === 'dedicated' && (
+          <a class="button secondary" href={vpsHref}>
+            <Icon name="server-line" size={16} />
+            {isEn ? 'All VPS Benchmarks' : 'VPS 全量总表'}
+          </a>
+        )}
+        <a class="button secondary" href={topicsHref}>
           <Icon name="layout-grid-line" size={16} />
           {hub.reviewType === 'dedicated'
             ? isEn
@@ -116,21 +138,45 @@ const featureHubLinks = getFeatureHubLinks(locale);
           <Icon name="earth-2-line" size={16} />
           {t.navMap}
         </a>
-        <a
-          class="button secondary"
-          href={hub.kind === 'vendor' ? `${tagsHref}#provider-hubs` : tagsHref}
-        >
-          <Icon name="tag-line" size={16} />
-          {hub.kind === 'vendor'
-            ? isEn
-              ? 'All Providers'
-              : '全部商家'
-            : isEn
-              ? 'Tag Cloud'
-              : '标签云'}
-        </a>
+        {hub.kind === 'vendor' && (
+          <a
+            class="button secondary"
+            href={`${topicsHref}#provider-and-region-hubs`}
+          >
+            <Icon name="building-2-line" size={16} />
+            {isEn ? 'All Providers' : '全部商家'}
+          </a>
+        )}
       </div>
     </header>
+
+    {hub.guide && (
+      <section
+        class="hub-decision-panel panel"
+        aria-labelledby="hub-decision-heading"
+      >
+        <div class="vendor-panel-head">
+          <h2 id="hub-decision-heading">{hub.guide.heading}</h2>
+          <span class="subtle-label mono">
+            {isEn
+              ? 'Verified single-machine benchmarks · lowendaff-bench'
+              : '基于单机实测原始数据整理'}
+          </span>
+        </div>
+        <p class="hub-decision-intro">{hub.guide.intro}</p>
+        <dl class="hub-decision-dl">
+          {hub.guide.tiers.map((tier) => (
+            <div class="hub-decision-card">
+              <dt>
+                <strong>{tier.label}</strong>
+                <span class="feature-tier-pill">{tier.badge}</span>
+              </dt>
+              <dd>{tier.detail}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
 
     {vendorSummary && (
       <>
@@ -469,6 +515,14 @@ const featureHubLinks = getFeatureHubLinks(locale);
                   <a class="table-cell-link" href={methodologyHref}>
                     lowendaff-bench methodology
                   </a>
+                  . For worldwide cross-region rankings, see our global{' '}
+                  <a class="table-cell-link" href={vpsHref}>
+                    VPS benchmarks
+                  </a>{' '}
+                  and{' '}
+                  <a class="table-cell-link" href={dedicatedHref}>
+                    dedicated server benchmarks
+                  </a>
                   .
                 </>
               ) : (
@@ -497,6 +551,14 @@ const featureHubLinks = getFeatureHubLinks(locale);
                   ，测试说明详见{' '}
                   <a class="table-cell-link" href={methodologyHref}>
                     测评方法
+                  </a>
+                  ；跨地区全局对比可查阅{' '}
+                  <a class="table-cell-link" href={vpsHref}>
+                    全球 VPS 测评总表
+                  </a>
+                  与{' '}
+                  <a class="table-cell-link" href={dedicatedHref}>
+                    独立服务器测评总表
                   </a>
                   。
                 </>
@@ -737,6 +799,33 @@ const featureHubLinks = getFeatureHubLinks(locale);
       locale={locale}
     />
 
+    {hub.faqs && hub.faqs.length > 0 && (
+      <section
+        class="hub-faq-section panel"
+        id="faq"
+        aria-labelledby="hub-faq-heading"
+      >
+        <div class="vendor-panel-head">
+          <h2 id="hub-faq-heading">
+            {isEn
+              ? `${hub.countryName ?? (hub.reviewType === 'dedicated' ? 'Dedicated Server' : 'VPS')} Buying & Benchmark FAQ`
+              : `${hub.countryName ?? (hub.reviewType === 'dedicated' ? '独立服务器' : 'VPS')} 常见问题与选型解答`}
+          </h2>
+        </div>
+        <div class="hub-faq-list">
+          {hub.faqs.map((faq, index) => (
+            <details class="hub-faq-item" open={index === 0}>
+              <summary class="hub-faq-question">
+                <span>{faq.question}</span>
+                <Icon name="down-line" size={15} class="hub-faq-chevron" />
+              </summary>
+              <p class="hub-faq-answer">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
     {(otherHubs.length > 0 || featureHubLinks.length > 0) && (
       <section
         class="more-hubs-section"
@@ -748,9 +837,19 @@ const featureHubLinks = getFeatureHubLinks(locale);
           </h2>
         </div>
         <div class="more-hubs-tags">
-          <a class="tag" href={localePath('/topics/', locale)}>
+          <a class="tag" href={topicsHref}>
             <Icon name="layout-grid-line" size={13} />
             <span>{isEn ? 'All VPS Topics' : '全部 VPS 专题目录'}</span>
+          </a>
+          <a class="tag" href={vpsHref}>
+            <Icon name="server-line" size={13} />
+            <span>{isEn ? 'All VPS Benchmarks' : 'VPS 实测总表'}</span>
+          </a>
+          <a class="tag" href={dedicatedHref}>
+            <Icon name="server-2-line" size={13} />
+            <span>
+              {isEn ? 'Dedicated Server Benchmarks' : '独立服务器总表'}
+            </span>
           </a>
           {featureHubLinks.map((fh) => (
             <a class="tag" href={fh.href}>

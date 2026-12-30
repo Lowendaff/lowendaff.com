@@ -2,12 +2,13 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import Flag from '../components/Flag.astro';
 import TelegramLogo from '../components/TelegramLogo.astro';
 import HomeAds from '../components/ads/HomeAds.astro';
 import FriendLinks from '../components/FriendLinks.astro';
 import RecordList from '../components/RecordList.astro';
 import { localePath, ui, type Locale } from '../lib/i18n';
-import { getRecords } from '../lib/records';
+import { countryLabel, getRecords } from '../lib/records';
 import { buildTopicHubs } from '../lib/topic-hubs';
 import { getFeatureHubLinks } from '../lib/feature-hubs';
 import '../styles/home.css';
@@ -21,7 +22,10 @@ const isEn = locale === 'en';
 const t = ui(locale);
 const allPosts = await getCollection('posts');
 const records = getRecords(allPosts, locale);
-const { vendorHubs } = buildTopicHubs(allPosts, locale);
+const { vendorHubs, countryHubs, typeHubs } = buildTopicHubs(allPosts, locale);
+const vpsHub = typeHubs.find((h) => h.key === 'vps');
+const dedicatedHub = typeHubs.find((h) => h.key === 'dedicated');
+const topCountryHubs = countryHubs.slice(0, 6);
 const featureHubLinks = getFeatureHubLinks(locale);
 ---
 
@@ -68,6 +72,22 @@ const featureHubLinks = getFeatureHubLinks(locale);
         </p>
       </div>
       <div class="masthead-links">
+        {vpsHub && (
+          <a class="button secondary" href={vpsHub.path}>
+            <Icon name="server-line" size={16} />
+            {isEn
+              ? `VPS Benchmarks (${vpsHub.posts.length})`
+              : `VPS 测评（${vpsHub.posts.length}）`}
+          </a>
+        )}
+        {dedicatedHub && (
+          <a class="button secondary" href={dedicatedHub.path}>
+            <Icon name="server-2-line" size={16} />
+            {isEn
+              ? `Dedicated (${dedicatedHub.posts.length})`
+              : `独立服务器（${dedicatedHub.posts.length}）`}
+          </a>
+        )}
         <a class="button secondary" href={localePath('/topics/', locale)}>
           <Icon name="layout-grid-line" size={16} />
           {t.navTopics}
@@ -75,14 +95,6 @@ const featureHubLinks = getFeatureHubLinks(locale);
         <a class="button secondary" href={localePath('/exotic/', locale)}>
           <Icon name="planet-line" size={16} />
           {t.navExotic}
-        </a>
-        <a class="button secondary" href={localePath('/map/', locale)}>
-          <Icon name="earth-2-line" size={16} />
-          {t.navMap}
-        </a>
-        <a class="button secondary" href={localePath('/tags/', locale)}>
-          <Icon name="tag-line" size={16} />
-          {t.navTags}
         </a>
       </div>
     </header>
@@ -109,10 +121,21 @@ const featureHubLinks = getFeatureHubLinks(locale);
               <span>{fh.shortLabel}</span>
             </a>
           ))}
+          {topCountryHubs.map((ch) => (
+            <a class="tag quick-hub-pill" href={ch.path}>
+              {ch.countryCode && <Flag code={ch.countryCode} size={13} />}
+              <span>
+                {ch.countryCode
+                  ? countryLabel(ch.countryCode, locale)
+                  : ch.title}{' '}
+                ({ch.posts.length})
+              </span>
+            </a>
+          ))}
           {vendorHubs.length > 0 && (
             <a
               class="tag quick-hub-pill"
-              href={`${localePath('/tags/', locale)}#provider-hubs`}
+              href={`${localePath('/topics/', locale)}#provider-and-region-hubs`}
             >
               <Icon name="building-2-line" size={13} />
               <span>

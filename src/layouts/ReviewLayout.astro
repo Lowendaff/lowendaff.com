@@ -153,7 +153,7 @@ const { articles: relatedRecords, inferredTopics } = buildRecommendations(
 );
 
 const homeHref = localePath('/', locale);
-const tagsHref = localePath('/tags/', locale);
+const topicsHref = localePath('/topics/', locale);
 const methodologyHref = localePath('/methodology/', locale);
 const typeSectionLabel = isEn ? `${typeLabel} Benchmarks` : `${typeLabel} 测评`;
 const ccDeedUrl = isEn
@@ -257,13 +257,16 @@ const chapterIcon: Record<string, string> = {
                 <span>{isEn ? 'Category' : '测评类型'}</span>
               </dt>
               <dd>
-                <span
-                  class="review-type-label"
-                  data-review-kind={p.reviewType}
-                  translate="no"
-                >
-                  {typeLabel}
-                </span>
+                <a class="notion-prop-link" href={typeCategoryHref}>
+                  <span
+                    class="review-type-label"
+                    data-review-kind={p.reviewType}
+                    translate="no"
+                  >
+                    {typeLabel}
+                  </span>
+                  <Icon name="right-line" size={13} />
+                </a>
               </dd>
             </div>
             <div class="notion-prop-row">
@@ -593,8 +596,8 @@ const chapterIcon: Record<string, string> = {
                   : '相关测评与推荐'}
               </span>
             </h2>
-            <a class="partner-board-cta" href={tagsHref}>
-              {isEn ? 'Tag Cloud' : '标签云'}{' '}
+            <a class="partner-board-cta" href={topicsHref}>
+              {isEn ? 'All Topics' : '专题目录'}{' '}
               <Icon name="right-line" size={14} />
             </a>
           </div>

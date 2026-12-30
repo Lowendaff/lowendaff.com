@@ -30,6 +30,7 @@ import {
   toIsoDateTimeCst,
   type ArticleMetadata,
   type Breadcrumb,
+  type FaqEntry,
   type ListEntry,
 } from '../lib/seo';
 
@@ -44,6 +45,7 @@ interface Props {
   coverAlt?: string;
   breadcrumbs?: Breadcrumb[];
   items?: ListEntry[];
+  faqs?: FaqEntry[];
   markdownAlternate?: string;
   locale?: Locale;
   alternatePath?: string;
@@ -61,6 +63,7 @@ const {
   coverAlt = title,
   breadcrumbs,
   items,
+  faqs,
   markdownAlternate,
   locale: localeProp,
   alternatePath,
@@ -103,6 +106,7 @@ const schema = structuredData({
   coverImage,
   breadcrumbs,
   items,
+  faqs,
   locale,
 });
 

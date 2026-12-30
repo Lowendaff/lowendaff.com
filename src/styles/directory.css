@@ -593,6 +593,109 @@
   padding-top: 24px;
   border-top: 1px solid var(--border);
 }
+
+/* Decision Pillar Guide & Buyer FAQ Panels */
+.hub-decision-panel {
+  padding: 18px 20px;
+  margin-bottom: 26px;
+}
+.hub-decision-intro {
+  margin: 10px 0 14px;
+  font-size: 13.5px;
+  line-height: 1.66;
+  color: var(--muted);
+}
+.hub-decision-dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.hub-decision-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--canvas);
+}
+.hub-decision-card dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.hub-decision-card dt strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1.38;
+  color: var(--text);
+}
+.hub-decision-card dd {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+@media (max-width: 920px) {
+  .hub-decision-dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hub-faq-section {
+  padding: 18px 20px;
+  margin-top: 30px;
+}
+.hub-faq-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+.hub-faq-item {
+  border-bottom: 1px solid var(--border);
+}
+.hub-faq-item:last-child {
+  border-bottom: none;
+}
+.hub-faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+  transition: var(--transition-ui);
+}
+.hub-faq-question::-webkit-details-marker {
+  display: none;
+}
+.hub-faq-question:hover {
+  color: var(--accent);
+}
+.hub-faq-chevron {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hub-faq-item[open] .hub-faq-chevron {
+  transform: rotate(180deg);
+}
+.hub-faq-answer {
+  margin: 0;
+  padding: 0 4px 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  max-width: 82ch;
+}
 .more-hubs-title {
   font-size: 16px;
 }
