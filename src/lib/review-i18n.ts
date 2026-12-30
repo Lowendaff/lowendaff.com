@@ -502,6 +502,11 @@ const EXACT_CELLS_EN: Record<string, string> = {
   日本网络信息中心: 'JPNIC',
   中华电信股份有限公司: 'Chunghwa Telecom',
   是方电讯股份有限公司: 'Chief Telecom',
+  软银集团: 'SoftBank',
+  日本软银: 'SoftBank',
+  欧洲地区: 'Europe',
+  亚太地区: 'Asia-Pacific',
+  北美地区: 'North America',
   // Synthetic fixture fallbacks
   立即购买: 'Order Now',
   待填写: 'TBD',
