@@ -249,13 +249,16 @@ export function layoutGlobeLabels(
     bottom: item.y + otherDotClear,
   }));
 
-  // Keep placement order 100% invariant to hover/selection so pills never jump out from under the cursor
+  // Keep placement order 100% invariant to hover/selection so pills never jump out from under the cursor.
+  // On compact viewports, prioritize wider pills ahead of narrow equal-count pills so wide labels don't get fragmented out by centered narrow pills.
   const order = items
     .map((_, index) => index)
     .sort(
       (i, j) =>
         items[j].count - items[i].count ||
-        crowding[j] - crowding[i] ||
+        (compact
+          ? crowding[j] + hws[j] * 0.0025 - (crowding[i] + hws[i] * 0.0025)
+          : crowding[j] - crowding[i]) ||
         items[i].id.localeCompare(items[j].id),
     );
 
@@ -617,13 +620,13 @@ export function layoutGlobeLabels(
       bottom: curY + hh,
     };
 
-    const calcHardOverlap = (r: Rect) => {
+    const calcHardOverlap = (r: Rect, pad = 1) => {
       let ov = 0;
       const pr: Rect = {
-        left: r.left - 1,
-        top: r.top - 1,
-        right: r.right + 1,
-        bottom: r.bottom + 1,
+        left: r.left - pad,
+        top: r.top - pad,
+        right: r.right + pad,
+        bottom: r.bottom + pad,
       };
       for (const placed of finalPlaced) {
         ov += overlapArea(pr, placed.rect);
@@ -701,16 +704,18 @@ export function layoutGlobeLabels(
       }
       // Fallback 2D pocket scan when dense clusters block all 16 radial rays
       if (bestRescueScore > 300) {
-        const stepX = compact ? 8 : 14;
-        const stepY = compact ? 6 : 10;
+        const pocketMargin = compact ? 1.5 : stageMargin;
+        const pocketPad = compact ? 0.25 : 1;
+        const stepX = compact ? 4 : 12;
+        const stepY = compact ? 3 : 8;
         for (
-          let gy = stageMargin + hh;
-          gy <= stageHeight - stageMargin - hh + 0.5;
+          let gy = pocketMargin + hh;
+          gy <= stageHeight - pocketMargin - hh + 0.5;
           gy += stepY
         ) {
           for (
-            let gx = stageMargin + hw;
-            gx <= stageWidth - stageMargin - hw + 0.5;
+            let gx = pocketMargin + hw;
+            gx <= stageWidth - pocketMargin - hw + 0.5;
             gx += stepX
           ) {
             const candRect: Rect = {
@@ -719,8 +724,8 @@ export function layoutGlobeLabels(
               right: gx + hw,
               bottom: gy + hh,
             };
-            const candOv = calcHardOverlap(candRect);
-            if (candOv > 0.5) continue;
+            const candOv = calcHardOverlap(candRect, pocketPad);
+            if (candOv > 0.25) continue;
             let candDotOv = 0;
             for (let k = 0; k < n; k++) {
               candDotOv += overlapArea(candRect, dotRects[k]);
@@ -736,6 +741,135 @@ export function layoutGlobeLabels(
             }
           }
         }
+        // Cooperative 1-partner horizontal row-share if a centered narrow pill split an otherwise wide-enough row
+        if (bestRescueScore > 300) {
+          let bestPartnerIdx = -1;
+          let bestPartnerX = 0;
+          for (
+            let gy = pocketMargin + hh;
+            gy <= stageHeight - pocketMargin - hh + 0.5;
+            gy += stepY
+          ) {
+            for (const placeLeft of [true, false]) {
+              const gx = placeLeft
+                ? pocketMargin + hw
+                : stageWidth - pocketMargin - hw;
+              const candRect: Rect = {
+                left: gx - hw,
+                top: gy - hh,
+                right: gx + hw,
+                bottom: gy + hh,
+              };
+              const paddedCand: Rect = {
+                left: candRect.left - pocketPad,
+                top: candRect.top - pocketPad,
+                right: candRect.right + pocketPad,
+                bottom: candRect.bottom + pocketPad,
+              };
+              let hitSlot = -1;
+              let hitCount = 0;
+              for (let p = 0; p < finalPlaced.length; p++) {
+                if (overlapArea(paddedCand, finalPlaced[p].rect) > 0.05) {
+                  hitSlot = p;
+                  hitCount++;
+                  if (hitCount > 1) break;
+                }
+              }
+              if (hitCount !== 1) continue;
+              const partner = finalPlaced[hitSlot];
+              const pHw = hws[partner.idx];
+              const pHh = hhs[partner.idx];
+              const pCy = cy[partner.idx];
+              const shiftedX = placeLeft
+                ? candRect.right + pocketPad + pHw + 0.5
+                : candRect.left - pocketPad - pHw - 0.5;
+              if (
+                shiftedX - pHw < pocketMargin - 0.2 ||
+                shiftedX + pHw > stageWidth - pocketMargin + 0.2
+              ) {
+                continue;
+              }
+              const shiftedRect: Rect = {
+                left: shiftedX - pHw,
+                top: pCy - pHh,
+                right: shiftedX + pHw,
+                bottom: pCy + pHh,
+              };
+              const paddedShifted: Rect = {
+                left: shiftedRect.left - pocketPad,
+                top: shiftedRect.top - pocketPad,
+                right: shiftedRect.right + pocketPad,
+                bottom: shiftedRect.bottom + pocketPad,
+              };
+              let blocked = overlapArea(paddedShifted, candRect) > 0.05;
+              if (!blocked) {
+                for (let p = 0; p < finalPlaced.length; p++) {
+                  if (p === hitSlot) continue;
+                  if (overlapArea(paddedShifted, finalPlaced[p].rect) > 0.05) {
+                    blocked = true;
+                    break;
+                  }
+                }
+              }
+              if (blocked) continue;
+              const sc =
+                (Math.hypot(gx - item.x, gy - item.y) +
+                  Math.abs(shiftedX - cx[partner.idx])) *
+                0.5;
+              if (sc < bestRescueScore) {
+                bestRescueScore = sc;
+                bestRX = gx;
+                bestRY = gy;
+                bestPartnerIdx = hitSlot;
+                bestPartnerX = shiftedX;
+              }
+            }
+          }
+          if (bestPartnerIdx >= 0) {
+            const partner = finalPlaced[bestPartnerIdx];
+            const pIdx = partner.idx;
+            const pItem = items[pIdx];
+            const pHw = hws[pIdx];
+            const pHh = hhs[pIdx];
+            cx[pIdx] = bestPartnerX;
+            partner.rect = {
+              left: bestPartnerX - pHw,
+              top: cy[pIdx] - pHh,
+              right: bestPartnerX + pHw,
+              bottom: cy[pIdx] + pHh,
+            };
+            const pOffX = cx[pIdx] - pItem.x;
+            const pOffY = cy[pIdx] - pItem.y;
+            const [pEndX, pEndY] = nearestPointOnRect(
+              pItem.x,
+              pItem.y,
+              cx[pIdx],
+              cy[pIdx],
+              pHw,
+              pHh,
+            );
+            const pSegDx = pEndX - pItem.x;
+            const pSegDy = pEndY - pItem.y;
+            const pSegLen = Math.hypot(pSegDx, pSegDy);
+            const pAdv = Math.min(6.5, pSegLen * 0.45);
+            results[pIdx] = {
+              id: pItem.id,
+              anchor: classifyAnchor(pOffX, pOffY),
+              labelX: cx[pIdx],
+              labelY: cy[pIdx],
+              offsetX: pOffX,
+              offsetY: pOffY,
+              showLeader: pSegLen > 14,
+              leaderStartX:
+                pSegLen > 1e-3 ? pItem.x + (pSegDx / pSegLen) * pAdv : pItem.x,
+              leaderStartY:
+                pSegLen > 1e-3 ? pItem.y + (pSegDy / pSegLen) * pAdv : pItem.y,
+              leaderEndX: pEndX,
+              leaderEndY: pEndY,
+              labelHidden: false,
+            };
+          }
+        }
       }
       curX = bestRX;
       curY = bestRY;
@@ -747,7 +881,7 @@ export function layoutGlobeLabels(
         right: curX + hw,
         bottom: curY + hh,
       };
-      hardOverlap = calcHardOverlap(rect);
+      hardOverlap = calcHardOverlap(rect, 0);
       hardOverflow =
         Math.max(0, 1 - rect.left) +
         Math.max(0, rect.right - (stageWidth - 1)) +
@@ -755,8 +889,9 @@ export function layoutGlobeLabels(
         Math.max(0, rect.bottom - (stageHeight - 1));
     }
 
-    // Only hide if viewport pixel area is physically saturated after all 7 rings, 44 relaxation steps & rescue jump
-    const labelHidden = !item.active && (hardOverlap > 12 || hardOverflow > 10);
+    // Only hide if viewport pixel area is physically saturated after all rings, relaxation steps & 2D pocket rescue
+    const trueOverlap = calcHardOverlap(rect, 0);
+    const labelHidden = !item.active && (trueOverlap > 4 || hardOverflow > 10);
     if (!labelHidden) {
       finalPlaced.push({ idx, rect });
     }
