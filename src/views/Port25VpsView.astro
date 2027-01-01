@@ -41,11 +41,11 @@ const sections: {
   {
     id: 'clean-port-25-vps',
     heading: isEn
-      ? '8/8 SMTP 220 Reachable · Zero-DNSBL Clean Mail VPS'
-      : '八家邮局 25 端口全通 · DNSBL 零黑名单机型',
+      ? 'All Tested MX SMTP 220 Reachable · Zero-DNSBL Clean Mail VPS'
+      : '实测邮局 25 端口全通 · DNSBL 零黑名单机型',
     note: isEn
-      ? 'Outbound IPv4 TCP port 25 received SMTP 220 responses from all 8 tested mail providers (Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ, 163) with zero IPv4 DNSBL hits.'
-      : '本机 IPv4 出站 TCP 25 端口连接 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163 Mail 八家邮局均收到 SMTP 220 应答，且 IPv4 DNSBL 黑名单零命中。',
+      ? 'Outbound IPv4 TCP port 25 received SMTP 220 responses from every tested mail provider (8 providers on v0.1.4–v0.1.9 runs; 10 providers including Mail.ru & GMX on newer runs) with zero IPv4 DNSBL hits.'
+      : '本机 IPv4 出站 TCP 25 端口连接全部实测邮局（v0.1.4–v0.1.9 测 Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163 Mail 共 8 家；新版起增测 Mail.ru 与 GMX 共 10 家）均收到 SMTP 220 应答，且 IPv4 DNSBL 黑名单零命中。',
     rows: hub.cleanFullRows,
   },
   {
@@ -54,8 +54,8 @@ const sections: {
       ? 'Port 25 Open with DNSBL Listings or Partial Provider Blocks'
       : '25 端口开放但命中 DNSBL 或部分邮局不通机型',
     note: isEn
-      ? 'Outbound IPv4 port 25 is open, but the delivered IP either appeared on one or more DNSBL feeds (request delisting or an IP swap before sending mail) or timed out to specific mail providers.'
-      : 'IPv4 出站 25 端口已放行，但当前交付 IP 命中了至少一家 DNSBL 黑名单（正式发信前需向黑名单机构申诉移除或工单更换干净 IP），或连接部分邮局（如 163、QQ、Yahoo）超时。',
+      ? 'Outbound IPv4 port 25 is open, but the delivered IP either appeared on one or more DNSBL feeds (request delisting or an IP swap before sending mail) or was blocked/rejected by specific mail providers.'
+      : 'IPv4 出站 25 端口已放行，但当前交付 IP 命中了至少一家 DNSBL 黑名单（正式发信前需向黑名单机构申诉移除或工单更换干净 IP），或连接部分邮局超时 / 远端拒绝。',
     rows: hub.caveatOpenRows,
   },
 ].filter((s) => s.rows.length > 0);
@@ -92,8 +92,8 @@ const sections: {
         <p>{hub.lead}</p>
         <p class="subtle-label directory-meta-line">
           {isEn
-            ? `${hub.cleanFullRows.length} clean 8/8 SMTP nodes · ${hub.caveatOpenRows.length} DNSBL/partial nodes · ${hub.blockedNodes.length} default-blocked nodes · Updated ${hub.lastmod}`
-            : `共 ${hub.cleanFullRows.length} 台八家邮局全通零黑名单 · ${hub.caveatOpenRows.length} 台存在黑名单或部分不通 · ${hub.blockedNodes.length} 台默认封禁 · 最近更新 ${hub.lastmod}`}
+            ? `${hub.cleanFullRows.length} clean all-MX SMTP nodes · ${hub.caveatOpenRows.length} DNSBL/partial nodes · ${hub.blockedNodes.length} default-blocked nodes · Updated ${hub.lastmod}`
+            : `共 ${hub.cleanFullRows.length} 台实测邮局全通零黑名单 · ${hub.caveatOpenRows.length} 台存在黑名单或部分不通 · ${hub.blockedNodes.length} 台默认封禁 · 最近更新 ${hub.lastmod}`}
         </p>
       </div>
       <div class="directory-header-actions">
@@ -204,10 +204,43 @@ const sections: {
                           {row.v6Port25Pill}
                         </span>
                       </div>
-                      {row.v4BlockedNote && (
-                        <span class="feature-sub-note mono">
-                          {row.v4BlockedNote}
-                        </span>
+                      {row.providers.length > 0 ? (
+                        <div
+                          class="port25-provider-grid"
+                          aria-label={
+                            isEn
+                              ? 'Per-provider SMTP port 25 status'
+                              : '各家邮局 25 端口连通情况'
+                          }
+                        >
+                          {row.providers.map((p) => (
+                            <span
+                              class:list={[
+                                'port25-provider-chip',
+                                `is-${p.state}`,
+                              ]}
+                              title={p.tooltip}
+                            >
+                              <Icon
+                                name={
+                                  p.state === 'open'
+                                    ? 'check-line'
+                                    : p.state === 'rejected'
+                                      ? 'information-line'
+                                      : 'close-line'
+                                }
+                                size={11}
+                              />
+                              <span translate="no">{p.shortName}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        row.v4BlockedNote && (
+                          <span class="feature-sub-note mono">
+                            {row.v4BlockedNote}
+                          </span>
+                        )
                       )}
                     </div>
                   </td>
@@ -266,8 +299,8 @@ const sections: {
         </h2>
         <p>
           {isEn
-            ? 'On these tested instances, outbound IPv4 TCP port 25 returned 0/8 reachability out of the box (some providers unblock port 25 upon support ticket request, while others prohibit SMTP traffic in their terms):'
-            : '以下实测实例在默认开通状态下 IPv4 出站 TCP 25 端口为 0/8 不通（部分商家支持发工单申请解封，部分商家在服务条款中禁止发信；仅放行 IPv6 25 端口的节点因 Outlook、Yahoo、iCloud、163 等邮局未配置 IPv6 MX 记录，无法向这些邮箱正常发信）：'}
+            ? 'On these tested instances, outbound IPv4 TCP port 25 returned 0 reachable mail providers out of the box (some providers unblock port 25 upon support ticket request, while others prohibit SMTP traffic in their terms):'
+            : '以下实测实例在默认开通状态下 IPv4 出站 TCP 25 端口全部不通（部分商家支持发工单申请解封，部分商家在服务条款中禁止发信；仅放行 IPv6 25 端口的节点因 Outlook、Yahoo、iCloud、163 等邮局未配置 IPv6 MX 记录，无法向这些邮箱正常发信）：'}
         </p>
         <div class="more-hubs-tags">
           {hub.blockedNodes.map((node) => (
@@ -289,17 +322,20 @@ const sections: {
     >
       <h2 id="port-25-methodology-heading">
         {isEn
-          ? 'Methodology: 8-Provider SMTP 220 Check, DNSBLs & Reverse DNS (PTR)'
-          : '测试方法：八家邮局 SMTP 220 连通测试、DNSBL 黑名单与反向解析要求'}
+          ? 'Methodology: Multi-Provider SMTP 220 Check, DNSBLs & Reverse DNS (PTR)'
+          : '测试方法：多邮局 SMTP 220 连通测试、DNSBL 黑名单与反向解析要求'}
       </h2>
       {isEn ? (
         <>
           <p>
             <code>lowendaff-bench</code> connects directly from the tested VM to
-            MX servers of 8 mail providers (Gmail, Outlook, Yahoo, iCloud,
-            Proton Mail, Fastmail, QQ Mail, and 163 Mail) over outbound TCP port
-            25 across IPv4 and IPv6 separately, counting a provider as reachable
-            only when an <code>SMTP 220</code> response is returned.
+            MX servers of major mail providers (Gmail, Outlook, Yahoo, iCloud,
+            Proton Mail, Fastmail, QQ Mail, and 163 Mail across{' '}
+            <code>v0.1.4</code>–<code>v0.1.9</code>, plus Mail.ru and GMX on
+            newer runs) over outbound TCP port 25 across IPv4 and IPv6
+            separately, counting a provider as reachable only when an{' '}
+            <code>SMTP 220</code> banner is returned. Hover any provider chip in
+            the table above to inspect its IPv4 and IPv6 SMTP status codes.
           </p>
           <p>
             An open port 25 is only one prerequisite for self-hosted mail
@@ -317,9 +353,11 @@ const sections: {
           <p>
             <code>lowendaff-bench</code> 在每台测试机上直接向
             Gmail、Outlook、Yahoo、iCloud、Proton Mail、Fastmail、QQ Mail、163
-            Mail 八家邮局的 MX 服务器发起出站 TCP 25 端口连接（IPv4 与 IPv6
-            分别测试），收到目标服务器返回 <code>SMTP 220</code>{' '}
-            应答才计为可达。
+            Mail（<code>v0.1.4</code>–<code>v0.1.9</code> 共 8 家，新版起增测
+            Mail.ru 与 GMX 共 10 家）的 MX 服务器发起出站 TCP 25 端口连接（IPv4
+            与 IPv6 分别测试），收到目标服务器返回 <code>SMTP 220</code>{' '}
+            应答才计为可达；鼠标悬停上方表格中的各邮局徽标即可查看对应的 IPv4 /
+            IPv6 SMTP 响应码。
           </p>
           <p>
             25 端口能通只是自建邮局（Stalwart、Mailcow、Postfix、Postal

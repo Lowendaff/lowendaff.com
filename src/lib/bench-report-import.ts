@@ -32,6 +32,7 @@ export const HANDLED_PLUGIN_IDS = new Set([
   'network.iperf3',
   'network.taier',
   'network.cloudflare',
+  'network.nat',
   'network.inetspeed',
   'network.tcping',
   'network.trace',
@@ -233,6 +234,9 @@ const MEDIA_VERDICT_CN: Record<string, string> = {
   Yes: '可用',
   No: '不支持',
   OriginalsOnly: '仅自制内容',
+  WebOnly: '仅网页端',
+  AppOnly: '仅客户端',
+  Idc: '可用（IDC）',
   Unexpected: '结果未确定',
   BlockedWaf: 'WAF 拦截',
   RateLimited: '请求受限',
@@ -244,6 +248,67 @@ const MEDIA_RESTRICTION_CN: Record<string, string> = {
   ChinaMainland: 'ChinaMainland',
   ComingSoon: 'ComingSoon',
   ProxyDetected: 'ProxyDetected',
+  Captcha: '触发人机验证',
+  EditBlocked: 'IP 段禁止匿名编辑',
+};
+
+const NAT_TYPE_CN: Record<string, string> = {
+  open_internet: '公网直连（Open Internet）',
+  symmetric_udp_firewall: '公网直连（状态防火墙 Symmetric UDP Firewall）',
+  full_cone: '全锥形 NAT（Full Cone / NAT 1）',
+  restricted_cone: '受限锥形 NAT（Restricted Cone / NAT 2）',
+  port_restricted_cone: '端口受限锥形 NAT（Port-Restricted Cone / NAT 3）',
+  symmetric: '对称型 NAT（Symmetric / NAT 4）',
+  udp_blocked: 'UDP 被阻断（UDP Blocked）',
+};
+
+const NAT_MAPPING_CN: Record<string, string> = {
+  direct: '无地址转换（Direct）',
+  endpoint_independent: '端点无关映射（Endpoint-Independent）',
+  address_dependent: '目标地址相关映射（Address-Dependent）',
+  address_and_port_dependent:
+    '目标地址与端口相关映射（Address-and-Port-Dependent）',
+  unknown: '未知',
+};
+
+const NAT_FILTERING_CN: Record<string, string> = {
+  endpoint_independent: '端点无关过滤（Endpoint-Independent）',
+  address_dependent: '源地址相关过滤（Address-Dependent）',
+  address_and_port_dependent:
+    '源地址与端口相关过滤（Address-and-Port-Dependent）',
+  unknown: '未知',
+};
+
+const NAT_PORT_CN: Record<string, string> = {
+  direct: '直连无转换（Direct）',
+  preserved: '保持源端口（Preserved）',
+  changed: '重写源端口（Changed）',
+  unknown: '未知',
+};
+
+const NAT_HAIRPIN_CN: Record<string, string> = {
+  not_applicable: '不适用（公网直连）',
+  supported: '支持（Supported）',
+  unsupported: '不支持（Unsupported）',
+  unknown: '未知',
+};
+
+const TIER1_ASN_NAMES: Record<number, string> = {
+  174: 'Cogent',
+  701: 'Verizon',
+  1299: 'Arelion',
+  2914: 'NTT',
+  3257: 'GTT',
+  3356: 'Lumen',
+  3491: 'PCCW Global',
+  5511: 'Orange',
+  6453: 'Tata',
+  6461: 'Zayo',
+  6762: 'Sparkle',
+  6830: 'Liberty Global',
+  6939: 'HE',
+  7018: 'AT&T',
+  12956: 'Telxius',
 };
 
 const MEDIA_SERVICE_NAME_CN: Record<string, string> = {
@@ -297,6 +362,71 @@ function gbDec(bytes: unknown): string | null {
   return typeof bytes === 'number' && Number.isFinite(bytes)
     ? `${(bytes / 1e9).toFixed(2)} GB`
     : null;
+}
+
+function formatByteWatermark(bytes: unknown): string | null {
+  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) {
+    return null;
+  }
+  if (bytes >= 2 ** 20) {
+    const m = bytes / 2 ** 20;
+    const formatted = Number.isInteger(m)
+      ? String(m)
+      : Number(m.toFixed(2)).toString();
+    return `${formatted} MiB`;
+  }
+  if (bytes >= 1024) {
+    const k = bytes / 1024;
+    const formatted = Number.isInteger(k)
+      ? String(k)
+      : Number(k.toFixed(2)).toString();
+    return `${formatted} KiB`;
+  }
+  return `${Math.trunc(bytes)} B`;
+}
+
+function formatTcpBuffer(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const buf = raw as AnyRecord;
+  const minTxt = formatByteWatermark(buf.min_bytes);
+  const defTxt = formatByteWatermark(buf.default_bytes);
+  const maxTxt = formatByteWatermark(buf.max_bytes);
+  if (!minTxt || !defTxt || !maxTxt) return null;
+  return `${minTxt} / ${defTxt} / ${maxTxt}`;
+}
+
+export function maskSocketEndpoint(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  const colonIdx = trimmed.lastIndexOf(':');
+  if (colonIdx <= 0) return maskIpAddress(trimmed);
+  const hostPart = trimmed.slice(0, colonIdx);
+  const portPart = trimmed.slice(colonIdx + 1);
+  if (!/^\d+$/.test(portPart)) return maskIpAddress(trimmed);
+  if (hostPart.startsWith('[') && hostPart.endsWith(']')) {
+    const innerMasked = maskIpAddress(hostPart.slice(1, -1));
+    return innerMasked ? `[${innerMasked}]:${portPart}` : null;
+  }
+  const maskedHost = maskIpAddress(hostPart);
+  return maskedHost ? `${maskedHost}:${portPart}` : null;
+}
+
+function formatIxpSpeed(speedMbps: unknown): string {
+  if (
+    typeof speedMbps !== 'number' ||
+    !Number.isFinite(speedMbps) ||
+    speedMbps <= 0
+  ) {
+    return '未公开';
+  }
+  if (speedMbps >= 1000) {
+    const g = speedMbps / 1000;
+    const formatted = Number.isInteger(g)
+      ? String(g)
+      : Number(g.toFixed(2)).toString();
+    return `${formatted} Gbps`;
+  }
+  return `${Math.trunc(speedMbps)} Mbps`;
 }
 
 function fmtUptime(sec: unknown): string | null {
@@ -1455,6 +1585,14 @@ export function renderBenchReport(
         `${osInfo.congestion_control ?? '—'} / ${osInfo.qdisc ?? '—'}`,
       ],
     );
+    const dedRmemLine = formatTcpBuffer(osInfo.tcp_rmem);
+    const dedWmemLine = formatTcpBuffer(osInfo.tcp_wmem);
+    if (dedRmemLine) {
+      platformRows.push(['TCP 接收缓冲区（min / default / max）', dedRmemLine]);
+    }
+    if (dedWmemLine) {
+      platformRows.push(['TCP 发送缓冲区（min / default / max）', dedWmemLine]);
+    }
     table(['项目', '结果'], platformRows);
 
     if (allSlots.length > 0) {
@@ -1584,6 +1722,22 @@ export function renderBenchReport(
           '拥塞控制 / 队列',
           `${osInfo.congestion_control ?? '—'} / ${osInfo.qdisc ?? '—'}`,
         ],
+        ...(formatTcpBuffer(osInfo.tcp_rmem)
+          ? [
+              [
+                'TCP 接收缓冲区（min / default / max）',
+                formatTcpBuffer(osInfo.tcp_rmem),
+              ],
+            ]
+          : []),
+        ...(formatTcpBuffer(osInfo.tcp_wmem)
+          ? [
+              [
+                'TCP 发送缓冲区（min / default / max）',
+                formatTcpBuffer(osInfo.tcp_wmem),
+              ],
+            ]
+          : []),
       ],
     );
   }
@@ -2118,7 +2272,8 @@ export function renderBenchReport(
 
   // ## 网络信息 & ## BGP 透视
   const bgpOut = completedRuns['network.bgp'];
-  if (cardsInfo.length > 0 || bgpOut) {
+  const natOut = completedRuns['network.nat'];
+  if (cardsInfo.length > 0 || bgpOut || natOut) {
     heading(2, '网络信息');
     if (cardsInfo.length > 0) {
       heading(
@@ -2203,6 +2358,49 @@ export function renderBenchReport(
         : 'Virtio 等虚拟网卡不报告物理链路协商速率。';
     para(`${v4Part}；${v6Part}。${linkTail}`);
 
+    if (natOut) {
+      heading(3, 'NAT 行为探测（RFC 5780 STUN）');
+      const localMasked = maskSocketEndpoint(natOut.local_addr);
+      const mappedMasked = maskSocketEndpoint(natOut.mapped_addr);
+      const natRows: unknown[][] = [
+        ['NAT 拓扑类型', NAT_TYPE_CN[natOut.nat_type] ?? natOut.nat_type],
+        [
+          '映射行为（Mapping）',
+          NAT_MAPPING_CN[natOut.mapping] ?? natOut.mapping,
+        ],
+        [
+          '过滤行为（Filtering）',
+          NAT_FILTERING_CN[natOut.filtering] ?? natOut.filtering,
+        ],
+        [
+          '源端口保持',
+          NAT_PORT_CN[natOut.port_preservation] ?? natOut.port_preservation,
+        ],
+        [
+          'NAT 回流（Hairpin）',
+          NAT_HAIRPIN_CN[natOut.hairpin] ?? natOut.hairpin,
+        ],
+      ];
+      if (localMasked || mappedMasked) {
+        natRows.push([
+          '本机 / 映射端点（脱敏）',
+          `${localMasked ?? '—'} → ${mappedMasked ?? '—'}`,
+        ]);
+      }
+      const stunMeta = [
+        typeof natOut.server === 'string' && natOut.server.trim()
+          ? natOut.server.trim()
+          : null,
+        typeof natOut.rtt_micros === 'number'
+          ? `${val(natOut.rtt_micros / 1000)} ms`
+          : null,
+      ].filter(Boolean);
+      if (stunMeta.length > 0) {
+        natRows.push(['测试节点与握手 RTT', stunMeta.join(' · ')]);
+      }
+      table(['项目', '结果'], natRows);
+    }
+
     for (const [familyKey, familyLabel] of [
       ['ipv4', 'IPv4'],
       ['ipv6', 'IPv6'],
@@ -2246,6 +2444,120 @@ export function renderBenchReport(
           ],
         ],
       );
+    }
+
+    if (bgpOut) {
+      const mergedAsnNames: Record<string, string> = {
+        ...(bgpOut.ipv6?.asn_names ?? {}),
+        ...(bgpOut.ipv4?.asn_names ?? {}),
+      };
+      const formatAsnWithName = (asnNum: number) => {
+        const name =
+          mergedAsnNames[String(asnNum)] ?? TIER1_ASN_NAMES[asnNum] ?? '';
+        return name ? `AS${asnNum} ${name}` : `AS${asnNum}`;
+      };
+      const asnProfiles = (bgpOut.asn_profiles ?? {}) as Record<
+        string,
+        AnyRecord
+      >;
+      const candidateAsns: number[] = [];
+      for (const fam of [bgpOut.ipv4, bgpOut.ipv6]) {
+        if (
+          typeof fam?.origin_asn === 'number' &&
+          !candidateAsns.includes(fam.origin_asn)
+        ) {
+          candidateAsns.push(fam.origin_asn);
+        }
+      }
+      for (const k of Object.keys(asnProfiles)) {
+        const parsed = Number(k);
+        if (Number.isInteger(parsed) && !candidateAsns.includes(parsed)) {
+          candidateAsns.push(parsed);
+        }
+      }
+
+      for (const originAsn of candidateAsns) {
+        const profile = asnProfiles[String(originAsn)];
+        const matchingFamilies = [bgpOut.ipv4, bgpOut.ipv6].filter(
+          (f) => f?.origin_asn === originAsn && f?.tier1,
+        );
+        if (!profile && matchingFamilies.length === 0) continue;
+
+        heading(3, `BGP 互联生态与 IXP 交换中心（AS${originAsn}）`);
+        const ecoRows: unknown[][] = [];
+        if (profile?.neighbours) {
+          const nb = profile.neighbours;
+          ecoRows.push([
+            'BGP 互联邻居规模',
+            `共 ${nb.total} 个（上游 ${nb.upstreams} / 对等 ${nb.peers} / 下游 ${nb.downstreams}）`,
+          ]);
+        }
+        if (matchingFamilies.length > 0) {
+          const directSet = new Set<number>();
+          const transitSet = new Set<number>();
+          for (const fam of matchingFamilies) {
+            for (const a of (fam.tier1?.direct ?? []) as number[]) {
+              directSet.add(a);
+            }
+            for (const a of (fam.tier1?.transit ?? []) as number[]) {
+              if (!directSet.has(a)) transitSet.add(a);
+            }
+          }
+          for (const a of directSet) transitSet.delete(a);
+          ecoRows.push([
+            '直连 Tier-1 骨干',
+            directSet.size > 0
+              ? [...directSet].map(formatAsnWithName).join('、')
+              : '无直连 Tier-1',
+          ]);
+          ecoRows.push([
+            '中转可达 Tier-1 骨干',
+            transitSet.size > 0
+              ? [...transitSet].map(formatAsnWithName).join('、')
+              : '未观测到',
+          ]);
+        }
+        const pdb = profile?.peeringdb;
+        if (pdb) {
+          let pdbSummary: string;
+          if (pdb.status === 'registered') {
+            const bits = [
+              pdb.network_type ? String(pdb.network_type) : '已登记',
+              typeof pdb.facilities === 'number'
+                ? `共址机房 ${pdb.facilities} 处`
+                : null,
+              `接入 IXP ${(pdb.ixps ?? []).length} 处`,
+            ].filter(Boolean);
+            pdbSummary = bits.join(' · ');
+          } else if (pdb.status === 'not_registered') {
+            pdbSummary = '未在 PeeringDB 登记';
+          } else if (pdb.status === 'rate_limited') {
+            pdbSummary = 'PeeringDB 查询限流';
+          } else {
+            pdbSummary = 'PeeringDB 暂不可达';
+          }
+          ecoRows.push(['PeeringDB 档案', pdbSummary]);
+        }
+        if (ecoRows.length > 0) {
+          table(['项目', '结果'], ecoRows);
+        }
+        if (pdb?.status === 'registered' && (pdb.ixps ?? []).length > 0) {
+          table(
+            ['交换中心（IXP）', '接入总带宽', '接入协议栈'],
+            (pdb.ixps as AnyRecord[]).map((ixp) => [
+              ixp.name,
+              formatIxpSpeed(ixp.speed_mbps),
+              ixp.ipv4 && ixp.ipv6
+                ? 'IPv4 + IPv6'
+                : ixp.ipv4
+                  ? '仅 IPv4'
+                  : ixp.ipv6
+                    ? '仅 IPv6'
+                    : null,
+            ]),
+          );
+        }
+      }
     }
   }
 
@@ -2474,6 +2786,8 @@ export function renderBenchReport(
         ['europe', '欧洲平台'],
         ['americas', '美洲平台'],
         ['oceania', '大洋洲平台'],
+        ['ai', 'AI 服务'],
+        ['web', '搜索与社区'],
       ] as const) {
         const groupItems = mediaResults.filter(
           (r) => r.group === groupKey && r[fKey] !== null,
@@ -2498,13 +2812,17 @@ export function renderBenchReport(
               typeof rawRestriction === 'string'
                 ? (MEDIA_RESTRICTION_CN[rawRestriction] ?? rawRestriction)
                 : rawRestriction;
+            const statusLabel =
+              tag === 'No' && rawRestriction === 'EditBlocked'
+                ? '只读可用'
+                : (MEDIA_VERDICT_CN[tag] ?? tag);
             const rawMode = r[unlockField];
             const modeLabel =
               rawMode === 'native' ? '原生' : rawMode === 'dns' ? 'DNS' : null;
             const svcName = MEDIA_SERVICE_NAME_CN[r.name] ?? r.name;
             return showUnlockCol
-              ? [svcName, MEDIA_VERDICT_CN[tag] ?? tag, region, modeLabel, note]
-              : [svcName, MEDIA_VERDICT_CN[tag] ?? tag, region, note];
+              ? [svcName, statusLabel, region, modeLabel, note]
+              : [svcName, statusLabel, region, note];
           }),
         );
       }
@@ -2527,27 +2845,36 @@ export function renderBenchReport(
       ] as const) {
         const list = (iperfOut[fKey] ?? []) as AnyRecord[];
         if (list.length === 0) continue;
+        const parsedRows = list.map((r) => ({
+          r,
+          up: formatIperfWay(r.upload),
+          down: formatIperfWay(r.download),
+        }));
+        const hasDownRetrans = parsedRows.some(
+          ({ down }) =>
+            down.retransmits !== null && down.retransmits !== undefined,
+        );
         table(
           [
             fLabel,
             '服务商',
             '上传（Mbps）',
             '下载（Mbps）',
-            '上传重传',
+            hasDownRetrans ? '重传（上行 / 下行）' : '上传重传',
             '上传 RTT（ms）',
           ],
-          list.map((r) => {
-            const up = formatIperfWay(r.upload);
-            const down = formatIperfWay(r.download);
-            return [
-              `${r.country} · ${r.location}`,
-              r.provider,
-              up.mbps,
-              down.mbps,
-              up.retransmits,
-              up.rttMs,
-            ];
-          }),
+          parsedRows.map(({ r, up, down }) => [
+            `${r.country} · ${r.location}`,
+            r.provider,
+            up.mbps,
+            down.mbps,
+            hasDownRetrans
+              ? up.retransmits !== null || down.retransmits !== null
+                ? `${up.retransmits ?? '—'} / ${down.retransmits ?? '—'}`
+                : null
+              : up.retransmits,
+            up.rttMs,
+          ]),
         );
       }
     }

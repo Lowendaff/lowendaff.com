@@ -179,6 +179,7 @@ export interface NativeIpRow {
   port25Label: string;
   netflix: UnlockCell;
   disney: UnlockCell;
+  chatgpt?: UnlockCell;
   scamalyticsNumeric: number;
 }
 
@@ -386,6 +387,7 @@ function extractIpComparisonRow(
     port25Label,
     netflix: baseRow.netflix,
     disney: baseRow.disney,
+    ...(baseRow.chatgpt ? { chatgpt: baseRow.chatgpt } : {}),
     scamalyticsNumeric: scam.numeric ?? 999,
   };
 }
@@ -1196,6 +1198,13 @@ export function buildStorageVpsHub(
   };
 }
 
+export interface Port25MailProviderChip {
+  name: string;
+  shortName: string;
+  state: 'open' | 'rejected' | 'blocked';
+  tooltip: string;
+}
+
 export interface Port25VpsRow {
   id: string;
   href: string;
@@ -1214,6 +1223,7 @@ export interface Port25VpsRow {
   v6OpenCount: number;
   v6TestedCount: number;
   v6Port25Pill: string;
+  providers: Port25MailProviderChip[];
   dnsblListed: number;
   dnsblQueried: number;
   dnsblLabel: string;
@@ -1251,10 +1261,47 @@ export interface Port25VpsHubData {
   items: { name: string; path: string }[];
 }
 
+const MAIL_PROVIDER_SHORT_NAMES: Record<string, string> = {
+  'Proton Mail': 'Proton',
+  'QQ Mail': 'QQ',
+  '163 Mail': '163',
+};
+
+function localizeMailStatusShort(raw: string, isEn: boolean): string {
+  const cleaned = raw.trim();
+  if (!isEn) return cleaned;
+  const deliverableMatch = cleaned.match(/^可达(?:[（(]([^）)]+)[）)])?/);
+  if (deliverableMatch) {
+    return deliverableMatch[1]
+      ? `Reachable (${deliverableMatch[1]})`
+      : 'Reachable';
+  }
+  const rejectedMatch = cleaned.match(/^远端拒绝(?:[（(]([^）)]+)[）)])?/);
+  if (rejectedMatch) {
+    return rejectedMatch[1]
+      ? `Remote rejected (${rejectedMatch[1]})`
+      : 'Remote rejected';
+  }
+  const unexpMatch = cleaned.match(/^响应异常(?:[（(]([^）)]+)[）)])?/);
+  if (unexpMatch) {
+    const code = unexpMatch[1]?.replace(/[^\x20-\x7E]+/g, '').trim();
+    return code ? `Unexpected response (${code})` : 'Unexpected response';
+  }
+  if (/25\s*端口封锁|封锁|封禁|超时/.test(cleaned)) {
+    return 'Port 25 blocked';
+  }
+  if (/无可用地址|未配置/.test(cleaned)) {
+    return 'No MX address';
+  }
+  return cleaned.replace(/[^\x20-\x7E]+/g, '').trim() || 'Unmeasured';
+}
+
 function inspectPort25Signals(post: CollectionEntry<'posts'>): {
   v4OpenCount: number;
   v4TotalCount: number;
   v4BlockedProviders: string[];
+  v4MailEntries: { name: string; status: string }[];
+  v6MailByName: Map<string, string>;
   v6OpenCount: number;
   v6TestedCount: number;
   dnsblListed: number;
@@ -1280,9 +1327,11 @@ function inspectPort25Signals(post: CollectionEntry<'posts'>): {
   const v4TotalCount = v4Rows.length;
   let v4OpenCount = 0;
   const v4BlockedProviders: string[] = [];
+  const v4MailEntries: { name: string; status: string }[] = [];
   for (const r of v4Rows) {
     const provider = (r[0] ?? '').trim();
     const status = (r[1] ?? '').trim();
+    if (provider) v4MailEntries.push({ name: provider, status });
     if (status.startsWith('可达')) v4OpenCount++;
     else if (provider) v4BlockedProviders.push(provider);
   }
@@ -1309,8 +1358,11 @@ function inspectPort25Signals(post: CollectionEntry<'posts'>): {
   );
   let v6OpenCount = 0;
   let v6TestedCount = 0;
+  const v6MailByName = new Map<string, string>();
   for (const r of v6SmtpTbl?.rows ?? []) {
+    const provider = (r[0] ?? '').trim();
     const status = (r[1] ?? '').trim();
+    if (provider && status) v6MailByName.set(provider, status);
     if (!status || /无可用地址|未配置/.test(status)) continue;
     v6TestedCount++;
     if (status.startsWith('可达')) v6OpenCount++;
@@ -1320,6 +1372,8 @@ function inspectPort25Signals(post: CollectionEntry<'posts'>): {
     v4OpenCount,
     v4TotalCount,
     v4BlockedProviders,
+    v4MailEntries,
+    v6MailByName,
     v6OpenCount,
     v6TestedCount,
     dnsblListed,
@@ -1428,6 +1482,32 @@ export function buildPort25VpsHub(
           ? 'DNSBL unmeasured'
           : 'DNSBL 未测';
 
+    const providers: Port25MailProviderChip[] = sig.v4MailEntries.map(
+      ({ name, status }) => {
+        const state: Port25MailProviderChip['state'] = status.startsWith('可达')
+          ? 'open'
+          : status.startsWith('远端拒绝') || status.startsWith('响应异常')
+            ? 'rejected'
+            : 'blocked';
+        const v4Loc = localizeMailStatusShort(status, isEn);
+        const v6Raw = sig.v6MailByName.get(name);
+        const hasV6Mx = v6Raw && !/无可用地址|未配置/.test(v6Raw);
+        const tooltip = hasV6Mx
+          ? isEn
+            ? `${name}: IPv4 ${v4Loc} · IPv6 ${localizeMailStatusShort(v6Raw, true)}`
+            : `${name}：IPv4 ${v4Loc} · IPv6 ${v6Raw}`
+          : isEn
+            ? `${name}: IPv4 ${v4Loc}`
+            : `${name}：IPv4 ${v4Loc}`;
+        return {
+          name,
+          shortName: MAIL_PROVIDER_SHORT_NAMES[name] ?? name,
+          state,
+          tooltip,
+        };
+      },
+    );
+
     const row: Port25VpsRow = {
       id: ipRow.id,
       href: ipRow.href,
@@ -1446,6 +1526,7 @@ export function buildPort25VpsHub(
       v6OpenCount: sig.v6OpenCount,
       v6TestedCount: sig.v6TestedCount,
       v6Port25Pill,
+      providers,
       dnsblListed: sig.dnsblListed,
       dnsblQueried: sig.dnsblQueried,
       dnsblLabel,
@@ -1494,16 +1575,16 @@ export function buildPort25VpsHub(
   const title = isEn ? 'Port 25 Open VPS' : '开放 25 端口与邮局 VPS 实测对比';
   const seoTitle = isEn
     ? 'Port 25 Open VPS Benchmarks (SMTP 220 & DNSBL Check) · LowEndAFF'
-    : '开放 25 端口与邮局 VPS 实测对比（八家邮局 SMTP 连通 / DNSBL 黑名单） · LowEndAFF';
+    : '开放 25 端口与邮局 VPS 实测对比（多邮局 SMTP 连通 / DNSBL 黑名单） · LowEndAFF';
   const heading = isEn
     ? 'Port 25 Open & Mail-Capable VPS Benchmarks'
     : '开放 25 端口与自建邮局 VPS 实测对比';
   const description = isEn
-    ? `Compare ${totalOpenCount} Port 25 open VPS benchmarks (${cleanFullRows.length} 8/8 SMTP 220 & zero-DNSBL clean nodes): Gmail/Outlook reachability, DNSBL hits & RIR IP.`
-    : `汇总 ${totalOpenCount} 台实测放行出站 TCP 25 端口的 VPS（含 ${cleanFullRows.length} 台八家邮局全通且 DNSBL 零命中节点，另附 ${blockedNodes.length} 台默认封禁机型），对比 SMTP 220 连通情况、黑名单记录与原生 IP。`;
+    ? `Compare ${totalOpenCount} Port 25 open VPS benchmarks (${cleanFullRows.length} all-MX SMTP 220 & zero-DNSBL clean nodes): per-provider reachability, DNSBL & RIR IP.`
+    : `汇总 ${totalOpenCount} 台实测放行出站 TCP 25 端口的 VPS（含 ${cleanFullRows.length} 台实测邮局全通且 DNSBL 零命中节点，另附 ${blockedNodes.length} 台默认封禁机型），对比各家邮局 SMTP 220 连通状态、黑名单记录与原生 IP。`;
   const lead = isEn
-    ? `Outbound TCP port 25 (SMTP 220) and DNSBL blacklist results across ${totalOpenCount + blockedNodes.length} tested VPS instances—separating ${cleanFullRows.length} 8/8 reachable zero-DNSBL nodes from ${caveatOpenRows.length} DNSBL-listed or partially blocked nodes and ${blockedNodes.length} hosts blocking port 25 by default.`
-    : `基于 ${totalOpenCount + blockedNodes.length} 台 VPS 对 Gmail、Outlook、Yahoo、iCloud、Proton、Fastmail、QQ、163 八家邮局的出站 TCP 25 端口实测与 DNSBL 黑名单查询，筛选出 ${cleanFullRows.length} 台全通且零黑名单节点、${caveatOpenRows.length} 台存在黑名单或部分邮局不通节点，并列出 ${blockedNodes.length} 台默认封禁 25 端口的机型供排查参考。`;
+    ? `Outbound TCP port 25 (SMTP 220) per-provider connectivity and DNSBL blacklist results across ${totalOpenCount + blockedNodes.length} tested VPS instances—separating ${cleanFullRows.length} all-MX reachable zero-DNSBL nodes from ${caveatOpenRows.length} DNSBL-listed or partially blocked nodes and ${blockedNodes.length} hosts blocking port 25 by default.`
+    : `基于 ${totalOpenCount + blockedNodes.length} 台 VPS 对 Gmail、Outlook、Yahoo、iCloud、Proton、Fastmail、QQ、163（新版起增测 Mail.ru 与 GMX）各家邮局的出站 TCP 25 端口实测与 DNSBL 黑名单查询，逐家展示连通状态，筛选出 ${cleanFullRows.length} 台全通且零黑名单节点、${caveatOpenRows.length} 台存在黑名单或部分邮局不通节点，并列出 ${blockedNodes.length} 台默认封禁 25 端口的机型供排查参考。`;
 
   return {
     path,
@@ -1787,6 +1868,7 @@ export interface LeasedLineVpsRow {
   asnLabel: string;
   netflix: UnlockCell;
   disney: UnlockCell;
+  chatgpt?: UnlockCell;
 }
 
 export interface LeasedLineVpsHubData {
@@ -1871,6 +1953,7 @@ export function buildLeasedLineVpsHub(
       asnLabel: baseRow.asnCode ?? baseRow.asnFull ?? '—',
       netflix: baseRow.netflix,
       disney: baseRow.disney,
+      ...(baseRow.chatgpt ? { chatgpt: baseRow.chatgpt } : {}),
     });
   }
 
@@ -2061,14 +2144,14 @@ export function buildVpsTopicsDirectory(
       href: port25Hub.path,
       icon: 'mail-send-line',
       title: port25Hub.title,
-      ruleBadge: isEn ? '8-MX SMTP 220 × DNSBL' : '八家邮局连通 × DNSBL',
+      ruleBadge: isEn ? 'Multi-MX SMTP 220 × DNSBL' : '多邮局逐家连通 × DNSBL',
       isStrictCurated: false,
       countBadge: isEn
         ? `${port25Hub.cleanFullRows.length} clean · ${port25Hub.blockedNodes.length} blocked`
         : `${port25Hub.cleanFullRows.length} 台全通零黑名单 · ${port25Hub.blockedNodes.length} 台默认封禁`,
       summary: isEn
-        ? 'Outbound TCP 25 tests to Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ & 163 paired with DNSBL blacklist checks.'
-        : '实测连接 Gmail、Outlook、QQ、163 等八家邮局 25 端口是否返回 SMTP 220，并核对 DNSBL 黑名单记录与默认封禁名单。',
+        ? 'Per-provider outbound TCP 25 tests to Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ, 163, Mail.ru & GMX paired with DNSBL checks.'
+        : '逐家展示连接 Gmail、Outlook、QQ、163（新版含 Mail.ru 与 GMX）等邮局 25 端口的 SMTP 220 状态，并核对 DNSBL 黑名单与默认封禁名单。',
       sampleNodes: pickSamples([
         ...port25Hub.cleanFullRows,
         ...port25Hub.caveatOpenRows,

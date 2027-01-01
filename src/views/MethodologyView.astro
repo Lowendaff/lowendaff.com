@@ -60,26 +60,26 @@ const suiteRows = isEn
       {
         module: 'IP Provenance, Reputation & Port 25',
         tools:
-          'RIR allocation stats (ARIN/RIPE/APNIC/LACNIC/AFRINIC), 5-source GeoIP, IPQS, Scamalytics, AbuseIPDB, GreyNoise, SMTP 25',
+          'RIR allocation stats (ARIN/RIPE/APNIC/LACNIC/AFRINIC), 5-source GeoIP, IPQS, Scamalytics, AbuseIPDB, GreyNoise, 8–10 MX SMTP 25 probes',
         metrics:
-          'Native vs. Broadcast per stack (IPv4 & IPv6), fraud scores, Datacenter/Proxy/VPN flags, mass-scanning status, outbound port 25',
+          'Native vs. Broadcast per stack (IPv4 & IPv6), multi-source ASN/company usage & dual-ISP check, fraud scores, DNSBLs, per-provider port 25 (Gmail, Outlook, Yahoo, iCloud, Proton, Fastmail, QQ, 163, Mail.ru, GMX)',
         scope:
           'Three-way check: parent RIR country × physical datacenter country × 5-source GeoIP consensus',
       },
       {
-        module: 'Streaming & AI Service Unlocks',
-        tools: 'Direct interface egress HTTP/TLS regional probes',
+        module: 'Streaming, AI & Web Service Unlocks',
+        tools: 'Direct interface egress HTTP/TLS regional & capability probes',
         metrics:
-          'Netflix, Disney+, YouTube Premium, ChatGPT, Claude, TikTok, Spotify, and regional OTT libraries',
+          'Netflix, Disney+, YouTube Premium, iQIYI, ChatGPT (Web vs. App), Claude, Google Gemini, Grok, Meta AI, Google Search, Reddit, Wikipedia & regional OTT libraries',
         scope:
-          'Tested independently over IPv4 and IPv6; explicitly separates direct Native unlocks from provider DNS-proxy unlocks',
+          'Tested independently over IPv4 and IPv6; separates full unlock, web-only / IDC partial availability, CAPTCHA challenges, and provider DNS-proxy unlocks',
       },
       {
-        module: 'Public Bandwidth & China Return Routes',
+        module: 'NAT, BGP Ecosystem, Bandwidth & China Routes',
         tools:
-          'Multi-target speedtest / iperf3, TCP RTT probes, NextTrace (ICMP/TCP & large-packet), BGP upstream tools',
+          'RFC 5780 STUN, RIPEstat neighbors/Tier-1 & PeeringDB IXPs, bidirectional iperf3, Taier, TCP RTT probes, NextTrace (ICMP & TCP large-packet)',
         metrics:
-          'Upload/download Mbps, Telecom/Unicom/Mobile TCP median RTT, masked 6-column hop tables, sanitized BGP topology SVG',
+          'NAT mapping/filtering & kernel TCP buffers, BGP neighbor counts & IXP port capacity, upload/download Mbps & bidirectional TCP retransmits, Telecom/Unicom/Mobile TCP median RTT, masked 6-column hop tables & BGP SVG',
         scope:
           'Separates standard direct (163/4837/CMI) from premium (CN2 GIA/9929/CMIN2); zero speculation on non-responding (*) hops',
       },
@@ -112,26 +112,26 @@ const suiteRows = isEn
       {
         module: 'IP 顶层归属、风控画像与 25 端口',
         tools:
-          '五大 RIR 顶层分配记录、5 源 GeoIP、IPQS、Scamalytics、AbuseIPDB、GreyNoise、SMTP 25 探测',
+          '五大 RIR 顶层分配记录、5 源 GeoIP、IPQS、Scamalytics、AbuseIPDB、GreyNoise、8–10 家邮局 SMTP 25 探测',
         metrics:
-          'IPv4/IPv6 分栈原生/广播判定、欺诈评分、机房/代理/VPN 标记、GreyNoise 扫描记录与 25 端口出向连通性',
+          'IPv4/IPv6 分栈原生/广播判定、多源 ASN/机构属性与双 ISP 交叉核验、欺诈评分、DNSBL 黑名单及 Gmail/Outlook/QQ/163/Mail.ru/GMX 逐家 25 端口状态',
         scope:
           'RIR 顶层分配国 × 物理机房国 × 五源 GeoIP 三维交叉核验，拒绝盲信子段 WHOIS',
       },
       {
-        module: '流媒体与 AI 平台直出解锁',
-        tools: '本机网卡出口 HTTP/TLS 区域可用性实测',
+        module: '流媒体、AI 服务与搜索社区解锁',
+        tools: '本机网卡出口 HTTP/TLS 区域与细粒度能力实测',
         metrics:
-          'Netflix、Disney+、YouTube、ChatGPT、Claude、TikTok、Spotify 及当地本土流媒体',
+          'Netflix、Disney+、YouTube、iQIYI，ChatGPT（区分网页端/客户端）、Claude、Gemini、Grok、Meta AI，以及 Google Search、Reddit、Wikipedia 与本土流媒体',
         scope:
-          'IPv4 与 IPv6 独立判定，严格区分本机出口直出（原生）与商家内置 DNS 分流解锁',
+          'IPv4 与 IPv6 独立判定，区分完整可用、仅网页端/IDC 受限可用、人机验证拦截及商家内置 DNS 分流解锁',
       },
       {
-        module: '公网带宽与全国三网回程路由',
+        module: 'NAT 行为、BGP 互联、公网带宽与三网回程',
         tools:
-          '多节点公网测速、三网 TCP 延迟探测、NextTrace（常规与 TCP 大包回程）、BGP 拓扑采集',
+          'RFC 5780 STUN、RIPEstat 邻居/Tier-1 与 PeeringDB IXP、iperf3 双向重传测速、三网 TCP 延迟探测、NextTrace（常规与 TCP 大包回程）',
         metrics:
-          '上下行实测速率、电信/联通/移动 TCP 中位延迟、6 列脱敏逐跳路由表与 BGP 上游矢量拓扑图',
+          'NAT 映射/过滤类型与内核 TCP 缓冲区、BGP 上下游邻居数与 IXP 交换中心带宽、上下行速率与双向 TCP 重传、三网 TCP 中位延迟、6 列脱敏路由表与 BGP 矢量拓扑图',
         scope:
           '严格区分普通直连（163/4837/CMI）与商业精品网（CN2 GIA/9929/CMIN2），对未响应跳（*）零臆测',
       },

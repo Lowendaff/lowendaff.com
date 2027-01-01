@@ -5,7 +5,9 @@ import { compactRouteHops } from '../src/lib/route-hops.ts';
 import {
   collectPostUnlockFlags,
   extractUnlockFlagCodes,
+  isMailConnectivityTable,
   isUnlockTable,
+  resolveMailStatusBadge,
   resolveUnlockPlatformIcon,
   resolveUnlockStatusBadge,
 } from '../src/lib/unlock-media.ts';
@@ -212,6 +214,57 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
     icon: 'check-circle-line',
     tone: 'partial',
   });
+  for (const partialStatus of [
+    '仅网页端',
+    'Web Only',
+    '仅客户端',
+    'App Only',
+    '可用（IDC）',
+    'Unlocked (IDC)',
+    '只读可用',
+    'Read-Only',
+  ]) {
+    assert.deepEqual(
+      resolveUnlockStatusBadge(partialStatus),
+      {
+        icon: 'check-circle-line',
+        tone: 'partial',
+      },
+      `Expected partial badge for ${partialStatus}`,
+    );
+  }
+  assert.equal(isMailConnectivityTable(['邮件服务商', '连通状态']), true);
+  assert.equal(
+    isMailConnectivityTable(['Mail Provider', 'Connectivity']),
+    true,
+  );
+  assert.equal(isMailConnectivityTable(['服务', '状态']), false);
+  assert.deepEqual(resolveMailStatusBadge('可达（SMTP 220）'), {
+    icon: 'check-circle-line',
+    tone: 'unlocked',
+  });
+  assert.deepEqual(resolveMailStatusBadge('Reachable (SMTP 220)'), {
+    icon: 'check-circle-line',
+    tone: 'unlocked',
+  });
+  assert.deepEqual(resolveMailStatusBadge('远端拒绝（SMTP 554）'), {
+    icon: 'question-line',
+    tone: 'partial',
+  });
+  assert.deepEqual(resolveMailStatusBadge('Remote Rejected (SMTP 554)'), {
+    icon: 'question-line',
+    tone: 'partial',
+  });
+  assert.deepEqual(resolveMailStatusBadge('25 端口封锁'), {
+    icon: 'close-circle-line',
+    tone: 'blocked',
+    mutedText: true,
+  });
+  assert.deepEqual(resolveMailStatusBadge('No Address'), {
+    icon: 'close-circle-line',
+    tone: 'blocked',
+    mutedText: true,
+  });
   assert.deepEqual(resolveUnlockStatusBadge('不支持'), {
     icon: 'close-circle-line',
     tone: 'blocked',
@@ -250,6 +303,34 @@ test('streaming unlock platform icons and multi-region flag codes resolve determ
   ]) {
     const spec = resolveUnlockPlatformIcon(name);
     assert.match(spec.viewBox, /^0 \d+ (24 (14|16|18|24)|48 48)$/);
+    assert.ok(spec.body.includes('<path') || spec.body.includes('<rect'));
+  }
+
+  for (const brandName of [
+    '爱奇艺国际版',
+    'iQIYI',
+    'Google Gemini',
+    'Grok',
+    'Meta AI',
+    'Google Search',
+    'Wikipedia',
+    'Gmail',
+    'Outlook',
+    'Yahoo',
+    'iCloud',
+    'Proton Mail',
+    'Fastmail',
+    'QQ Mail',
+    '163 Mail',
+    'Mail.ru',
+    'GMX',
+  ]) {
+    const spec = resolveUnlockPlatformIcon(brandName, 'mail-line');
+    assert.equal(
+      Boolean(spec.isFallback),
+      false,
+      `Expected non-fallback brand icon for ${brandName}`,
+    );
     assert.ok(spec.body.includes('<path') || spec.body.includes('<rect'));
   }
 

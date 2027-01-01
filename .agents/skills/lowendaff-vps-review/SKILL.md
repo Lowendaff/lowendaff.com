@@ -228,7 +228,7 @@ bun run review:import -- \
 # 若用户明确要求直接正式发布，追加 --publish（设置 draft: false）
 ```
 
-> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（`v0.1.7`，全平台 16 插件 / VPS 15 插件，向下兼容 `v0.1.2`–`v0.1.6`）。若新版 `lowendaff-bench` 引入未知插件 ID、新结构体字段或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `bun run verify:bench` 后再导入。
+> **新插件与 Schema 护栏**：仓库内置 `schemas/bench/lowendaff-bench-{report,vps,dedicated}.schema.json`（全平台 17 插件 / VPS 16 插件，含可选 `network.nat`，完整兼容 `v0.1.2`–`v0.1.9` 及后续新版能力扩展）。若新版 `lowendaff-bench` 引入未知插件 ID、新结构体字段或新 CPU 子套件，`review:import` 会主动报错拒绝静默丢数据。需先更新 `schemas/bench/`、`src/lib/bench-report-import.ts`（`HANDLED_PLUGIN_IDS` / `HANDLED_CPU_SUITES`）与测试夹具，跑通 `bun run verify:bench` 后再导入。
 
 ---
 
@@ -243,7 +243,8 @@ bun run review:import -- \
    - 标准 10 项必检章节（`v0.1.5+`）：`系统信息`、`CPU 性能测试`、`磁盘性能测试`、`网络信息`、`IP 质量检测`、`服务解锁测试`、`网络带宽测试`、`TCP 延迟测试`、`路由追踪`、`TCP 大包回程路由`（另按实测自动附带 `BGP 透视`、`Cloudflare Speedtest`、`Apple CDN Speedtest`；`0.1.4` 及更早旧稿自动豁免 `TCP 延迟测试`，无需回改已冻结文章）。
    - **`v0.1.5+` `TCP 延迟测试`（`network.tcping`，网络检测 → `TCP 延迟` 独立页签）**：按 `IPv4` / `IPv6` 与 `中国大陆常规节点` / `中国大陆优化线路` / `国际与公共节点` 分组，6 列表 `节点 | 网络 / 端口 | 最小 / 均值（ms） | 中位 / P95（ms） | 最大 / 抖动（ms） | 丢包 / 状态` 完整呈现 `measured`（含 `备用` 标记）、`loss`（`100% 丢包`）与 `failed`（失败原因自动掩码 IP）。
    - **`v0.1.7+` `IP 质量检测` 与 `地理位置数据源` 子表（兼容 `v0.1.4`–`v0.1.6`）**：拆分「路由宣告 ASN」与「RIR 网段登记标识（org）」，完整输出 `所在城市`（`city, region` 同名自动去重）、`时区`（`timezone`）、`ASN 类型`（`asn_usage`，多源分歧时追加 `usage_sources` 标注）与 `机构类型`（`company_usage`，`dual_isp: true` 时标注 `（双 ISP）`）；`v0.1.7+` 额外渲染 4 列 **`### 地理位置数据源`**（双栈自动拆为 `### IPv4 地理位置数据源` / `### IPv6 地理位置数据源`：`数据源 | 国家 / 地区 | 城市 / 区域 | 时区`），并列展示 `IPinfo`、`Cloudflare`、`IPWHOIS`、`DB-IP`、`ipapi.is` 五源原始结果。
-   - **`v0.1.4+` `服务解锁测试`（5 列表）**：固定渲染 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`，将 `ipv4_unlock` / `ipv6_unlock` 映射为 `原生`（`native`）、`DNS`（`dns`）或 `—`；前端组件自动匹配流媒体平台品牌图标（`@iconify-json/logos` / `simple-icons` / `arcticons`）、语义状态图标（`✓` / `✕` / `?`）与解锁区域矢量国旗。
+   - **`v0.1.4+` `服务解锁测试`（5 列表）**：固定渲染 `服务 | 状态 | 区域 | 解锁方式 | 检测备注`，将 `ipv4_unlock` / `ipv6_unlock` 映射为 `原生`（`native`）、`DNS`（`dns`）或 `—`；按报告实际测得的分组动态输出 `国际平台`、`AI 服务`（ChatGPT 区分完整可用与 `仅网页端`，另有 Claude / Google Gemini / Grok / Meta AI）、`搜索与社区`（Google Search / Reddit / Wikipedia，含 `可用（IDC）`、`触发人机验证`、`匿名编辑受限（只读可用）`）及各地区流媒体分组；前端组件自动匹配平台品牌矢量图标、语义状态徽标与解锁区域矢量国旗。
+   - **可选新版扩展（按报告能力自动渲染，旧稿零改动兼容）**：`系统信息` 按需附加内核 `TCP 接收缓冲区（rmem）` / `TCP 发送缓冲区（wmem）`；`网络信息` 按需附加 `### NAT 行为探测（RFC 5780 STUN）`（本机与映射端点自动脱敏保留端口）及按起源 ASN 去重的 `### BGP 互联生态与 IXP 交换中心（AS<n>）` + 3 列 IXP 接入表；`IP 质量检测` 邮局表兼容 8 家或 10 家（`+ Mail.ru`、`+ GMX`）并在详情页与 `/port-25-vps/` 逐家展示品牌图标/连通徽标；`iperf3 国际节点` 在存在下行重传数据时自动切换第 5 列为 `重传（上行 / 下行）`。
    - **虚拟机 `%st/%si` 采样**：KVM/Xen/VMware 等虚拟机必须包含 `vm-cpu-telemetry` 代码块（前端渲染为 ECharts 时间轴 DataZoom 折线图）与汇总表；若被测环境为 **LXC / OpenVZ / Docker 容器**（`lowendaff-bench` 不采集 `%st`）或单栈机器客观缺测某章，导入器会自动写入 Frontmatter `omittedSections`（如 `['vm-cpu-telemetry']`），切勿手工删除该声明。
    - `路由追踪` 与 `TCP 大包回程路由` 表头固定 6 列：`跳数 | 应答地址（脱敏） | ASN | 运营商 | 位置 | 最小 RTT（ms）`；不可用或探测失败目标自动以安全行内代码输出诊断并归入对应运营商/服务分组。
 

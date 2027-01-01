@@ -4,10 +4,11 @@ import { resolveUnlockPlatformIcon } from '../../lib/unlock-media';
 interface Props {
   name: string;
   size?: number;
+  fallback?: string;
 }
 
-const { name, size = 16 } = Astro.props;
-const spec = resolveUnlockPlatformIcon(name);
+const { name, size = 16, fallback = 'tv-2-line' } = Astro.props;
+const spec = resolveUnlockPlatformIcon(name, fallback);
 const styleParts: string[] = [];
 if (spec.lightColor) styleParts.push(`--svc-light:${spec.lightColor}`);
 if (spec.darkColor) styleParts.push(`--svc-dark:${spec.darkColor}`);

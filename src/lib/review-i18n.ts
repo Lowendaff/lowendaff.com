@@ -38,8 +38,10 @@ const EXACT_HEADINGS_EN: Record<string, string> = {
   // Network & BGP
   虚拟网卡与公网连通性: 'Virtual NICs & Public Connectivity',
   网卡与公网连通性: 'NICs & Public Connectivity',
+  'NAT 行为探测（RFC 5780 STUN）': 'NAT Behavior Discovery (RFC 5780 STUN)',
   'IPv4 BGP 路径观测': 'IPv4 BGP Path Visibility',
   'IPv6 BGP 路径观测': 'IPv6 BGP Path Visibility',
+  'BGP 互联生态与 IXP 交换中心': 'BGP Interconnection & IXP Presence',
   // IP Reputation
   'IPv4 基础属性与归属': 'IPv4 Attributes & Registration',
   'IPv6 基础属性与归属': 'IPv6 Attributes & Registration',
@@ -64,6 +66,7 @@ const EXACT_HEADINGS_EN: Record<string, string> = {
   东南亚平台: 'Southeast Asia',
   国际平台: 'Global',
   'AI 服务': 'AI Services',
+  搜索与社区: 'Search & Community',
   其他: 'Other',
   // Regional Bandwidth
   'iperf3 国际节点': 'iperf3 International Endpoints',
@@ -195,6 +198,9 @@ const EXACT_HEADERS_EN: Record<string, string> = {
   不同路径数: 'Distinct Paths',
   观测对等体数: 'Observed Peers',
   观测到的直接上游: 'Direct Upstreams',
+  '交换中心（IXP）': 'Internet Exchange (IXP)',
+  接入总带宽: 'Port Capacity',
+  接入协议栈: 'Peering Stacks',
   // IP Reputation
   检测结果: 'Result',
   数据源: 'Source',
@@ -220,6 +226,7 @@ const EXACT_HEADERS_EN: Record<string, string> = {
   '上传（Mbps）': 'Upload (Mbps)',
   '下载（Mbps）': 'Download (Mbps)',
   上传重传: 'Retransmits',
+  '重传（上行 / 下行）': 'Retransmits (Up / Down)',
   '上传 RTT（ms）': 'Upload RTT (ms)',
   城市: 'City',
   运营商: 'Network',
@@ -332,6 +339,10 @@ function translateCityCarrierName(input: string): string {
 export function translateBenchmarkHeading(text: string): string {
   const trimmed = text.trim();
   if (EXACT_HEADINGS_EN[trimmed]) return EXACT_HEADINGS_EN[trimmed];
+  const bgpEcoMatch = trimmed.match(/^BGP 互联生态与 IXP 交换中心（(AS\d+)）$/);
+  if (bgpEcoMatch) {
+    return `BGP Interconnection & IXP Presence (${bgpEcoMatch[1]})`;
+  }
   if (!/[\p{Script=Han}]/u.test(trimmed)) return trimmed;
   if (trimmed.endsWith('（目标）')) {
     return `${translateCityCarrierName(trimmed.slice(0, -4))} (Target)`;
@@ -365,6 +376,10 @@ const EXACT_CELLS_EN: Record<string, string> = {
   系统运行时间: 'System Uptime',
   '采样时系统负载（1 / 5 / 15 min）': 'Load Average (1 / 5 / 15 min)',
   '拥塞控制 / 队列': 'Congestion Control / qdisc',
+  'TCP 接收缓冲区（min / default / max）':
+    'TCP Receive Buffer (min / default / max)',
+  'TCP 发送缓冲区（min / default / max）':
+    'TCP Send Buffer (min / default / max)',
   '宿主机 CPU 抢占（%st）': 'CPU Steal (%st)',
   '软中断开销（%si）': 'SoftIRQ (%si)',
   主存: 'Main Memory',
@@ -392,6 +407,50 @@ const EXACT_CELLS_EN: Record<string, string> = {
   '未知（SMART 已关闭）': 'Unknown (SMART Disabled)',
   测试失败: 'Failed',
   // Network & IP Reputation
+  'NAT 拓扑类型': 'NAT Topology',
+  '映射行为（Mapping）': 'Mapping Behavior',
+  '过滤行为（Filtering）': 'Filtering Behavior',
+  源端口保持: 'Source Port Preservation',
+  'NAT 回流（Hairpin）': 'NAT Hairpinning',
+  '本机 / 映射端点（脱敏）': 'Local / Mapped Endpoint (Masked)',
+  '测试节点与握手 RTT': 'STUN Server & Handshake RTT',
+  '公网直连（Open Internet）': 'Open Internet (Direct Public IP)',
+  '公网直连（状态防火墙 Symmetric UDP Firewall）':
+    'Direct Public IP (Symmetric UDP Firewall)',
+  '全锥形 NAT（Full Cone / NAT 1）': 'Full Cone NAT (NAT 1)',
+  '受限锥形 NAT（Restricted Cone / NAT 2）':
+    'Address-Restricted Cone NAT (NAT 2)',
+  '端口受限锥形 NAT（Port-Restricted Cone / NAT 3）':
+    'Port-Restricted Cone NAT (NAT 3)',
+  '对称型 NAT（Symmetric / NAT 4）': 'Symmetric NAT (NAT 4)',
+  'UDP 被阻断（UDP Blocked）': 'UDP Blocked',
+  '无地址转换（Direct）': 'Direct (No NAT)',
+  '直连无转换（Direct）': 'Direct (No NAT)',
+  '端点无关映射（Endpoint-Independent）': 'Endpoint-Independent',
+  '目标地址相关映射（Address-Dependent）': 'Address-Dependent',
+  '目标地址与端口相关映射（Address-and-Port-Dependent）':
+    'Address-and-Port-Dependent',
+  '端点无关过滤（Endpoint-Independent）': 'Endpoint-Independent',
+  '源地址相关过滤（Address-Dependent）': 'Address-Dependent',
+  '源地址与端口相关过滤（Address-and-Port-Dependent）':
+    'Address-and-Port-Dependent',
+  '保持源端口（Preserved）': 'Preserved',
+  '重写源端口（Changed）': 'Changed',
+  '不适用（公网直连）': 'Not Applicable (Direct Public IP)',
+  '支持（Supported）': 'Supported',
+  '不支持（Unsupported）': 'Unsupported',
+  'BGP 互联邻居规模': 'BGP Neighbor Footprint',
+  '直连 Tier-1 骨干': 'Direct Tier-1 Backbones',
+  '中转可达 Tier-1 骨干': 'Transit Tier-1 Backbones',
+  'PeeringDB 档案': 'PeeringDB Profile',
+  '无直连 Tier-1': 'None direct',
+  未观测到: 'None observed',
+  '未在 PeeringDB 登记': 'Not Registered in PeeringDB',
+  'PeeringDB 查询限流': 'PeeringDB Rate Limited',
+  'PeeringDB 暂不可达': 'PeeringDB Unavailable',
+  未公开: 'Unreported',
+  '仅 IPv4': 'IPv4 Only',
+  '仅 IPv6': 'IPv6 Only',
   '未连接（Down）': 'Down',
   '已连接（速率未上报）': 'Up (Speed Unreported)',
   '默认 IPv4': 'Default IPv4',
@@ -426,6 +485,13 @@ const EXACT_CELLS_EN: Record<string, string> = {
   已解锁: 'Unlocked',
   支持: 'Unlocked',
   仅自制内容: 'Originals Only',
+  仅网页端: 'Web Only',
+  仅客户端: 'App Only',
+  '可用（IDC）': 'Unlocked (IDC)',
+  只读可用: 'Read-Only',
+  触发人机验证: 'CAPTCHA Required',
+  'IP 段禁止匿名编辑': 'IP range blocked from anonymous editing',
+  '匿名编辑受限（只读可用）': 'Anonymous Edit Blocked (Read-Only OK)',
   不支持: 'Blocked',
   不可用: 'Blocked',
   未解锁: 'Blocked',
@@ -612,6 +678,28 @@ export function translateTableCell(
     .replace(/固件\s+/g, 'FW ')
     .replace(/接口\s+/g, 'Interface ')
     .replaceAll('（宿主机）', ' (Host)')
+    .replaceAll('虚拟机', 'VM')
+    .replaceAll('容器', 'container')
+    .replace(
+      /^([\p{Script=Han}A-Za-z0-9\s/·-]+?)\s*[（(](\d+:\d+\s*\/\s*[\d.]+\s*s)[）)]$/u,
+      (_m, stage, ts) => {
+        const key = String(stage).trim();
+        const mapped =
+          EN_SECTION_TITLES[key] ??
+          EXACT_HEADINGS_EN[key] ??
+          {
+            环境初始化: 'Host Setup',
+            'iperf3 国际测速': 'iperf3 Global Speedtest',
+            泰尔国内测速: 'Taier Mainland Speedtest',
+            'fio 磁盘读写': 'fio Disk I/O',
+            'BGP 路径观测': 'BGP Path Visibility',
+            'NAT 行为探测': 'NAT Discovery',
+            内存测试: 'Memory Benchmark',
+          }[key] ??
+          key;
+        return `${mapped} (${ts})`;
+      },
+    )
     .replace(/^额定\s+(.+)$/, 'Rated $1');
 
   out = translateUptimeFragment(out);
@@ -658,7 +746,14 @@ export function translateTableCell(
   out = out
     .replace(/\b网桥\s+/g, 'Bridge ')
     .replace(/\b上层接口\s+/g, 'Master ')
-    .replace(/（(\d+)\s*个对等体）/g, ' ($1 peers)');
+    .replace(/（(\d+)\s*个对等体）/g, ' ($1 peers)')
+    .replace(
+      /^共 (\d+) 个（上游 (\d+) \/ 对等 (\d+) \/ 下游 (\d+)）$/,
+      '$1 total ($2 upstreams / $3 peers / $4 downstreams)',
+    )
+    .replace(/^已登记(?=\s*·)/, 'Registered')
+    .replace(/共址机房 (\d+) 处/g, '$1 colocation facilities')
+    .replace(/接入 IXP (\d+) 处/g, '$1 IXPs');
 
   // IP Reputation dynamic values
   out = translateUsageLabels(out);
@@ -668,10 +763,11 @@ export function translateTableCell(
       /^广播 IP（注册地\s*([^，]+)，定位\s*([^）]+)）$/,
       'Broadcast IP (registered $1, GeoIP $2)',
     )
-    .replaceAll('低风险', 'Low Risk')
+    .replaceAll('极高风险', 'Very High Risk')
+    .replaceAll('中等风险', 'Medium Risk')
     .replaceAll('中风险', 'Medium Risk')
     .replaceAll('高风险', 'High Risk')
-    .replaceAll('极高风险', 'Very High Risk')
+    .replaceAll('低风险', 'Low Risk')
     .replaceAll('未见扫描记录', 'Not Observed')
     .replaceAll('未观测到扫描噪声', 'Not Observed')
     .replaceAll('良性服务节点', 'Benign Service')
@@ -845,7 +941,10 @@ export function translateBenchmarkParagraphHtml(
     /^lowendaff-bench ([^\s]+) 完成 (\d+) 个测试组，用时 (\d+) 分 (\d+) 秒。运行环境为 ([\s\S]+?)（([^）]+)）。以下均为本机本轮读数。$/,
   );
   if (benchVmIntro) {
-    return `lowendaff-bench ${benchVmIntro[1]} completed ${benchVmIntro[2]} benchmark suites in ${benchVmIntro[3]}m ${benchVmIntro[4]}s on ${benchVmIntro[5]} (${benchVmIntro[6]}). All figures below come from this single run.`;
+    const envEn = benchVmIntro[5]
+      .replaceAll('虚拟机', 'VM')
+      .replaceAll('容器', 'container');
+    return `lowendaff-bench ${benchVmIntro[1]} completed ${benchVmIntro[2]} benchmark suites in ${benchVmIntro[3]}m ${benchVmIntro[4]}s on ${envEn} (${benchVmIntro[6]}). All figures below come from this single run.`;
   }
 
   const benchDedIntro = trimmed.match(
@@ -898,7 +997,11 @@ export function translateBenchmarkParagraphHtml(
         }
         const naM = clause.match(/^(.+) 被报告标为不适用$/);
         if (naM) {
-          return `${naM[1].replaceAll('、', ', ')} marked not applicable on this platform`;
+          const itemsEn = naM[1]
+            .replaceAll('NUMA 跨节点内存', 'NUMA memory')
+            .replaceAll('SMART 磁盘健康', 'SMART disk health')
+            .replaceAll('、', ', ');
+          return `${itemsEn} marked not applicable on this platform`;
         }
         return clause;
       });

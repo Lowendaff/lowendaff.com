@@ -330,7 +330,7 @@ const featureHubLinks = getFeatureHubLinks(locale);
                     {isEn ? 'China Return Routes' : '中国大陆三网回程'}
                   </th>
                   <th scope="col">
-                    {isEn ? 'IP & Streaming (IPv4)' : 'IP 属性与流媒体'}
+                    {isEn ? 'IP, Streaming & AI (IPv4)' : 'IP 属性与解锁'}
                   </th>
                 </tr>
               </thead>
@@ -408,9 +408,11 @@ const featureHubLinks = getFeatureHubLinks(locale);
                               name={
                                 row.netflix.status === 'ok'
                                   ? 'check-line'
-                                  : row.netflix.status === 'no'
-                                    ? 'close-line'
-                                    : 'information-line'
+                                  : row.netflix.status === 'partial'
+                                    ? 'check-circle-line'
+                                    : row.netflix.status === 'no'
+                                      ? 'close-line'
+                                      : 'information-line'
                               }
                               size={13}
                             />
@@ -426,14 +428,38 @@ const featureHubLinks = getFeatureHubLinks(locale);
                               name={
                                 row.disney.status === 'ok'
                                   ? 'check-line'
-                                  : row.disney.status === 'no'
-                                    ? 'close-line'
-                                    : 'information-line'
+                                  : row.disney.status === 'partial'
+                                    ? 'check-circle-line'
+                                    : row.disney.status === 'no'
+                                      ? 'close-line'
+                                      : 'information-line'
                               }
                               size={13}
                             />
                             <span>Disney+ {row.disney.label}</span>
                           </span>
+                          {row.chatgpt && (
+                            <span
+                              class:list={[
+                                'vendor-stream-pill',
+                                `is-${row.chatgpt.status}`,
+                              ]}
+                            >
+                              <Icon
+                                name={
+                                  row.chatgpt.status === 'ok'
+                                    ? 'check-line'
+                                    : row.chatgpt.status === 'partial'
+                                      ? 'check-circle-line'
+                                      : row.chatgpt.status === 'no'
+                                        ? 'close-line'
+                                        : 'information-line'
+                                }
+                                size={13}
+                              />
+                              <span>ChatGPT {row.chatgpt.label}</span>
+                            </span>
+                          )}
                         </div>
                       </div>
                     </td>
@@ -761,14 +787,38 @@ const featureHubLinks = getFeatureHubLinks(locale);
                             name={
                               row.netflix.status === 'ok'
                                 ? 'check-line'
-                                : row.netflix.status === 'no'
-                                  ? 'close-line'
-                                  : 'information-line'
+                                : row.netflix.status === 'partial'
+                                  ? 'check-circle-line'
+                                  : row.netflix.status === 'no'
+                                    ? 'close-line'
+                                    : 'information-line'
                             }
                             size={13}
                           />
                           <span>NF {row.netflix.label}</span>
                         </span>
+                        {row.chatgpt && (
+                          <span
+                            class:list={[
+                              'vendor-stream-pill',
+                              `is-${row.chatgpt.status}`,
+                            ]}
+                          >
+                            <Icon
+                              name={
+                                row.chatgpt.status === 'ok'
+                                  ? 'check-line'
+                                  : row.chatgpt.status === 'partial'
+                                    ? 'check-circle-line'
+                                    : row.chatgpt.status === 'no'
+                                      ? 'close-line'
+                                      : 'information-line'
+                              }
+                              size={13}
+                            />
+                            <span>GPT {row.chatgpt.label}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
                   </td>

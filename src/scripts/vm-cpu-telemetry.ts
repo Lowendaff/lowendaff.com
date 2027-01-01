@@ -104,6 +104,8 @@ const STAGE_LABELS: Record<string, string> = {
   'Network speed': 'iperf3 国际测速',
   'China carrier speed': '国内运营商测速',
   'Cloudflare speed': 'Cloudflare 测速',
+  'NAT behavior': 'NAT 行为探测',
+  'NAT discovery': 'NAT 行为探测',
   'Apple CDN speed': 'Apple CDN 测速',
   'TCP latency': 'TCP 延迟',
   'Route tracing': '路由追踪',
@@ -127,6 +129,7 @@ function stageGroup(item?: string | null, title?: string): string {
     item === 'network.iperf3' ||
     item === 'network.taier' ||
     item === 'network.cloudflare' ||
+    item === 'network.nat' ||
     item === 'network.inetspeed' ||
     item === 'network.tcping'
   ) {

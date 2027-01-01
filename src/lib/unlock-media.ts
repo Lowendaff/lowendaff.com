@@ -45,6 +45,18 @@ const PARTIAL_STATUSES = new Set([
   '仅自制内容',
   'originalsonly',
   'originals only',
+  '仅网页端',
+  'webonly',
+  'web only',
+  '仅客户端',
+  'apponly',
+  'app only',
+  '可用（idc）',
+  'unlocked (idc)',
+  'yes (idc)',
+  'idc',
+  '只读可用',
+  'read-only',
 ]);
 
 const BLOCKED_MUTED_STATUSES = new Set([
@@ -95,6 +107,43 @@ export function isUnlockTable(headers: readonly string[]): boolean {
     (headers[0] === '服务' && headers.includes('区域')) ||
     (headers[0] === 'Service' && headers.includes('Region'))
   );
+}
+
+export function isMailConnectivityTable(headers: readonly string[]): boolean {
+  return (
+    headers.length === 2 &&
+    ((headers[0] === '邮件服务商' && headers[1] === '连通状态') ||
+      (headers[0] === 'Mail Provider' && headers[1] === 'Connectivity'))
+  );
+}
+
+export function resolveMailStatusBadge(cell: string): UnlockStatusBadge | null {
+  const trimmed = cell.trim();
+  if (MISSING_CELLS.has(trimmed)) return null;
+  const norm = trimmed.toLowerCase();
+  if (
+    trimmed.startsWith('可达') ||
+    norm.startsWith('deliverable') ||
+    norm.startsWith('reachable')
+  ) {
+    return { icon: 'check-circle-line', tone: 'unlocked' };
+  }
+  if (
+    trimmed.startsWith('远端拒绝') ||
+    norm.startsWith('rejected') ||
+    norm.startsWith('remote rejected')
+  ) {
+    return { icon: 'question-line', tone: 'partial' };
+  }
+  if (
+    trimmed.includes('25 端口封锁') ||
+    trimmed.includes('无可用地址') ||
+    norm.startsWith('blocked') ||
+    norm.startsWith('no address')
+  ) {
+    return { icon: 'close-circle-line', tone: 'blocked', mutedText: true };
+  }
+  return { icon: 'question-line', tone: 'unknown' };
 }
 
 export function flagpackKey(code: string): string | null {
@@ -225,6 +274,19 @@ const PLATFORM_MAP: Record<string, RawMapping> = {
   mubi: { pack: 'si', key: 'mubi', light: '#00378A', dark: '#60A5FA' },
 
   // Asia-Pacific platforms
+  iqiyi: { pack: 'arc', key: 'iqiyi', light: '#00AA22', dark: '#22C55E' },
+  'iqiyi international': {
+    pack: 'arc',
+    key: 'iqiyi',
+    light: '#00AA22',
+    dark: '#22C55E',
+  },
+  爱奇艺国际版: {
+    pack: 'arc',
+    key: 'iqiyi',
+    light: '#00AA22',
+    dark: '#22C55E',
+  },
   bilibili: { pack: 'si', key: 'bilibili', light: '#0092C7', dark: '#38BDF8' },
   'bilibili 港澳台': {
     pack: 'si',
@@ -376,6 +438,26 @@ const PLATFORM_MAP: Record<string, RawMapping> = {
     light: '#2563EB',
     dark: '#60A5FA',
   },
+  'google gemini': {
+    pack: 'mc',
+    key: 'google-gemini-line',
+    light: '#2563EB',
+    dark: '#60A5FA',
+  },
+  grok: { pack: 'mc', key: 'grok-line' },
+  'meta ai': {
+    pack: 'si',
+    key: 'meta',
+    light: '#0064E0',
+    dark: '#60A5FA',
+  },
+  'google search': {
+    pack: 'si',
+    key: 'google',
+    light: '#2563EB',
+    dark: '#60A5FA',
+  },
+  wikipedia: { pack: 'si', key: 'wikipedia' },
   copilot: { pack: 'mc', key: 'copilot-line' },
   steam: { pack: 'si', key: 'steam' },
   reddit: { pack: 'si', key: 'reddit', light: '#E03D00', dark: '#FB7138' },
@@ -385,10 +467,79 @@ const PLATFORM_MAP: Record<string, RawMapping> = {
     light: '#D62976',
     dark: '#F472B6',
   },
+
+  // Outbound Port-25 Mail Providers (8 legacy + Mail.ru & GMX)
+  gmail: { pack: 'si', key: 'gmail', light: '#D93025', dark: '#F87171' },
+  outlook: {
+    pack: 'arc',
+    key: 'microsoft-outlook',
+    light: '#0078D4',
+    dark: '#60A5FA',
+  },
+  yahoo: {
+    pack: 'arc',
+    key: 'yahoo-mail',
+    light: '#6001D2',
+    dark: '#A78BFA',
+  },
+  'yahoo mail': {
+    pack: 'arc',
+    key: 'yahoo-mail',
+    light: '#6001D2',
+    dark: '#A78BFA',
+  },
+  icloud: { pack: 'si', key: 'icloud', light: '#1D74F5', dark: '#60A5FA' },
+  'icloud mail': {
+    pack: 'si',
+    key: 'icloud',
+    light: '#1D74F5',
+    dark: '#60A5FA',
+  },
+  'proton mail': {
+    pack: 'si',
+    key: 'protonmail',
+    light: '#6D4AFF',
+    dark: '#A78BFA',
+  },
+  proton: {
+    pack: 'si',
+    key: 'protonmail',
+    light: '#6D4AFF',
+    dark: '#A78BFA',
+  },
+  fastmail: {
+    pack: 'arc',
+    key: 'fastmail',
+    light: '#0060B9',
+    dark: '#60A5FA',
+  },
+  'qq mail': { pack: 'si', key: 'qq', light: '#0EA5E9', dark: '#38BDF8' },
+  qq: { pack: 'si', key: 'qq', light: '#0EA5E9', dark: '#38BDF8' },
+  '163 mail': {
+    pack: 'arc',
+    key: 'netease-mail',
+    light: '#D42A1E',
+    dark: '#F87171',
+  },
+  '163': {
+    pack: 'arc',
+    key: 'netease-mail',
+    light: '#D42A1E',
+    dark: '#F87171',
+  },
+  'mail.ru': {
+    pack: 'si',
+    key: 'maildotru',
+    light: '#005FF9',
+    dark: '#60A5FA',
+  },
+  gmx: { pack: 'si', key: 'gmx', light: '#1C449B', dark: '#60A5FA' },
+  'gmx mail': { pack: 'si', key: 'gmx', light: '#1C449B', dark: '#60A5FA' },
 };
 
 export function resolveUnlockPlatformIcon(
   serviceName: string,
+  fallbackMcKey = 'tv-2-line',
 ): UnlockPlatformIcon {
   const norm = serviceName.trim().toLowerCase().replace(/\s+/g, ' ');
   const entry = PLATFORM_MAP[norm];
@@ -413,12 +564,16 @@ export function resolveUnlockPlatformIcon(
     };
   }
   const mcKey =
-    entry?.pack === 'mc' && mingcuteIcons[entry.key] ? entry.key : 'tv-2-line';
+    entry?.pack === 'mc' && mingcuteIcons[entry.key]
+      ? entry.key
+      : mingcuteIcons[fallbackMcKey]
+        ? fallbackMcKey
+        : 'tv-2-line';
   return {
     viewBox: `0 0 ${mingcute.width ?? 24} ${mingcute.height ?? 24}`,
     body: mingcuteIcons[mcKey]!.body,
     lightColor: entry?.light,
     darkColor: entry?.dark,
-    isFallback: !entry?.light && !entry?.dark,
+    isFallback: !entry,
   };
 }

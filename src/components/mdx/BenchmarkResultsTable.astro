@@ -7,7 +7,9 @@ import { countryLabel } from '../../lib/records';
 import { compactRouteHops } from '../../lib/route-hops';
 import {
   extractUnlockFlagCodes,
+  isMailConnectivityTable,
   isUnlockTable,
+  resolveMailStatusBadge,
   resolveUnlockStatusBadge,
 } from '../../lib/unlock-media';
 
@@ -32,9 +34,15 @@ const locale: Locale = localeProp ?? localeFromPathname(Astro.url.pathname);
 const isEn = locale === 'en';
 const displayRows = routeHops ? compactRouteHops(headers, rows) : rows;
 const unlockTable = !routeHops && isUnlockTable(headers);
+const mailTable =
+  !routeHops && !unlockTable && isMailConnectivityTable(headers);
+const serviceIconTable = unlockTable || mailTable;
+const iconFallback = mailTable ? 'mail-line' : 'tv-2-line';
 const statusColIndex = unlockTable
   ? headers.findIndex((h) => h === '状态' || h === 'Status')
-  : -1;
+  : mailTable
+    ? 1
+    : -1;
 const regionColIndex = unlockTable
   ? headers.findIndex((h) => h === '区域' || h === 'Region')
   : -1;
@@ -70,7 +78,11 @@ const silentHopLabel = isEn ? 'No reply' : '无应答';
                   : 'noopener noreferrer'
                 : undefined;
               const statusBadge =
-                i === statusColIndex ? resolveUnlockStatusBadge(cell) : null;
+                i === statusColIndex
+                  ? mailTable
+                    ? resolveMailStatusBadge(cell)
+                    : resolveUnlockStatusBadge(cell)
+                  : null;
               const flagCodes =
                 i === regionColIndex ? extractUnlockFlagCodes(cell) : [];
               const regionTitle =
@@ -88,18 +100,21 @@ const silentHopLabel = isEn ? 'No reply' : '无应答';
                       target={external ? '_blank' : undefined}
                       rel={rel}
                     >
-                      {unlockTable ? (
+                      {serviceIconTable ? (
                         <span class="unlock-service-cell">
-                          <UnlockServiceIcon name={cell} />
+                          <UnlockServiceIcon
+                            name={cell}
+                            fallback={iconFallback}
+                          />
                           <span class="unlock-service-name">{cell}</span>
                         </span>
                       ) : (
                         cell
                       )}
                     </a>
-                  ) : unlockTable ? (
+                  ) : serviceIconTable ? (
                     <span class="unlock-service-cell">
-                      <UnlockServiceIcon name={cell} />
+                      <UnlockServiceIcon name={cell} fallback={iconFallback} />
                       <span class="unlock-service-name">{cell}</span>
                     </span>
                   ) : (

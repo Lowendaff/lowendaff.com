@@ -222,9 +222,11 @@ const methodologyHref = localePath('/methodology/', locale);
                             name={
                               row.netflix.status === 'ok'
                                 ? 'check-line'
-                                : row.netflix.status === 'no'
-                                  ? 'close-line'
-                                  : 'information-line'
+                                : row.netflix.status === 'partial'
+                                  ? 'check-circle-line'
+                                  : row.netflix.status === 'no'
+                                    ? 'close-line'
+                                    : 'information-line'
                             }
                             size={13}
                           />
@@ -240,14 +242,38 @@ const methodologyHref = localePath('/methodology/', locale);
                             name={
                               row.disney.status === 'ok'
                                 ? 'check-line'
-                                : row.disney.status === 'no'
-                                  ? 'close-line'
-                                  : 'information-line'
+                                : row.disney.status === 'partial'
+                                  ? 'check-circle-line'
+                                  : row.disney.status === 'no'
+                                    ? 'close-line'
+                                    : 'information-line'
                             }
                             size={13}
                           />
                           <span>Disney+ {row.disney.label}</span>
                         </span>
+                        {row.chatgpt && (
+                          <span
+                            class:list={[
+                              'vendor-stream-pill',
+                              `is-${row.chatgpt.status}`,
+                            ]}
+                          >
+                            <Icon
+                              name={
+                                row.chatgpt.status === 'ok'
+                                  ? 'check-line'
+                                  : row.chatgpt.status === 'partial'
+                                    ? 'check-circle-line'
+                                    : row.chatgpt.status === 'no'
+                                      ? 'close-line'
+                                      : 'information-line'
+                              }
+                              size={13}
+                            />
+                            <span>ChatGPT {row.chatgpt.label}</span>
+                          </span>
+                        )}
                       </div>
                     </div>
                   </td>

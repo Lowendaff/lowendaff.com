@@ -320,6 +320,9 @@
 .vendor-stream-pill.is-ok svg {
   color: var(--success);
 }
+.vendor-stream-pill.is-partial svg {
+  color: var(--warning);
+}
 .vendor-stream-pill.is-no {
   color: var(--muted);
 }
@@ -328,6 +331,41 @@
 }
 .vendor-stream-pill.is-unknown {
   color: var(--muted);
+}
+
+.port25-provider-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  max-width: 340px;
+}
+.port25-provider-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--subtle);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: default;
+}
+.port25-provider-chip.is-open svg {
+  color: var(--success);
+}
+.port25-provider-chip.is-rejected svg {
+  color: var(--warning);
+}
+.port25-provider-chip.is-blocked {
+  color: var(--muted);
+}
+.port25-provider-chip.is-blocked svg {
+  color: var(--danger);
 }
 
 .feature-table-section {

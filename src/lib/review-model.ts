@@ -47,7 +47,7 @@ export const reviewNavigation = [
 export const reviewNavigationEn = [
   { id: 'purchase', label: 'Plans & Verdict' },
   { id: 'hardware', label: 'Hardware & CPU' },
-  { id: 'unlock', label: 'Streaming Unlock' },
+  { id: 'unlock', label: 'Streaming & AI' },
   { id: 'speed', label: 'Network Speed' },
   { id: 'routing', label: 'Route Tracing' },
 ];
@@ -127,12 +127,16 @@ export function reviewModel(review: Review, locale: Locale = 'zh') {
   const unlockLabels: Record<string, string> = isEn
     ? {
         AIGC: 'AI Services',
+        'AI Services': 'AI Services',
+        'Search & Community': 'Search & Community',
         Multination: 'Global',
         'North America': 'North America',
         SouthEastAsia: 'Southeast Asia',
       }
     : {
         AIGC: 'AI 服务',
+        'AI 服务': 'AI 服务',
+        搜索与社区: '搜索与社区',
         Multination: '国际平台',
         'North America': '北美平台',
         SouthEastAsia: '东南亚平台',

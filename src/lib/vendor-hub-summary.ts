@@ -12,7 +12,7 @@ import {
 import { stripLeadingFlags } from './title-clean.ts';
 
 export interface UnlockCell {
-  status: 'ok' | 'no' | 'unknown';
+  status: 'ok' | 'partial' | 'no' | 'unknown';
   region?: string;
   method?: string;
   label: string;
@@ -52,6 +52,7 @@ export interface VendorCityRow {
   asnCode?: string;
   netflix: UnlockCell;
   disney: UnlockCell;
+  chatgpt?: UnlockCell;
 }
 
 export interface VendorPolicyLink {
@@ -442,7 +443,149 @@ function extractUnlockCell(
       label: isEn ? `Originals${suffix}` : `自制剧${suffix}`,
     };
   }
-  if (rawStatus === '不支持' || /拦截|no|blocked/i.test(rawStatus)) {
+  if (rawStatus === '仅自制内容' || /originals\s*only/i.test(rawStatus)) {
+    const suffix = isDns ? ' (DNS)' : '';
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: isEn ? `Originals${suffix}` : `自制剧${suffix}`,
+    };
+  }
+  if (rawStatus === '仅网页端' || /^web\s*only$/i.test(rawStatus)) {
+    const suffix = isDns ? ' (DNS)' : '';
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region
+        ? isEn
+          ? `Web ${region}${suffix}`
+          : `仅网页 ${region}${suffix}`
+        : isEn
+          ? `Web${suffix}`
+          : `仅网页${suffix}`,
+    };
+  }
+  if (rawStatus === '仅客户端' || /^app\s*only$/i.test(rawStatus)) {
+    const suffix = isDns ? ' (DNS)' : '';
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region
+        ? isEn
+          ? `App ${region}${suffix}`
+          : `仅客户端 ${region}${suffix}`
+        : isEn
+          ? `App${suffix}`
+          : `仅客户端${suffix}`,
+    };
+  }
+  if (rawStatus === '可用（IDC）' || /\bidc\b/i.test(rawStatus)) {
+    const suffix = isDns ? ' (DNS)' : '';
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region ? `IDC ${region}${suffix}` : `IDC${suffix}`,
+    };
+  }
+  if (
+    rawStatus === '不支持' ||
+    /拦截|受限|no|blocked|restricted/i.test(rawStatus)
+  ) {
+    return {
+      status: 'no',
+      label: isEn ? 'No' : '不支持',
+    };
+  }
+  return {
+    status: 'unknown',
+    label: isEn ? 'Uncertain' : '未确定',
+  };
+}
+
+function extractOptionalAiUnlockCell(
+  review: Review | undefined,
+  serviceName: string,
+  locale: Locale,
+): UnlockCell | undefined {
+  const isEn = locale === 'en';
+  const unlockSec = findSection(review, '服务解锁测试');
+  const ipv4Ai = tableBlocks(unlockSec).find(
+    (b) =>
+      (b.headings?.[0] ?? 'IPv4') === 'IPv4' &&
+      b.headings?.some(
+        (h) => h === 'AI 服务' || h === 'AIGC' || h === 'AI Services',
+      ),
+  );
+  if (!ipv4Ai) return undefined;
+  const row = ipv4Ai.rows?.find(
+    (r) => r[0]?.trim().toLowerCase() === serviceName.toLowerCase(),
+  );
+  if (!row) return undefined;
+
+  const rawStatus = (row[1] ?? '').trim();
+  const rawRegion = (row[2] ?? '').trim();
+  const rawMethod = (row[3] ?? '').trim();
+  const region =
+    rawRegion && rawRegion !== '—' && rawRegion !== '-' ? rawRegion : undefined;
+  const isDns = /dns/i.test(rawMethod);
+  const suffix = isDns ? ' (DNS)' : '';
+
+  if (rawStatus === '可用' || /^yes|available|unlocked$/i.test(rawStatus)) {
+    return {
+      status: 'ok',
+      region,
+      method: rawMethod,
+      label: region
+        ? `${region}${suffix}`
+        : isEn
+          ? `Yes${suffix}`
+          : `可用${suffix}`,
+    };
+  }
+  if (rawStatus === '仅网页端' || /^web\s*only$/i.test(rawStatus)) {
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region
+        ? isEn
+          ? `Web ${region}${suffix}`
+          : `仅网页 ${region}${suffix}`
+        : isEn
+          ? `Web${suffix}`
+          : `仅网页${suffix}`,
+    };
+  }
+  if (rawStatus === '仅客户端' || /^app\s*only$/i.test(rawStatus)) {
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region
+        ? isEn
+          ? `App ${region}${suffix}`
+          : `仅客户端 ${region}${suffix}`
+        : isEn
+          ? `App${suffix}`
+          : `仅客户端${suffix}`,
+    };
+  }
+  if (rawStatus === '可用（IDC）' || /\bidc\b/i.test(rawStatus)) {
+    return {
+      status: 'partial',
+      region,
+      method: rawMethod,
+      label: region ? `IDC ${region}${suffix}` : `IDC${suffix}`,
+    };
+  }
+  if (
+    rawStatus === '不支持' ||
+    /拦截|受限|no|blocked|restricted/i.test(rawStatus)
+  ) {
     return {
       status: 'no',
       label: isEn ? 'No' : '不支持',
@@ -934,6 +1077,7 @@ export function extractVendorCityRow(
     : autoRoutes;
   const netflix = extractUnlockCell(review, 'Netflix', locale);
   const disney = extractUnlockCell(review, 'Disney+', locale);
+  const chatgpt = extractOptionalAiUnlockCell(review, 'ChatGPT', locale);
 
   const location = isEn
     ? (post.data.en?.location ?? post.data.location)
@@ -971,6 +1115,7 @@ export function extractVendorCityRow(
     asnCode: ipInfo.asnCode,
     netflix,
     disney,
+    ...(chatgpt ? { chatgpt } : {}),
   };
 }
 
