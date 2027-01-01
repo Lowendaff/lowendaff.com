@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.9'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 bgpSession: true
@@ -10,6 +10,7 @@ title: 'Melbicom 阿联酋富查伊拉 KVM-1-FJR VPS 测试记录'
 description: 'Melbicom 阿联酋富查伊拉 KVM-1-FJR 实测（€5.70/月起，选欧盟外地址免 VAT，支持 €5/月 BGP Session）：1Gbps 端口跑满迪拜 969Mbps，到新加坡 74ms/欧洲 117ms，移动 CMI 直连 208Mbps。'
 author: 'jam'
 publishedAt: '2026-12-23'
+updatedAt: '2027-01-01'
 testedAt: '2026-12-23 20:00 CST'
 vendor: 'Melbicom'
 country: 'AE'
@@ -77,20 +78,22 @@ Melbicom（立陶宛主机商 Melbikomas UAB，自有 AS8849）在阿联酋东�
 
 lowendaff-bench 0.1.9 完成 14 个测试组，用时 42 分 56 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------- |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 absent）                                                           |
-| 架构 / 处理器（系统可见）        | x86_64 / Intel(R) Xeon(R) Platinum 8160 CPU @ 2.10GHz                                  |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集可用）                                                |
-| 报告频率                         | 2095.072 MHz                                                                           |
-| CPU 缓存                         | L1d 32 KiB、L1i 32 KiB、L2 1024 KiB、L3 33792 KiB                                      |
-| 系统可见内存 / 采样时已用        | 1.93 GiB / 177.89 MiB                                                                  |
-| 系统采样时的 swap                | 1023.98 MiB                                                                            |
-| 虚拟磁盘 / 根文件系统            | vda（虚拟磁盘，virtio，21.47 GB） / ext4（总计 19.97 GB，已用 1.84 GB，可用 17.10 GB） |
-| 系统 / 内核 / C 库               | Debian GNU/Linux 13 (trixie) / 6.12.41+deb13-amd64 / glibc 2.41                        |
-| 系统运行时间                     | 1 天 18 小时 1 分                                                                      |
-| 采样时系统负载（1 / 5 / 15 min） | 0.00 / 0.02 / 0.00                                                                     |
-| 拥塞控制 / 队列                  | bbr / fq                                                                               |
+| 项目                                  | 结果                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 absent）                                                           |
+| 架构 / 处理器（系统可见）             | x86_64 / Intel(R) Xeon(R) Platinum 8160 CPU @ 2.10GHz                                  |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集可用）                                                |
+| 报告频率                              | 2095.072 MHz                                                                           |
+| CPU 缓存                              | L1d 32 KiB、L1i 32 KiB、L2 1024 KiB、L3 33792 KiB                                      |
+| 系统可见内存 / 采样时已用             | 1.93 GiB / 177.89 MiB                                                                  |
+| 系统采样时的 swap                     | 1023.98 MiB                                                                            |
+| 虚拟磁盘 / 根文件系统                 | vda（虚拟磁盘，virtio，21.47 GB） / ext4（总计 19.97 GB，已用 1.84 GB，可用 17.10 GB） |
+| 系统 / 内核 / C 库                    | Debian GNU/Linux 13 (trixie) / 6.12.41+deb13-amd64 / glibc 2.41                        |
+| 系统运行时间                          | 1 天 18 小时 1 分                                                                      |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.00 / 0.02 / 0.00                                                                     |
+| 拥塞控制 / 队列                       | bbr / fq                                                                               |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 32 MiB                                                                |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 32 MiB                                                               |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -221,11 +224,49 @@ CPU Mark 为 1063.26，单线程子项为 1105.14。各子项不相加。
 
 公网 IPv4（`89.36.*.*`）可达；本次采样本机无可用 IPv6 路由。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                             |
+| ----------------------- | ------------------------------------------------ |
+| NAT 拓扑类型            | 公网直连（Open Internet）                        |
+| 映射行为（Mapping）     | 无地址转换（Direct）                             |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）             |
+| 源端口保持              | 直连无转换（Direct）                             |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                               |
+| 本机 / 映射端点（脱敏） | 89.36.\*.\*:10296 → 89.36.\*.\*:10296            |
+| 测试节点与握手 RTT      | stunserver2025.stunprotocol.org:3478 · 197.38 ms |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀       | 起源 ASN                 | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------- | ------------------------ | ----- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 89.36.\*.\*/24 | AS8849（Melbikomas UAB） | valid | 279        | 359          | AS8966 Etisalat-AS EMIRATES TELECOMMUNICATIONS GROUP COMPANY (ETISALAT GROUP) PJSC（196 个对等体）、AS23764 CTGNet（154 个对等体）、AS8529 Zain Omantel International FZ-LLC（2 个对等体）、AS35280 F5 F5 Networks SARL（2 个对等体）、AS36236 NetActuate（1 个对等体）、AS49544 i3D.net（1 个对等体）、AS57187 Emirates Integrated Telecommunications Company PJSC（1 个对等体）、AS200612 GulfBridgeInternational Gulf Bridge International（1 个对等体） |
+| 89.36.\*.\*/24 | AS8849（Melbikomas UAB） | valid | 268        | 343          | AS8966 Etisalat-AS EMIRATES TELECOMMUNICATIONS GROUP COMPANY (ETISALAT GROUP) PJSC（199 个对等体）、AS23764 CTGNet（135 个对等体）、AS8529 Zain Omantel International FZ-LLC（2 个对等体）、AS35280 F5 F5 Networks SARL（2 个对等体）、AS36236 NetActuate（1 个对等体）、AS49544 i3D.net（1 个对等体）、AS57187 Emirates Integrated Telecommunications Company PJSC（1 个对等体）、AS200612 GulfBridgeInternational Gulf Bridge International（1 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS8849）
+
+| 项目                 | 结果                                                                                                                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 149 个（上游 44 / 对等 58 / 下游 70）                                                                                                                                                                                      |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS1299 Arelion、AS2914 NTT、AS6461 Zayo、AS6762 Sparkle、AS3356 Lumen、AS174 Cogent、AS3320 DTAG、AS3491 PCCW、AS6830 Liberty Global、AS6939 Hurricane、AS12956 Telxius、AS3257 GTT、AS6453 Tata、AS7018 AT&T、AS7473 Singtel |
+| PeeringDB 档案       | Content · 共址机房 0 处 · 接入 IXP 14 处                                                                                                                                                                                      |
+
+| 交换中心（IXP）                                     | 接入总带宽 | 接入协议栈  |
+| --------------------------------------------------- | ---------- | ----------- |
+| AMS-IX Lagos                                        | 未公开     | IPv4 + IPv6 |
+| Any2West                                            | 未公开     | IPv4 + IPv6 |
+| CIX-ATL                                             | 未公开     | IPv4 + IPv6 |
+| DE-CIX Mumbai                                       | 未公开     | IPv4 + IPv6 |
+| Equinix Singapore                                   | 未公开     | IPv4 + IPv6 |
+| Extreme IX Mumbai: Extreme IX                       | 未公开     | IPv4 + IPv6 |
+| IXPN Lagos                                          | 未公开     | IPv4 + IPv6 |
+| JPIX TOKYO                                          | 未公开     | IPv4 + IPv6 |
+| JPNAP Tokyo                                         | 未公开     | IPv4 + IPv6 |
+| Netnod Stockholm BLUE -- MTU1500: STH-B -- MTU1500  | 未公开     | IPv4 + IPv6 |
+| Netnod Stockholm GREEN -- MTU1500: STH-A -- MTU1500 | 未公开     | IPv4 + IPv6 |
+| SGIX                                                | 未公开     | IPv4 + IPv6 |
+| SH-IX                                               | 未公开     | IPv4 + IPv6 |
+| UAE-IX                                              | 未公开     | IPv4 + IPv6 |
 
 ## BGP 透视
 
@@ -248,7 +289,7 @@ CPU Mark 为 1063.26，单线程子项为 1105.14。各子项不相加。
 | 所在城市                  | Fujairah                      |
 | 时区                      | Asia/Dubai                    |
 | ASN 类型                  | 数据中心（Hosting）           |
-| 机构类型                  | 未知                          |
+| 机构类型                  | 数据中心（Hosting）           |
 
 ### 地理位置数据源
 
@@ -271,15 +312,15 @@ CPU Mark 为 1063.26，单线程子项为 1105.14。各子项不相加。
 
 ### 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况            |
-| ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
-| VPN                      | 2        | 命中（Scamalytics） |
-| Tor 出口                 | 2        | 未命中              |
-| 机房属性（Datacenter）   | 2        | 命中（ProxyCheck）  |
-| 滥用记录（Abuser）       | 1        | 未命中              |
-| 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 1        | 未命中              |
+| 风险维度                 | 核验源数 | 标记情况                        |
+| ------------------------ | -------- | ------------------------------- |
+| 代理（Proxy）            | 2        | 命中（Scamalytics）             |
+| VPN                      | 2        | 命中（Scamalytics）             |
+| Tor 出口                 | 2        | 未命中                          |
+| 机房属性（Datacenter）   | 2        | 命中（Scamalytics、ProxyCheck） |
+| 滥用记录（Abuser）       | 1        | 未命中                          |
+| 自动化爬虫（Robot）      | 1        | 未命中                          |
+| 保留/未分配地址（Bogon） | 1        | 未命中                          |
 
 DNSBL 黑名单共查询 22 家：命中 1 家（SpamRats NoPTR），另有 2 家拒绝查询。
 
@@ -293,6 +334,8 @@ DNSBL 黑名单共查询 22 家：命中 1 家（SpamRats NoPTR），另有 2 �
 | iCloud      | 25 端口封锁 |
 | Proton Mail | 25 端口封锁 |
 | Fastmail    | 25 端口封锁 |
+| Mail.ru     | 25 端口封锁 |
+| GMX         | 25 端口封锁 |
 | QQ Mail     | 25 端口封锁 |
 | 163 Mail    | 25 端口封锁 |
 
@@ -302,26 +345,27 @@ DNSBL 黑名单共查询 22 家：命中 1 家（SpamRats NoPTR），另有 2 �
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                 |
-| --------------- | ---------- | ---- | -------- | ------------------------ |
-| Netflix         | 可用       | AE   | 原生     | —                        |
-| YouTube Premium | 可用       | AE   | 原生     | —                        |
-| Disney+         | 不支持     | —    | —        | —                        |
-| Prime Video     | 结果未确定 | —    | —        | missing currentTerritory |
-| Apple TV+       | 可用       | AE   | 原生     | —                        |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region    |
-| Spotify         | 可用       | AE   | 原生     | —                        |
-| DAZN            | 不支持     | —    | —        | —                        |
-| Crunchyroll     | 可用       | AE   | 原生     | —                        |
-| Twitch          | 可用       | AE   | 原生     | —                        |
-| Rakuten TV      | 不支持     | —    | —        | —                        |
-| MUBI            | 可用       | AE   | 原生     | —                        |
+| 服务            | 状态        | 区域 | 解锁方式 | 检测备注                 |
+| --------------- | ----------- | ---- | -------- | ------------------------ |
+| Netflix         | 可用        | AE   | 原生     | —                        |
+| YouTube Premium | 可用        | AE   | 原生     | —                        |
+| Disney+         | 不支持      | —    | —        | —                        |
+| Prime Video     | 结果未确定  | —    | —        | missing currentTerritory |
+| Apple TV+       | 可用        | AE   | 原生     | —                        |
+| TikTok          | 可用（IDC） | AE   | 原生     | —                        |
+| Spotify         | 可用        | AE   | 原生     | —                        |
+| DAZN            | 不支持      | —    | —        | —                        |
+| Crunchyroll     | 可用        | AE   | 原生     | —                        |
+| Twitch          | 可用        | AE   | 原生     | —                        |
+| Rakuten TV      | 不支持      | —    | —        | —                        |
+| MUBI            | 可用        | AE   | 原生     | —                        |
 
 #### 亚洲平台
 
 | 服务            | 状态     | 区域 | 解锁方式 | 检测备注 |
 | --------------- | -------- | ---- | -------- | -------- |
 | Bilibili 港澳台 | 不支持   | —    | —        | —        |
+| iQIYI           | 可用     | AE   | 原生     | —        |
 | Bahamut Anime   | WAF 拦截 | —    | —        | —        |
 | Viu             | 可用     | AE   | 原生     | —        |
 | myTV SUPER      | 不支持   | —    | —        | —        |
@@ -348,22 +392,22 @@ DNSBL 黑名单共查询 22 家：命中 1 家（SpamRats NoPTR），另有 2 �
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| -------------- | ---------- | ---- | -------- | -------------------------- |
-| BBC iPlayer    | 不支持     | —    | —        | —                          |
-| Channel 4      | 不支持     | —    | —        | —                          |
-| ITVX           | 不支持     | —    | —        | —                          |
-| Sky Go         | 结果未确定 | —    | —        | endpoint reports no region |
-| ZDF            | 不支持     | —    | —        | —                          |
-| Joyn           | 结果未确定 | —    | —        | HTTP 400                   |
-| RTL+           | 不支持     | —    | —        | —                          |
-| Canal+         | 不支持     | —    | —        | —                          |
-| Molotov        | 不支持     | —    | —        | —                          |
-| france.tv      | 不支持     | —    | —        | —                          |
-| RaiPlay        | 不支持     | —    | —        | —                          |
-| Movistar Plus+ | 不支持     | —    | —        | —                          |
-| NLZIET         | 不支持     | —    | —        | —                          |
-| Viaplay        | 不支持     | —    | —        | —                          |
+| 服务           | 状态       | 区域 | 解锁方式 | 检测备注 |
+| -------------- | ---------- | ---- | -------- | -------- |
+| BBC iPlayer    | 不支持     | —    | —        | —        |
+| Channel 4      | 不支持     | —    | —        | —        |
+| ITVX           | 不支持     | —    | —        | —        |
+| Sky Go         | 可用       | GB   | 原生     | —        |
+| ZDF            | 不支持     | —    | —        | —        |
+| Joyn           | 结果未确定 | —    | —        | HTTP 400 |
+| RTL+           | 不支持     | —    | —        | —        |
+| Canal+         | 不支持     | —    | —        | —        |
+| Molotov        | 不支持     | —    | —        | —        |
+| france.tv      | 不支持     | —    | —        | —        |
+| RaiPlay        | 不支持     | —    | —        | —        |
+| Movistar Plus+ | 不支持     | —    | —        | —        |
+| NLZIET         | 不支持     | —    | —        | —        |
+| Viaplay        | 不支持     | —    | —        | —        |
 
 #### 美洲平台
 
@@ -393,19 +437,37 @@ DNSBL 黑名单共查询 22 家：命中 1 家（SpamRats NoPTR），另有 2 �
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | AE   | 原生     | —        |
+| Claude        | 可用     | AE   | 原生     | —        |
+| Google Gemini | 可用     | AE   | 原生     | —        |
+| Grok          | 可用     | AE   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注          |
+| ------------- | -------- | ---- | -------- | ----------------- |
+| Google Search | 可用     | —    | 原生     | —                 |
+| Reddit        | 不支持   | —    | —        | ProxyDetected     |
+| Wikipedia     | 只读可用 | —    | —        | IP 段禁止匿名编辑 |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 679.35       | 578.54       | 154451   | 238.59         |
-| US · New York    | Leaseweb  | 761.17       | 691.60       | 141707   | 182.13         |
-| US · Ashburn     | Clouvider | 499.35       | 295.04       | 11908    | 184.80         |
-| JP · Tokyo       | Leaseweb  | 839.63       | 728.25       | 170898   | 141.96         |
-| DE · Frankfurt   | Leaseweb  | 861.71       | 874.16       | 180879   | 115.79         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 697.87       | 544.97       | 158021 / 8745       | 239.36         |
+| US · New York    | Leaseweb  | 755.55       | 704.24       | 209071 / 12571      | 182.41         |
+| US · Ashburn     | Clouvider | 484.13       | 311.18       | 11503 / 1746        | 184.80         |
+| JP · Tokyo       | Leaseweb  | 820.60       | 803.85       | 173831 / 13575      | 141.77         |
+| DE · Frankfurt   | Leaseweb  | 867.20       | 849.75       | 168047 / 10394      | 114.92         |
 
 ### 泰尔国内运营商测速
 

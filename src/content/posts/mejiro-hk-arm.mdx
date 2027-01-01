@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.5'
+benchVersion: '0.1.10'
 reviewType: 'dedicated'
 draft: false
 pinned: true
@@ -10,7 +10,7 @@ title: 'MEJIRO Network 香港 ARM 独立服务器测试记录'
 description: 'MEJIRO Network 香港将军澳 ARM64 单板独服实测（$15/月 + $10 初装，Radxa ROCK 3A / 128GB NVMe）：500Mbps 不限流量跑满 477Mbps，0 分港区广播 IP 通 25 端口，移动回程高速。'
 author: 'jam'
 publishedAt: '2026-11-29'
-updatedAt: '2026-12-01'
+updatedAt: '2027-01-01'
 testedAt: '2026-11-29 14:05 CST'
 vendor: 'MEJIRO Network'
 country: 'HK'
@@ -134,20 +134,22 @@ Cortex-A55 属低功耗入门核心，挂临时 Swap 下 Geekbench 7.1.0 Preview
 
 lowendaff-bench 0.1.5 完成 15 个测试组，用时 80 分 2 秒。系统未检测到虚拟化（aarch64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                            |
-| -------------------------------- | --------------------------------------------------------------- |
-| 机型 / 主板                      | Radxa ROCK 3A                                                   |
-| 架构 / 处理器                    | aarch64 / ARM Cortex-A55                                        |
-| 插槽 / 核心 / 逻辑 CPU           | 1 / 4 / 4（进程可用 4，AES 可用）                               |
-| 报告频率                         | 1992 MHz                                                        |
-| CPU 缓存                         | L1d 32 KiB、L1i 32 KiB、L2 512 KiB                              |
-| 物理内存 / 系统可见              | 2.00 GiB / 系统可见 1.92 GiB（采样已用 271.254 MiB）            |
-| 系统采样时的 swap                | 0 MiB                                                           |
-| 固件                             | U-Boot 2026.07-rc4-ga7830e87555a（07/01/2026）                  |
-| 系统 / 内核 / C 库               | Debian GNU/Linux 13 (trixie) / 6.12.95+deb13-arm64 / glibc 2.41 |
-| 系统运行时间                     | 19 天 22 小时 50 分                                             |
-| 采样时系统负载（1 / 5 / 15 min） | 1.08 / 1.02 / 1.01                                              |
-| 拥塞控制 / 队列                  | cubic / fq_codel                                                |
+| 项目                                  | 结果                                                            |
+| ------------------------------------- | --------------------------------------------------------------- |
+| 机型 / 主板                           | Radxa ROCK 3A                                                   |
+| 架构 / 处理器                         | aarch64 / ARM Cortex-A55                                        |
+| 插槽 / 核心 / 逻辑 CPU                | 1 / 4 / 4（进程可用 4，AES 可用）                               |
+| 报告频率                              | 1992 MHz                                                        |
+| CPU 缓存                              | L1d 32 KiB、L1i 32 KiB、L2 512 KiB                              |
+| 物理内存 / 系统可见                   | 2.00 GiB / 系统可见 1.92 GiB（采样已用 271.254 MiB）            |
+| 系统采样时的 swap                     | 0 MiB                                                           |
+| 固件                                  | U-Boot 2026.07-rc4-ga7830e87555a（07/01/2026）                  |
+| 系统 / 内核 / C 库                    | Debian GNU/Linux 13 (trixie) / 6.12.95+deb13-arm64 / glibc 2.41 |
+| 系统运行时间                          | 19 天 22 小时 50 分                                             |
+| 采样时系统负载（1 / 5 / 15 min）      | 1.08 / 1.02 / 1.01                                              |
+| 拥塞控制 / 队列                       | cubic / fq_codel                                                |
+| TCP 接收缓冲区（min / default / max） | 4 KiB / 128 KiB / 6 MiB                                         |
+| TCP 发送缓冲区（min / default / max） | 4 KiB / 16 KiB / 4 MiB                                          |
 
 ### sysbench 内存读写
 
@@ -281,11 +283,32 @@ CPU Mark 为 550.76，单线程子项为 322.45。各子项不相加。
 
 公网 IPv4（`155.117.*.*`）可达；本次采样本机无可用 IPv6 路由。网口的协商速率不等于公网吞吐。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                             |
+| ----------------------- | ------------------------------------------------ |
+| NAT 拓扑类型            | 公网直连（Open Internet）                        |
+| 映射行为（Mapping）     | 无地址转换（Direct）                             |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）             |
+| 源端口保持              | 直连无转换（Direct）                             |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                               |
+| 本机 / 映射端点（脱敏） | 155.117.\*.\*:56985 → 155.117.\*.\*:56985        |
+| 测试节点与握手 RTT      | stunserver2025.stunprotocol.org:3478 · 200.23 ms |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀         | 起源 ASN                   | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                         |
 | ---------------- | -------------------------- | ----- | ---------- | ------------ | ---------------------------------------- |
-| 155.117.\*.\*/24 | AS209642（Mejiro Network） | valid | 256        | 328          | AS38008 Aperture Science（328 个对等体） |
+| 155.117.\*.\*/24 | AS209642（Mejiro Network） | valid | 245        | 317          | AS38008 Aperture Science（317 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS209642）
+
+| 项目                 | 结果                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 7 个（上游 2 / 对等 0 / 下游 5）                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS3356 Lumen、AS174 Cogent、AS1299 Arelion、AS6461 Zayo、AS3320 DTAG、AS6762 Sparkle、AS2914 NTT、AS3257 GTT、AS3491 PCCW、AS6453 Tata、AS6830 Liberty Global、AS6939 Hurricane、AS7018 AT&T、AS12956 Telxius |
+| PeeringDB 档案       | Enterprise · 共址机房 1 处 · 接入 IXP 0 处                                                                                                                                                                    |
 
 ## BGP 透视
 
@@ -297,18 +320,28 @@ CPU Mark 为 550.76，单线程子项为 322.45。各子项不相加。
 
 ### IPv4 基础属性与归属
 
-| 项目                      | 检测结果                         |
-| ------------------------- | -------------------------------- |
-| 检测地址（脱敏）          | 155.117.\*.\*                    |
-| 路由宣告 ASN              | AS132009                         |
-| RIR 网段登记标识（org）   | NET-155-117-2-0-23               |
-| 区域互联网注册机构（RIR） | RIPE                             |
-| 注册国家 / GeoIP 投票     | US / HK（4/4）                   |
-| 原生 / 广播判定           | 广播 IP（注册地 US，定位 HK）    |
-| 所在城市                  | Tseung Kwan O, Sai Kung District |
-| 时区                      | Asia/Hong_Kong                   |
-| ASN 类型                  | 商业网络（Business）             |
-| 机构类型                  | 未知                             |
+| 项目                      | 检测结果                                                |
+| ------------------------- | ------------------------------------------------------- |
+| 检测地址（脱敏）          | 155.117.\*.\*                                           |
+| 路由宣告 ASN              | AS209642                                                |
+| RIR 网段登记标识（org）   | Mejiro Network Limited                                  |
+| 区域互联网注册机构（RIR） | RIPE                                                    |
+| 注册国家 / GeoIP 投票     | US / HK（5/5）                                          |
+| 原生 / 广播判定           | 广播 IP（注册地 US，定位 HK）                           |
+| 所在城市                  | Tseung Kwan O, Sai Kung District                        |
+| 时区                      | Asia/Hong_Kong                                          |
+| ASN 类型                  | 数据中心（Hosting）（ProxyCheck: 商业网络（Business）） |
+| 机构类型                  | 数据中心（Hosting）                                     |
+
+### 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域                      | 时区           |
+| ---------- | ----------- | -------------------------------- | -------------- |
+| IPinfo     | HK          | Tseung Kwan O, Sai Kung District | Asia/Hong_Kong |
+| Cloudflare | HK          | —                                | —              |
+| IPWHOIS    | HK          | Hong Kong                        | Asia/Hong_Kong |
+| DB-IP      | HK          | Tseung Kwan O, Sai Kung District | —              |
+| ipapi.is   | HK          | Tseung Kwan O, Sai Kung District | Asia/Hong_Kong |
 
 ### 风险评分与安全情报
 
@@ -343,6 +376,8 @@ DNSBL 黑名单共查询 19 家：命中 0 家（无命中），另有 5 家拒�
 | iCloud      | 可达（SMTP 220） |
 | Proton Mail | 可达（SMTP 220） |
 | Fastmail    | 可达（SMTP 220） |
+| Mail.ru     | 可达（SMTP 220） |
+| GMX         | 可达（SMTP 220） |
 | QQ Mail     | 可达（SMTP 220） |
 | 163 Mail    | 可达（SMTP 220） |
 
@@ -372,6 +407,7 @@ DNSBL 黑名单共查询 19 家：命中 0 家（无命中），另有 5 家拒�
 | 服务            | 状态   | 区域  | 解锁方式 | 检测备注 |
 | --------------- | ------ | ----- | -------- | -------- |
 | Bilibili 港澳台 | 可用   | HK/MO | 原生     | —        |
+| iQIYI           | 可用   | HK    | 原生     | —        |
 | Bahamut Anime   | 可用   | HK    | 原生     | —        |
 | Viu             | 可用   | HK    | 原生     | —        |
 | myTV SUPER      | 可用   | HK    | 原生     | —        |
@@ -443,19 +479,37 @@ DNSBL 黑名单共查询 19 家：命中 0 家（无命中），另有 5 家拒�
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 不支持   | —    | —        | —        |
+| Claude        | 不支持   | —    | —        | —        |
+| Google Gemini | 不支持   | —    | —        | —        |
+| Grok          | 可用     | HK   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态 | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---- | ---- | -------- | -------- |
+| Google Search | 可用 | —    | 原生     | —        |
+| Reddit        | 可用 | —    | 原生     | —        |
+| Wikipedia     | 可用 | HK   | 原生     | —        |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 167.63       | 327.43       | 1017     | 149.53         |
-| US · New York    | Leaseweb  | 129.07       | 281.30       | 759      | 201.20         |
-| US · Ashburn     | Clouvider | 187.64       | 160.73       | 1611     | 228.13         |
-| JP · Tokyo       | Leaseweb  | 421.32       | 373.67       | 2845     | 54.06          |
-| DE · Frankfurt   | Leaseweb  | 280.74       | 313.28       | 3551     | 181.49         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 366.77       | 312.54       | 5955 / 8660         | 136.84         |
+| US · New York    | Leaseweb  | 205.94       | 308.88       | 2434 / 8165         | 201.03         |
+| US · Ashburn     | Clouvider | 188.41       | 184.42       | 933 / 5158          | 227.72         |
+| JP · Tokyo       | Leaseweb  | 370.64       | 378.28       | 4271 / 4808         | 54.25          |
+| DE · Frankfurt   | Leaseweb  | 209.61       | 315.27       | 12155 / 5708        | 181.70         |
 
 ### 泰尔国内运营商测速
 

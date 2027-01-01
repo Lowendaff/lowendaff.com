@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.7'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 permalink: '/reviews/funom-越南河内-vps-测试记录-20261202/'
@@ -9,6 +9,7 @@ title: 'Funom 越南河内 Black Friday Sale 1.1 VPS 测试记录'
 description: 'Funom 越南河内 Sale 1.1 实测（$1.59/月，300Mbps 不限流量）：上游 AS150862，%st 0.02%，双栈 APNIC 越南原生 IP 全通 25 端口并解越区 Netflix/Max，至香港 25.7ms。'
 author: 'jam'
 publishedAt: '2026-12-02'
+updatedAt: '2027-01-01'
 testedAt: '2026-12-02 17:31 CST'
 vendor: 'Funom'
 country: 'VN'
@@ -157,20 +158,22 @@ Scamalytics 双栈均为 0/100 低风险（ProxyCheck 评 IPv6 0/100、IPv4 66/1
 
 lowendaff-bench 0.1.7 完成 14 个测试组，用时 34 分 40 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                   |
-| -------------------------------- | -------------------------------------------------------------------------------------- |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 intel_vt_x）                                                       |
-| 架构 / 处理器（系统可见）        | x86_64 / Intel(R) Xeon(R) CPU E5-2696 v4 @ 2.20GHz                                     |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集可用）                                                |
-| 报告频率                         | 2199.996 MHz                                                                           |
-| CPU 缓存                         | L1d 32 KiB、L1i 32 KiB、L2 256 KiB、L3 56320 KiB                                       |
-| 系统可见内存 / 采样时已用        | 0.94 GiB / 166.86 MiB                                                                  |
-| 系统采样时的 swap                | 0 MiB                                                                                  |
-| 虚拟磁盘 / 根文件系统            | vda（虚拟磁盘，virtio，21.47 GB） / ext4（总计 20.96 GB，已用 1.56 GB，可用 18.30 GB） |
-| 系统 / 内核 / C 库               | Debian GNU/Linux 13 (trixie) / 6.12.117+deb13-amd64 / glibc 2.41                       |
-| 系统运行时间                     | 16 分                                                                                  |
-| 采样时系统负载（1 / 5 / 15 min） | 0.16 / 0.14 / 0.07                                                                     |
-| 拥塞控制 / 队列                  | bbr / fq                                                                               |
+| 项目                                  | 结果                                                                                   |
+| ------------------------------------- | -------------------------------------------------------------------------------------- |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 intel_vt_x）                                                       |
+| 架构 / 处理器（系统可见）             | x86_64 / Intel(R) Xeon(R) CPU E5-2696 v4 @ 2.20GHz                                     |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集可用）                                                |
+| 报告频率                              | 2199.996 MHz                                                                           |
+| CPU 缓存                              | L1d 32 KiB、L1i 32 KiB、L2 256 KiB、L3 56320 KiB                                       |
+| 系统可见内存 / 采样时已用             | 0.94 GiB / 166.86 MiB                                                                  |
+| 系统采样时的 swap                     | 0 MiB                                                                                  |
+| 虚拟磁盘 / 根文件系统                 | vda（虚拟磁盘，virtio，21.47 GB） / ext4（总计 20.96 GB，已用 1.56 GB，可用 18.30 GB） |
+| 系统 / 内核 / C 库                    | Debian GNU/Linux 13 (trixie) / 6.12.117+deb13-amd64 / glibc 2.41                       |
+| 系统运行时间                          | 16 分                                                                                  |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.16 / 0.14 / 0.07                                                                     |
+| 拥塞控制 / 队列                       | bbr / fq                                                                               |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 16 MiB                                                                |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 16 MiB                                                               |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -286,17 +289,47 @@ STREAM 5.10，每个数组 16 百万个元素；以下是各内核的最佳带�
 
 公网 IPv4（`160.187.*.*`）可达；公网 IPv6（`2401:2420:*`）可达。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                      |
+| ----------------------- | ----------------------------------------- |
+| NAT 拓扑类型            | 公网直连（Open Internet）                 |
+| 映射行为（Mapping）     | 无地址转换（Direct）                      |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）      |
+| 源端口保持              | 直连无转换（Direct）                      |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                        |
+| 本机 / 映射端点（脱敏） | 160.187.\*.\*:54755 → 160.187.\*.\*:54755 |
+| 测试节点与握手 RTT      | stun.1und1.de:3478 · 199.47 ms            |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀         | 起源 ASN                                    | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                                     |
 | ---------------- | ------------------------------------------- | ----- | ---------- | ------------ | ---------------------------------------------------- |
-| 160.187.\*.\*/23 | AS150862（VPSTTT COMPUTER COMPANY LIMITED） | valid | 258        | 326          | AS140810 Megacore Technology Company（326 个对等体） |
+| 160.187.\*.\*/23 | AS150862（VPSTTT COMPUTER COMPANY LIMITED） | valid | 252        | 318          | AS140810 Megacore Technology Company（318 个对等体） |
 
 ### IPv6 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                                | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                            |
 | --------------- | --------------------------------------- | ----- | ---------- | ------------ | ------------------------------------------- |
-| 2401:2420:\*/48 | AS140810（Megacore Technology Company） | valid | 261        | 355          | AS18403 FPT Telecom Company（355 个对等体） |
+| 2401:2420:\*/48 | AS140810（Megacore Technology Company） | valid | 253        | 344          | AS18403 FPT Telecom Company（344 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS150862）
+
+| 项目                 | 结果                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 2 个（上游 2 / 对等 0 / 下游 0）                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS1299 Arelion、AS2914 NTT、AS3491 PCCW、AS6461 Zayo、AS3356 Lumen、AS6939 Hurricane、AS3320 DTAG、AS6762 Sparkle、AS174 Cogent、AS3257 GTT、AS6830 Liberty Global、AS12956 Telxius、AS6453 Tata、AS7018 AT&T |
+| PeeringDB 档案       | 未在 PeeringDB 登记                                                                                                                                                                                           |
+
+### BGP 互联生态与 IXP 交换中心（AS140810）
+
+| 项目                 | 结果                                                                                                                                                                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 14 个（上游 2 / 对等 0 / 下游 12）                                                                                                                                                                                                         |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS6939 Hurricane、AS1299 Arelion、AS2914 NTT、AS5511 Orange、AS6461 Zayo、AS6762 Sparkle、AS6830 Liberty Global、AS174 Cogent、AS3257 GTT、AS3320 DTAG、AS3356 Lumen、AS3491 PCCW、AS1273 Vodafone、AS6453 Tata、AS7018 AT&T、AS12956 Telxius |
+| PeeringDB 档案       | 已登记 · 共址机房 0 处 · 接入 IXP 0 处                                                                                                                                                                                                        |
 
 ## BGP 透视
 
@@ -322,8 +355,8 @@ STREAM 5.10，每个数组 16 百万个元素；以下是各内核的最佳带�
 | 原生 / 广播判定           | 原生 IP（VN）                   |
 | 所在城市                  | Hanoi                           |
 | 时区                      | Asia/Bangkok                    |
-| ASN 类型                  | 未知                            |
-| 机构类型                  | 未知                            |
+| ASN 类型                  | 数据中心（Hosting）             |
+| 机构类型                  | 数据中心（Hosting）             |
 
 ### IPv4 地理位置数据源
 
@@ -333,7 +366,7 @@ STREAM 5.10，每个数组 16 百万个元素；以下是各内核的最佳带�
 | Cloudflare | VN          | —                                         | —                |
 | IPWHOIS    | VN          | Ho Chi Minh City                          | Asia/Ho_Chi_Minh |
 | DB-IP      | VN          | Ho Chi Minh City, Ho Chi Minh City (HCMC) | —                |
-| ipapi.is   | VN          | Ho Chi Minh City, Ho Chi Minh             | Asia/Ho_Chi_Minh |
+| ipapi.is   | VN          | Quận Năm, Ho Chi Minh City (HCMC)         | Asia/Ho_Chi_Minh |
 
 ### IPv4 风险评分与安全情报
 
@@ -348,7 +381,7 @@ STREAM 5.10，每个数组 16 百万个元素；以下是各内核的最佳带�
 
 | 风险维度                 | 核验源数 | 标记情况            |
 | ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
+| 代理（Proxy）            | 2        | 命中（Scamalytics） |
 | VPN                      | 2        | 命中（ProxyCheck）  |
 | Tor 出口                 | 2        | 未命中              |
 | 机房属性（Datacenter）   | 1        | 命中（Scamalytics） |
@@ -360,31 +393,33 @@ DNSBL 黑名单共查询 19 家：命中 1 家（SPFBL），另有 5 家拒绝�
 
 ### IPv4 邮局 25 端口连通性
 
-| 邮件服务商  | 连通状态         |
-| ----------- | ---------------- |
-| Gmail       | 可达（SMTP 220） |
-| Outlook     | 可达（SMTP 220） |
-| Yahoo       | 可达（SMTP 220） |
-| iCloud      | 可达（SMTP 220） |
-| Proton Mail | 可达（SMTP 220） |
-| Fastmail    | 可达（SMTP 220） |
-| QQ Mail     | 可达（SMTP 220） |
-| 163 Mail    | 可达（SMTP 220） |
+| 邮件服务商  | 连通状态             |
+| ----------- | -------------------- |
+| Gmail       | 可达（SMTP 220）     |
+| Outlook     | 可达（SMTP 220）     |
+| Yahoo       | 可达（SMTP 220）     |
+| iCloud      | 可达（SMTP 220）     |
+| Proton Mail | 可达（SMTP 220）     |
+| Fastmail    | 可达（SMTP 220）     |
+| Mail.ru     | 可达（SMTP 220）     |
+| GMX         | 远端拒绝（SMTP 554） |
+| QQ Mail     | 可达（SMTP 220）     |
+| 163 Mail    | 可达（SMTP 220）     |
 
 ### IPv6 基础属性与归属
 
-| 项目                      | 检测结果                                  |
-| ------------------------- | ----------------------------------------- |
-| 检测地址（脱敏）          | 2401:2420:\*                              |
-| 路由宣告 ASN              | AS140810                                  |
-| RIR 网段登记标识（org）   | Megacore Technology Company Limited       |
-| 区域互联网注册机构（RIR） | APNIC                                     |
-| 注册国家 / GeoIP 投票     | VN / VN（5/5）                            |
-| 原生 / 广播判定           | 原生 IP（VN）                             |
-| 所在城市                  | Ho Chi Minh City, Ho Chi Minh City (HCMC) |
-| 时区                      | Asia/Ho_Chi_Minh                          |
-| ASN 类型                  | 商业网络（Business）                      |
-| 机构类型                  | 未知                                      |
+| 项目                      | 检测结果                                                |
+| ------------------------- | ------------------------------------------------------- |
+| 检测地址（脱敏）          | 2401:2420:\*                                            |
+| 路由宣告 ASN              | AS140810                                                |
+| RIR 网段登记标识（org）   | Megacore Technology Company Limited                     |
+| 区域互联网注册机构（RIR） | APNIC                                                   |
+| 注册国家 / GeoIP 投票     | VN / VN（5/5）                                          |
+| 原生 / 广播判定           | 原生 IP（VN）                                           |
+| 所在城市                  | Ho Chi Minh City, Ho Chi Minh City (HCMC)               |
+| 时区                      | Asia/Ho_Chi_Minh                                        |
+| ASN 类型                  | 数据中心（Hosting）（ProxyCheck: 商业网络（Business）） |
+| 机构类型                  | 数据中心（Hosting）                                     |
 
 ### IPv6 地理位置数据源
 
@@ -429,6 +464,8 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | iCloud      | 无可用地址       |
 | Proton Mail | 无可用地址       |
 | Fastmail    | 无可用地址       |
+| Mail.ru     | 无可用地址       |
+| GMX         | 无可用地址       |
 | QQ Mail     | 可达（SMTP 220） |
 | 163 Mail    | 无可用地址       |
 
@@ -438,26 +475,27 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注              |
-| --------------- | ---------- | ---- | -------- | --------------------- |
-| Netflix         | 可用       | VN   | 原生     | —                     |
-| YouTube Premium | 可用       | VN   | 原生     | —                     |
-| Disney+         | 不支持     | —    | —        | —                     |
-| Prime Video     | 可用       | VN   | 原生     | —                     |
-| Apple TV+       | 可用       | VN   | 原生     | —                     |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region |
-| Spotify         | 可用       | VN   | 原生     | —                     |
-| DAZN            | 可用       | VN   | 原生     | —                     |
-| Crunchyroll     | 可用       | VN   | 原生     | —                     |
-| Twitch          | 可用       | VN   | 原生     | —                     |
-| Rakuten TV      | 不支持     | —    | —        | —                     |
-| MUBI            | 可用       | VN   | 原生     | —                     |
+| 服务            | 状态        | 区域 | 解锁方式 | 检测备注 |
+| --------------- | ----------- | ---- | -------- | -------- |
+| Netflix         | 可用        | VN   | 原生     | —        |
+| YouTube Premium | 可用        | US   | 原生     | —        |
+| Disney+         | 不支持      | —    | —        | —        |
+| Prime Video     | 可用        | VN   | 原生     | —        |
+| Apple TV+       | 超时        | —    | —        | —        |
+| TikTok          | 可用（IDC） | VN   | 原生     | —        |
+| Spotify         | 可用        | VN   | 原生     | —        |
+| DAZN            | 可用        | VN   | 原生     | —        |
+| Crunchyroll     | 可用        | VN   | 原生     | —        |
+| Twitch          | 可用        | VN   | 原生     | —        |
+| Rakuten TV      | 不支持      | —    | —        | —        |
+| MUBI            | 可用        | VN   | 原生     | —        |
 
 #### 亚洲平台
 
 | 服务            | 状态     | 区域 | 解锁方式 | 检测备注 |
 | --------------- | -------- | ---- | -------- | -------- |
 | Bilibili 港澳台 | 不支持   | —    | —        | —        |
+| iQIYI           | 可用     | VN   | 原生     | —        |
 | Bahamut Anime   | WAF 拦截 | —    | —        | —        |
 | Viu             | 不支持   | —    | —        | —        |
 | myTV SUPER      | 不支持   | —    | —        | —        |
@@ -529,6 +567,24 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | VN   | 原生     | —        |
+| Claude        | 可用     | VN   | 原生     | —        |
+| Google Gemini | 可用     | US   | 原生     | —        |
+| Grok          | 可用     | VN   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态 | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---- | ---- | -------- | -------- |
+| Google Search | 可用 | —    | 原生     | —        |
+| Reddit        | 可用 | —    | 原生     | —        |
+| Wikipedia     | 可用 | VN   | 原生     | —        |
+
 ### IPv6
 
 #### Multination
@@ -553,6 +609,7 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | 服务            | 状态   | 区域 | 解锁方式 | 检测备注 |
 | --------------- | ------ | ---- | -------- | -------- |
 | Bilibili 港澳台 | 无地址 | —    | —        | —        |
+| iQIYI           | 无地址 | —    | —        | —        |
 | Bahamut Anime   | 无地址 | —    | —        | —        |
 | Viu             | 无地址 | —    | —        | —        |
 | myTV SUPER      | 无地址 | —    | —        | —        |
@@ -584,7 +641,7 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | BBC iPlayer    | 无地址 | —    | —        | —        |
 | Channel 4      | 无地址 | —    | —        | —        |
 | ITVX           | 无地址 | —    | —        | —        |
-| Sky Go         | 无地址 | —    | —        | —        |
+| Sky Go         | 不支持 | —    | —        | —        |
 | ZDF            | 不支持 | —    | —        | —        |
 | Joyn           | 无地址 | —    | —        | —        |
 | RTL+           | 无地址 | —    | —        | —        |
@@ -624,27 +681,45 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | TVNZ+       | 无地址 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注      |
+| ------------- | -------- | ---- | -------- | ------------- |
+| ChatGPT       | 可用     | VN   | 原生     | —             |
+| Claude        | 可用     | VN   | 原生     | —             |
+| Google Gemini | 不支持   | —    | —        | ChinaMainland |
+| Grok          | 可用     | VN   | 原生     | —             |
+| Meta AI       | WAF 拦截 | —    | —        | —             |
+
+#### 搜索与社区
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---------- | ---- | -------- | -------- |
+| Google Search | 结果未确定 | —    | —        | HTTP 302 |
+| Reddit        | 无地址     | —    | —        | —        |
+| Wikipedia     | 可用       | VN   | 原生     | —        |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 255.27       | 150.56       | 51399    | 168.09         |
-| US · New York    | Leaseweb  | 225.37       | 132.63       | 44053    | 243.40         |
-| US · Ashburn     | Clouvider | 219.58       | 128.76       | 33775    | 219.94         |
-| JP · Tokyo       | Leaseweb  | 276.01       | 195.74       | 33373    | 92.73          |
-| DE · Frankfurt   | Leaseweb  | 248.57       | 136.52       | 45389    | 191.45         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 253.77       | 87.55        | 46158 / 1950        | 173.25         |
+| US · New York    | Leaseweb  | 165.31       | 节点繁忙     | 66355 / —           | 234.16         |
+| US · Ashburn     | Clouvider | 218.24       | 110.19       | 36591 / 1222        | 225.55         |
+| JP · Tokyo       | Leaseweb  | 270.46       | 118.06       | 47337 / 4111        | 93.09          |
+| DE · Frankfurt   | Leaseweb  | 244.33       | 215.16       | 51888 / 3718        | 191.97         |
 
-| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 257.05       | 211.68       | 52067    | 172.00         |
-| US · New York    | Leaseweb  | 227.16       | 130.12       | 57130    | 245.39         |
-| US · Ashburn     | Clouvider | 194.34       | 175.11       | 34582    | 231.99         |
-| JP · Tokyo       | Leaseweb  | 274.58       | 216.40       | 57019    | 70.17          |
-| DE · Frankfurt   | Leaseweb  | 239.45       | 150.87       | 53337    | 211.26         |
+| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 256.51       | 105.47       | 48982 / 4912        | 169.18         |
+| US · New York    | Leaseweb  | 181.47       | 6.71         | 54308 / 445         | 239.44         |
+| US · Ashburn     | Clouvider | 187.03       | 9.02         | 23361 / 408         | 231.57         |
+| JP · Tokyo       | Leaseweb  | 280.98       | 148.05       | 49204 / 4027        | 69.11          |
+| DE · Frankfurt   | Leaseweb  | 246.33       | 138.50       | 54930 / 7454        | 208.94         |
 
 ### 泰尔国内运营商测速
 

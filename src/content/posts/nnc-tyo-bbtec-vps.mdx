@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.9'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 permalink: '/reviews/nnc-日本东京-tyo-bbtec-vps-测试记录-20261229/'
@@ -9,6 +9,7 @@ title: 'NNC 日本东京 TYO BBTEC VPS 测试记录'
 description: 'NNC 日本东京 TYO BBTEC 实测（$8/月起，EPYC 7B13）：%st 仅 0.03%，万兆口达 7.2Gbps，双栈广播 IP 直出解锁日区 Netflix/Disney+/U-NEXT，普通家宽联通与移动双栈经东京软银直连。'
 author: 'jam'
 publishedAt: '2026-12-30'
+updatedAt: '2027-01-01'
 testedAt: '2026-12-29 20:00 CST'
 vendor: 'NNC'
 country: 'JP'
@@ -77,20 +78,22 @@ NNC 日本东京四条产品线中，`TYO BBTEC` 定位介于 STD 与 PRO 之间
 
 lowendaff-bench 0.1.9 完成 14 个测试组，用时 28 分 13 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 amd_v）                                                              |
-| 架构 / 处理器（系统可见）        | x86_64 / AMD EPYC 7B13 64-Core Processor                                                 |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
-| 报告频率                         | 2245.782 MHz                                                                             |
-| CPU 缓存                         | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
-| 系统可见内存 / 采样时已用        | 0.95 GiB / 166.58 MiB                                                                    |
-| 系统采样时的 swap                | 0 MiB                                                                                    |
-| 虚拟磁盘 / 根文件系统            | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 1.78 GB，可用 8.10 GB） |
-| 系统 / 内核 / C 库               | Debian GNU/Linux 13 (trixie) / 6.12.88+deb13-cloud-amd64 / glibc 2.41                    |
-| 系统运行时间                     | 5 小时 29 分                                                                             |
-| 采样时系统负载（1 / 5 / 15 min） | 0.00 / 0.01 / 0.00                                                                       |
-| 拥塞控制 / 队列                  | bbr / fq                                                                                 |
+| 项目                                  | 结果                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 amd_v）                                                              |
+| 架构 / 处理器（系统可见）             | x86_64 / AMD EPYC 7B13 64-Core Processor                                                 |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
+| 报告频率                              | 2245.782 MHz                                                                             |
+| CPU 缓存                              | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
+| 系统可见内存 / 采样时已用             | 0.95 GiB / 166.58 MiB                                                                    |
+| 系统采样时的 swap                     | 0 MiB                                                                                    |
+| 虚拟磁盘 / 根文件系统                 | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 1.78 GB，可用 8.10 GB） |
+| 系统 / 内核 / C 库                    | Debian GNU/Linux 13 (trixie) / 6.12.88+deb13-cloud-amd64 / glibc 2.41                    |
+| 系统运行时间                          | 5 小时 29 分                                                                             |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.00 / 0.01 / 0.00                                                                       |
+| 拥塞控制 / 队列                       | bbr / fq                                                                                 |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 16 MiB                                                                  |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 16 MiB                                                                 |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -221,6 +224,18 @@ CPU Mark 为 2117.47，单线程子项为 2211.80。各子项不相加。
 
 公网 IPv4（`212.87.*.*`）可达；公网 IPv6（`2407:cdc0:*`）可达。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                    |
+| ----------------------- | --------------------------------------- |
+| NAT 拓扑类型            | 公网直连（Open Internet）               |
+| 映射行为（Mapping）     | 无地址转换（Direct）                    |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）    |
+| 源端口保持              | 直连无转换（Direct）                    |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                      |
+| 本机 / 映射端点（脱敏） | 212.87.\*.\*:46824 → 212.87.\*.\*:46824 |
+| 测试节点与握手 RTT      | stun.1und1.de:3478 · 206.17 ms          |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                    |
@@ -231,7 +246,20 @@ CPU Mark 为 2117.47，单线程子项为 2211.80。各子项不相加。
 
 | 宣告前缀        | 起源 ASN                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                     |
 | --------------- | ------------------------- | ----- | ---------- | ------------ | ------------------------------------ |
-| 2407:cdc0:\*/40 | AS38136（Akari Networks） | valid | 246        | 349          | AS983 Akari Networks（349 个对等体） |
+| 2407:cdc0:\*/40 | AS38136（Akari Networks） | valid | 247        | 351          | AS983 Akari Networks（351 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS38136）
+
+| 项目                 | 结果                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| BGP 互联邻居规模     | 共 14 个（上游 7 / 对等 4 / 下游 3）                                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                  |
+| 中转可达 Tier-1 骨干 | AS6939 Hurricane、AS2914 NTT、AS6461 Zayo、AS1299 Arelion、AS3491 PCCW、AS6830 Liberty Global、AS3257 GTT、AS3320 DTAG、AS6762 Sparkle、AS174 Cogent、AS1273 Vodafone、AS3356 Lumen、AS6453 Tata、AS7018 AT&T、AS12956 Telxius |
+| PeeringDB 档案       | Cable/DSL/ISP · 共址机房 8 处 · 接入 IXP 1 处                                                                                                                                                                                  |
+
+| 交换中心（IXP）       | 接入总带宽 | 接入协议栈  |
+| --------------------- | ---------- | ----------- |
+| SIX Seattle: MTU 1500 | 1 Gbps     | IPv4 + IPv6 |
 
 ## BGP 透视
 
@@ -251,9 +279,9 @@ CPU Mark 为 2117.47，单线程子项为 2211.80。各子项不相加。
 | ------------------------- | ----------------------------- |
 | 检测地址（脱敏）          | 212.87.\*.\*                  |
 | 路由宣告 ASN              | AS38136                       |
-| RIR 网段登记标识（org）   | AKARI-JP-TYO1-03              |
+| RIR 网段登记标识（org）   | Akari Networks Limited        |
 | 区域互联网注册机构（RIR） | RIPE                          |
-| 注册国家 / GeoIP 投票     | AU / JP（4/4）                |
+| 注册国家 / GeoIP 投票     | AU / JP（5/5）                |
 | 原生 / 广播判定           | 广播 IP（注册地 AU，定位 JP） |
 | 所在城市                  | Tokyo                         |
 | 时区                      | Asia/Tokyo                    |
@@ -268,56 +296,55 @@ CPU Mark 为 2117.47，单线程子项为 2211.80。各子项不相加。
 | Cloudflare | JP          | —                   | —          |
 | IPWHOIS    | JP          | Tokyo               | Asia/Tokyo |
 | DB-IP      | JP          | Shibuya City, Tokyo | —          |
-| ipapi.is   | 结果未确定  | —                   | —          |
+| ipapi.is   | JP          | Tokyo               | Asia/Tokyo |
 
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Scamalytics | 2 / 100（低风险）                                                                                               |
-| ProxyCheck  | 33 / 100（中风险）                                                                                              |
-| ipapi.is    | 返回异常（error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)） |
-| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）                                                                             |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）                                                                            |
+| 数据源      | 评估结果                             |
+| ----------- | ------------------------------------ |
+| Scamalytics | 2 / 100（低风险）                    |
+| ProxyCheck  | 33 / 100（中风险）                   |
+| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
+| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 
 | 风险维度                 | 核验源数 | 标记情况            |
 | ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
+| 代理（Proxy）            | 2        | 命中（Scamalytics） |
 | VPN                      | 2        | 命中（Scamalytics） |
 | Tor 出口                 | 2        | 未命中              |
 | 机房属性（Datacenter）   | 2        | 命中（ProxyCheck）  |
 | 滥用记录（Abuser）       | 1        | 未命中              |
 | 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 0        | 未命中              |
+| 保留/未分配地址（Bogon） | 1        | 未命中              |
 
 DNSBL 黑名单共查询 18 家：命中 2 家（DroneBL、SPFBL），另有 6 家拒绝查询。
 
 ### IPv4 邮局 25 端口连通性
 
-| 邮件服务商  | 连通状态         |
-| ----------- | ---------------- |
-| Gmail       | 可达（SMTP 220） |
-| Outlook     | 可达（SMTP 220） |
-| Yahoo       | 25 端口封锁      |
-| iCloud      | 可达（SMTP 220） |
-| Proton Mail | 可达（SMTP 220） |
-| Fastmail    | 可达（SMTP 220） |
-| QQ Mail     | 可达（SMTP 220） |
-| 163 Mail    | 可达（SMTP 220） |
-
-数据源备注：ipapi.is：error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)。
+| 邮件服务商  | 连通状态             |
+| ----------- | -------------------- |
+| Gmail       | 可达（SMTP 220）     |
+| Outlook     | 可达（SMTP 220）     |
+| Yahoo       | 25 端口封锁          |
+| iCloud      | 可达（SMTP 220）     |
+| Proton Mail | 可达（SMTP 220）     |
+| Fastmail    | 可达（SMTP 220）     |
+| Mail.ru     | 可达（SMTP 220）     |
+| GMX         | 远端拒绝（SMTP 554） |
+| QQ Mail     | 可达（SMTP 220）     |
+| 163 Mail    | 可达（SMTP 220）     |
 
 ### IPv6 基础属性与归属
 
 | 项目                      | 检测结果                      |
 | ------------------------- | ----------------------------- |
 | 检测地址（脱敏）          | 2407:cdc0:\*                  |
-| 路由宣告 ASN              | AS983                         |
-| RIR 网段登记标识（org）   | AKARI-JP-TYO1-01              |
+| 路由宣告 ASN              | AS38136                       |
+| RIR 网段登记标识（org）   | Akari Networks Limited        |
 | 区域互联网注册机构（RIR） | APNIC                         |
-| 注册国家 / GeoIP 投票     | HK / JP（4/4）                |
+| 注册国家 / GeoIP 投票     | HK / JP（5/5）                |
 | 原生 / 广播判定           | 广播 IP（注册地 HK，定位 JP） |
 | 所在城市                  | Tokyo                         |
 | 时区                      | Asia/Tokyo                    |
@@ -332,17 +359,16 @@ DNSBL 黑名单共查询 18 家：命中 2 家（DroneBL、SPFBL），另有 6 �
 | Cloudflare | JP          | —                   | —          |
 | IPWHOIS    | JP          | Tokyo               | Asia/Tokyo |
 | DB-IP      | JP          | Chiyoda City, Tokyo | —          |
-| ipapi.is   | 结果未确定  | —                   | —          |
+| ipapi.is   | JP          | Tokyo               | Asia/Tokyo |
 
 ### IPv6 风险评分与安全情报
 
-| 数据源      | 评估结果                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                                                                                               |
-| ProxyCheck  | 33 / 100（中风险）                                                                                              |
-| ipapi.is    | 返回异常（error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)） |
-| GreyNoise   | 无地址                                                                                                          |
-| Shodan      | 无地址                                                                                                          |
+| 数据源      | 评估结果           |
+| ----------- | ------------------ |
+| Scamalytics | 0 / 100（低风险）  |
+| ProxyCheck  | 33 / 100（中风险） |
+| GreyNoise   | 无地址             |
+| Shodan      | 无地址             |
 
 ### IPv6 风险特征与 DNSBL 黑名单
 
@@ -354,7 +380,7 @@ DNSBL 黑名单共查询 18 家：命中 2 家（DroneBL、SPFBL），另有 6 �
 | 机房属性（Datacenter）   | 2        | 命中（ProxyCheck）  |
 | 滥用记录（Abuser）       | 0        | 未命中              |
 | 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 0        | 未命中              |
+| 保留/未分配地址（Bogon） | 1        | 未命中              |
 
 DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒绝查询。
 
@@ -368,10 +394,10 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 | iCloud      | 无可用地址       |
 | Proton Mail | 无可用地址       |
 | Fastmail    | 无可用地址       |
+| Mail.ru     | 无可用地址       |
+| GMX         | 无可用地址       |
 | QQ Mail     | 可达（SMTP 220） |
 | 163 Mail    | 无可用地址       |
-
-数据源备注：ipapi.is：error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)。
 
 ## 服务解锁测试
 
@@ -379,26 +405,27 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                 |
-| --------------- | ---------- | ---- | -------- | ------------------------ |
-| Netflix         | 可用       | JP   | 原生     | —                        |
-| YouTube Premium | 可用       | JP   | 原生     | —                        |
-| Disney+         | 可用       | JP   | 原生     | —                        |
-| Prime Video     | 结果未确定 | —    | —        | missing currentTerritory |
-| Apple TV+       | 可用       | JP   | 原生     | —                        |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region    |
-| Spotify         | 可用       | JP   | 原生     | —                        |
-| DAZN            | 可用       | JP   | 原生     | —                        |
-| Crunchyroll     | 不支持     | —    | —        | —                        |
-| Twitch          | 可用       | JP   | 原生     | —                        |
-| Rakuten TV      | 不支持     | —    | —        | —                        |
-| MUBI            | 可用       | JP   | 原生     | —                        |
+| 服务            | 状态        | 区域 | 解锁方式 | 检测备注                 |
+| --------------- | ----------- | ---- | -------- | ------------------------ |
+| Netflix         | 可用        | JP   | 原生     | —                        |
+| YouTube Premium | 可用        | JP   | 原生     | —                        |
+| Disney+         | 可用        | JP   | 原生     | —                        |
+| Prime Video     | 结果未确定  | —    | —        | missing currentTerritory |
+| Apple TV+       | 可用        | JP   | 原生     | —                        |
+| TikTok          | 可用（IDC） | JP   | 原生     | —                        |
+| Spotify         | 可用        | JP   | 原生     | —                        |
+| DAZN            | 可用        | JP   | 原生     | —                        |
+| Crunchyroll     | 不支持      | —    | —        | —                        |
+| Twitch          | 可用        | JP   | 原生     | —                        |
+| Rakuten TV      | 不支持      | —    | —        | —                        |
+| MUBI            | 可用        | JP   | 原生     | —                        |
 
 #### 亚洲平台
 
 | 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                                                                             |
 | --------------- | ---------- | ---- | -------- | ---------------------------------------------------------------------------------------------------- |
 | Bilibili 港澳台 | 不支持     | —    | —        | —                                                                                                    |
+| iQIYI           | 可用       | JP   | 原生     | —                                                                                                    |
 | Bahamut Anime   | WAF 拦截   | —    | —        | —                                                                                                    |
 | Viu             | 不支持     | —    | —        | —                                                                                                    |
 | myTV SUPER      | 不支持     | —    | —        | —                                                                                                    |
@@ -425,37 +452,37 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| -------------- | ---------- | ---- | -------- | -------------------------- |
-| BBC iPlayer    | 不支持     | —    | —        | —                          |
-| Channel 4      | 不支持     | —    | —        | —                          |
-| ITVX           | 不支持     | —    | —        | —                          |
-| Sky Go         | 结果未确定 | —    | —        | endpoint reports no region |
-| ZDF            | 不支持     | —    | —        | —                          |
-| Joyn           | 不支持     | —    | —        | —                          |
-| RTL+           | 不支持     | —    | —        | —                          |
-| Canal+         | 不支持     | —    | —        | —                          |
-| Molotov        | 结果未确定 | —    | —        | HTTP 502                   |
-| france.tv      | 不支持     | —    | —        | —                          |
-| RaiPlay        | 不支持     | —    | —        | —                          |
-| Movistar Plus+ | 不支持     | —    | —        | —                          |
-| NLZIET         | 不支持     | —    | —        | —                          |
-| Viaplay        | 可用       | JP   | 原生     | —                          |
+| 服务           | 状态       | 区域 | 解锁方式 | 检测备注 |
+| -------------- | ---------- | ---- | -------- | -------- |
+| BBC iPlayer    | 不支持     | —    | —        | —        |
+| Channel 4      | 不支持     | —    | —        | —        |
+| ITVX           | 不支持     | —    | —        | —        |
+| Sky Go         | 可用       | GB   | 原生     | —        |
+| ZDF            | 不支持     | —    | —        | —        |
+| Joyn           | 不支持     | —    | —        | —        |
+| RTL+           | 不支持     | —    | —        | —        |
+| Canal+         | 不支持     | —    | —        | —        |
+| Molotov        | 结果未确定 | —    | —        | HTTP 502 |
+| france.tv      | 不支持     | —    | —        | —        |
+| RaiPlay        | 不支持     | —    | —        | —        |
+| Movistar Plus+ | 不支持     | —    | —        | —        |
+| NLZIET         | 不支持     | —    | —        | —        |
+| Viaplay        | 可用       | JP   | 原生     | —        |
 
 #### 美洲平台
 
-| 服务       | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| ---------- | ---------- | ---- | -------- | -------------------------- |
-| Hulu       | 结果未确定 | —    | —        | endpoint reports no region |
-| Max        | 可用       | JP   | 原生     | —                          |
-| Peacock    | 不支持     | —    | —        | —                          |
-| Paramount+ | 不支持     | —    | —        | ProxyDetected              |
-| Starz      | 不支持     | —    | —        | —                          |
-| ESPN+      | 不支持     | —    | —        | —                          |
-| Sling TV   | 不支持     | —    | —        | —                          |
-| Pluto TV   | 不支持     | —    | —        | —                          |
-| Crave      | 不支持     | —    | —        | —                          |
-| CBC Gem    | 不支持     | —    | —        | —                          |
+| 服务       | 状态   | 区域 | 解锁方式 | 检测备注      |
+| ---------- | ------ | ---- | -------- | ------------- |
+| Hulu       | 可用   | US   | 原生     | —             |
+| Max        | 可用   | JP   | 原生     | —             |
+| Peacock    | 不支持 | —    | —        | —             |
+| Paramount+ | 不支持 | —    | —        | ProxyDetected |
+| Starz      | 不支持 | —    | —        | —             |
+| ESPN+      | 不支持 | —    | —        | —             |
+| Sling TV   | 不支持 | —    | —        | —             |
+| Pluto TV   | 不支持 | —    | —        | —             |
+| Crave      | 不支持 | —    | —        | —             |
+| CBC Gem    | 不支持 | —    | —        | —             |
 
 #### 大洋洲平台
 
@@ -469,6 +496,24 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 | ABC iview   | 不支持 | —    | —        | —        |
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
+
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | JP   | 原生     | —        |
+| Claude        | 可用     | JP   | 原生     | —        |
+| Google Gemini | 可用     | JP   | 原生     | —        |
+| Grok          | 可用     | JP   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态 | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---- | ---- | -------- | -------- |
+| Google Search | 可用 | —    | 原生     | —        |
+| Reddit        | 可用 | —    | 原生     | —        |
+| Wikipedia     | 可用 | JP   | 原生     | —        |
 
 ### IPv6
 
@@ -494,6 +539,7 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 | 服务            | 状态   | 区域 | 解锁方式 | 检测备注 |
 | --------------- | ------ | ---- | -------- | -------- |
 | Bilibili 港澳台 | 无地址 | —    | —        | —        |
+| iQIYI           | 无地址 | —    | —        | —        |
 | Bahamut Anime   | 无地址 | —    | —        | —        |
 | Viu             | 无地址 | —    | —        | —        |
 | myTV SUPER      | 无地址 | —    | —        | —        |
@@ -525,7 +571,7 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 | BBC iPlayer    | 无地址     | —    | —        | —        |
 | Channel 4      | 无地址     | —    | —        | —        |
 | ITVX           | 无地址     | —    | —        | —        |
-| Sky Go         | 无地址     | —    | —        | —        |
+| Sky Go         | 可用       | GB   | 原生     | —        |
 | ZDF            | 不支持     | —    | —        | —        |
 | Joyn           | 无地址     | —    | —        | —        |
 | RTL+           | 无地址     | —    | —        | —        |
@@ -565,27 +611,45 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 | TVNZ+       | 无地址 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注      |
+| ------------- | -------- | ---- | -------- | ------------- |
+| ChatGPT       | 可用     | JP   | 原生     | —             |
+| Claude        | 可用     | JP   | 原生     | —             |
+| Google Gemini | 不支持   | —    | —        | ChinaMainland |
+| Grok          | 可用     | JP   | 原生     | —             |
+| Meta AI       | WAF 拦截 | —    | —        | —             |
+
+#### 搜索与社区
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注          |
+| ------------- | ---------- | ---- | -------- | ----------------- |
+| Google Search | 结果未确定 | —    | —        | HTTP 302          |
+| Reddit        | 无地址     | —    | —        | —                 |
+| Wikipedia     | 只读可用   | —    | —        | IP 段禁止匿名编辑 |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 4453.64      | 4520.72      | 22468    | 105.25         |
-| US · New York    | Leaseweb  | 3606.66      | 3565.01      | 0        | 163.67         |
-| US · Ashburn     | Clouvider | 1104.18      | 1331.66      | 24       | 154.24         |
-| JP · Tokyo       | Leaseweb  | 7232.93      | 6157.09      | 1896298  | 0.82           |
-| DE · Frankfurt   | Leaseweb  | 2441.54      | 2068.21      | 1        | 225.38         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 5746.94      | 4336.77      | 22248 / 43          | 105.32         |
+| US · New York    | Leaseweb  | 3613.82      | 3609.31      | 0 / 0               | 163.55         |
+| US · Ashburn     | Clouvider | 1055.46      | 1253.13      | 17 / 2651           | 151.50         |
+| JP · Tokyo       | Leaseweb  | 8005.09      | 6843.09      | 2051887 / 750       | 0.83           |
+| DE · Frankfurt   | Leaseweb  | 2472.86      | 2266.94      | 0 / 67              | 224.62         |
 
-| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 4076.51      | 4768.25      | 40388    | 109.13         |
-| US · New York    | Leaseweb  | 3684.19      | 3632.23      | 37       | 163.10         |
-| US · Ashburn     | Clouvider | 1029.28      | 1329.13      | 10       | 159.88         |
-| JP · Tokyo       | Leaseweb  | 7017.29      | 5984.15      | 1789282  | 0.97           |
-| DE · Frankfurt   | Leaseweb  | 2430.93      | 2298.01      | 11       | 209.58         |
+| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 5282.24      | 4968.77      | 18053 / 140         | 113.00         |
+| US · New York    | Leaseweb  | 3604.45      | 3539.17      | 630 / 0             | 162.72         |
+| US · Ashburn     | Clouvider | 1023.46      | 1274.97      | 0 / 1619            | 157.57         |
+| JP · Tokyo       | Leaseweb  | 7681.39      | 6056.32      | 1701526 / 556       | 0.97           |
+| DE · Frankfurt   | Leaseweb  | 2394.40      | 2301.89      | 23 / 10             | 212.06         |
 
 ### 泰尔国内运营商测速
 

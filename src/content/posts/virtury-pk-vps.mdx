@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.5'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 permalink: '/reviews/virtury-巴基斯坦伊斯兰堡-vps-测试记录-20261128/'
@@ -9,6 +9,7 @@ title: 'Virtury 巴基斯坦伊斯兰堡 VPS 测试记录'
 description: 'Virtury 巴基斯坦伊斯兰堡 KVM 网络实测（现售 $10/月起）：零欺诈 APNIC 巴基斯坦 AS150315 原生 IPv4 解巴区流媒体，海缆跨洲突发 436Mbps，专属广沪 CN2 与联通 9929 经新加坡回程 129–191ms。'
 author: 'jam'
 publishedAt: '2026-11-28'
+updatedAt: '2027-01-01'
 testedAt: '2026-11-28 02:32 CST'
 vendor: 'Virtury'
 country: 'PK'
@@ -113,20 +114,22 @@ Virtury Cloud 是市面上少见扎根巴基斯坦首都伊斯兰堡（Islamabad
 
 lowendaff-bench 0.1.5 完成 14 个测试组，用时 61 分 32 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                 |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 absent）                                                         |
-| 架构 / 处理器（系统可见）        | x86_64 / Common KVM processor                                                        |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集未开启）                                            |
-| 报告频率                         | 2893.202 MHz                                                                         |
-| CPU 缓存                         | L1d 32 KiB、L1i 32 KiB、L2 4096 KiB、L3 16384 KiB                                    |
-| 系统可见内存 / 采样时已用        | 0.45 GiB / 252.46 MiB                                                                |
-| 系统采样时的 swap                | 0 MiB                                                                                |
-| 虚拟磁盘 / 根文件系统            | vda（虚拟磁盘，virtio，10.74 GB） / ext4（总计 9.28 GB，已用 3.30 GB，可用 5.97 GB） |
-| 系统 / 内核 / C 库               | Ubuntu 24.04.5 LTS / 6.8.0-62-generic / glibc 2.39                                   |
-| 系统运行时间                     | 1 小时 22 分                                                                         |
-| 采样时系统负载（1 / 5 / 15 min） | 0.02 / 0.01 / 0.00                                                                   |
-| 拥塞控制 / 队列                  | bbr / fq                                                                             |
+| 项目                                  | 结果                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 absent）                                                         |
+| 架构 / 处理器（系统可见）             | x86_64 / Common KVM processor                                                        |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集未开启）                                            |
+| 报告频率                              | 2893.202 MHz                                                                         |
+| CPU 缓存                              | L1d 32 KiB、L1i 32 KiB、L2 4096 KiB、L3 16384 KiB                                    |
+| 系统可见内存 / 采样时已用             | 0.45 GiB / 252.46 MiB                                                                |
+| 系统采样时的 swap                     | 0 MiB                                                                                |
+| 虚拟磁盘 / 根文件系统                 | vda（虚拟磁盘，virtio，10.74 GB） / ext4（总计 9.28 GB，已用 3.30 GB，可用 5.97 GB） |
+| 系统 / 内核 / C 库                    | Ubuntu 24.04.5 LTS / 6.8.0-62-generic / glibc 2.39                                   |
+| 系统运行时间                          | 1 小时 22 分                                                                         |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.02 / 0.01 / 0.00                                                                   |
+| 拥塞控制 / 队列                       | bbr / fq                                                                             |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 8 MiB                                                               |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 8 MiB                                                              |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -265,11 +268,36 @@ CPU Mark 为 834.67，单线程子项为 1285.37。各子项不相加。
 
 公网 IPv4（`103.172.*.*`）可达；本次采样本机无可用 IPv6 路由。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                             |
+| ----------------------- | ------------------------------------------------ |
+| NAT 拓扑类型            | 公网直连（Open Internet）                        |
+| 映射行为（Mapping）     | 无地址转换（Direct）                             |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）             |
+| 源端口保持              | 直连无转换（Direct）                             |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                               |
+| 本机 / 映射端点（脱敏） | 103.172.\*.\*:36612 → 103.172.\*.\*:36612        |
+| 测试节点与握手 RTT      | stunserver2025.stunprotocol.org:3478 · 237.46 ms |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀         | 起源 ASN                          | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                         |
 | ---------------- | --------------------------------- | ----- | ---------- | ------------ | ---------------------------------------- |
-| 103.172.\*.\*/24 | AS150315（Virtury Cloud Private） | valid | 291        | 383          | AS24499 Telenor Pakistan（383 个对等体） |
+| 103.172.\*.\*/24 | AS150315（Virtury Cloud Private） | valid | 282        | 371          | AS24499 Telenor Pakistan（371 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS150315）
+
+| 项目                 | 结果                                                                                                                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 4 个（上游 1 / 对等 0 / 下游 3）                                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS6939 Hurricane、AS6762 Sparkle、AS7473 Singtel、AS1299 Arelion、AS3491 PCCW、AS6461 Zayo、AS2914 NTT、AS3356 Lumen、AS6830 Liberty Global、AS174 Cogent、AS3320 DTAG、AS3257 GTT、AS6453 Tata、AS7018 AT&T、AS12956 Telxius |
+| PeeringDB 档案       | Content · 共址机房 2 处 · 接入 IXP 1 处                                                                                                                                                                                       |
+
+| 交换中心（IXP）      | 接入总带宽 | 接入协议栈 |
+| -------------------- | ---------- | ---------- |
+| ixFabric - Singapore | 1 Gbps     | 仅 IPv6    |
 
 ## BGP 透视
 
@@ -281,41 +309,51 @@ CPU Mark 为 834.67，单线程子项为 1285.37。各子项不相加。
 
 ### IPv4 基础属性与归属
 
-| 项目                      | 检测结果       |
-| ------------------------- | -------------- |
-| 检测地址（脱敏）          | 103.172.\*.\*  |
-| 路由宣告 ASN              | AS150315       |
-| RIR 网段登记标识（org）   | VCL-PK         |
-| 区域互联网注册机构（RIR） | APNIC          |
-| 注册国家 / GeoIP 投票     | PK / PK（4/4） |
-| 原生 / 广播判定           | 原生 IP（PK）  |
-| 所在城市                  | Islamabad      |
-| 时区                      | Asia/Karachi   |
-| ASN 类型                  | 未知           |
-| 机构类型                  | 未知           |
+| 项目                      | 检测结果                        |
+| ------------------------- | ------------------------------- |
+| 检测地址（脱敏）          | 103.172.\*.\*                   |
+| 路由宣告 ASN              | AS150315                        |
+| RIR 网段登记标识（org）   | Virtury Cloud (Private) Limited |
+| 区域互联网注册机构（RIR） | APNIC                           |
+| 注册国家 / GeoIP 投票     | PK / PK（5/5）                  |
+| 原生 / 广播判定           | 原生 IP（PK）                   |
+| 所在城市                  | Islamabad                       |
+| 时区                      | Asia/Karachi                    |
+| ASN 类型                  | 数据中心（Hosting）             |
+| 机构类型                  | 数据中心（Hosting）             |
+
+### 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域                    | 时区         |
+| ---------- | ----------- | ------------------------------ | ------------ |
+| IPinfo     | PK          | Islamabad                      | Asia/Karachi |
+| Cloudflare | PK          | —                              | —            |
+| IPWHOIS    | PK          | Islamabad                      | Asia/Karachi |
+| DB-IP      | PK          | Islamabad (Saidpur), Islamabad | —            |
+| ipapi.is   | PK          | Islamabad                      | Asia/Karachi |
 
 ### 风险评分与安全情报
 
 | 数据源      | 评估结果                             |
 | ----------- | ------------------------------------ |
 | Scamalytics | 0 / 100（低风险）                    |
-| ProxyCheck  | 66 / 100（高风险）                   |
+| ProxyCheck  | 33 / 100（中风险）                   |
 | GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险） |
+| Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况            |
-| ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
-| VPN                      | 2        | 命中（ProxyCheck）  |
-| Tor 出口                 | 2        | 未命中              |
-| 机房属性（Datacenter）   | 1        | 命中（Scamalytics） |
-| 滥用记录（Abuser）       | 1        | 未命中              |
-| 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 1        | 未命中              |
+| 风险维度                 | 核验源数 | 标记情况                        |
+| ------------------------ | -------- | ------------------------------- |
+| 代理（Proxy）            | 2        | 命中（Scamalytics）             |
+| VPN                      | 2        | 未命中                          |
+| Tor 出口                 | 2        | 未命中                          |
+| 机房属性（Datacenter）   | 2        | 命中（Scamalytics、ProxyCheck） |
+| 滥用记录（Abuser）       | 1        | 未命中                          |
+| 自动化爬虫（Robot）      | 1        | 未命中                          |
+| 保留/未分配地址（Bogon） | 1        | 未命中                          |
 
-DNSBL 黑名单共查询 21 家：命中 0 家（无命中），另有 3 家拒绝查询。
+DNSBL 黑名单共查询 22 家：命中 0 家（无命中），另有 2 家拒绝查询。
 
 ### 邮局 25 端口连通性
 
@@ -327,6 +365,8 @@ DNSBL 黑名单共查询 21 家：命中 0 家（无命中），另有 3 家拒�
 | iCloud      | 25 端口封锁 |
 | Proton Mail | 25 端口封锁 |
 | Fastmail    | 25 端口封锁 |
+| Mail.ru     | 25 端口封锁 |
+| GMX         | 25 端口封锁 |
 | QQ Mail     | 25 端口封锁 |
 | 163 Mail    | 25 端口封锁 |
 
@@ -336,49 +376,50 @@ DNSBL 黑名单共查询 21 家：命中 0 家（无命中），另有 3 家拒�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                                                               |
-| --------------- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------- |
-| Netflix         | 仅自制内容 | PK   | 原生     | —                                                                                      |
-| YouTube Premium | 可用       | PK   | 原生     | —                                                                                      |
-| Disney+         | 不支持     | —    | —        | —                                                                                      |
-| Prime Video     | 结果未确定 | —    | —        | missing currentTerritory                                                               |
-| Apple TV+       | 可用       | PK   | 原生     | —                                                                                      |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region                                                                  |
-| Spotify         | 可用       | PK   | 原生     | —                                                                                      |
-| DAZN            | 不支持     | —    | —        | —                                                                                      |
-| Crunchyroll     | 可用       | PK   | 原生     | —                                                                                      |
-| Twitch          | 可用       | PK   | 原生     | —                                                                                      |
-| Rakuten TV      | 不支持     | —    | —        | —                                                                                      |
-| MUBI            | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
+| 服务            | 状态        | 区域 | 解锁方式 | 检测备注                                                                               |
+| --------------- | ----------- | ---- | -------- | -------------------------------------------------------------------------------------- |
+| Netflix         | 仅自制内容  | PK   | 原生     | —                                                                                      |
+| YouTube Premium | 可用        | PK   | 原生     | —                                                                                      |
+| Disney+         | 不支持      | —    | —        | —                                                                                      |
+| Prime Video     | 结果未确定  | —    | —        | missing currentTerritory                                                               |
+| Apple TV+       | 可用        | PK   | 原生     | —                                                                                      |
+| TikTok          | 可用（IDC） | PK   | 原生     | —                                                                                      |
+| Spotify         | 可用        | PK   | 原生     | —                                                                                      |
+| DAZN            | 不支持      | —    | —        | —                                                                                      |
+| Crunchyroll     | 可用        | PK   | 原生     | —                                                                                      |
+| Twitch          | 可用        | PK   | 原生     | —                                                                                      |
+| Rakuten TV      | 不支持      | —    | —        | —                                                                                      |
+| MUBI            | 结果未确定  | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
 
 #### 亚洲平台
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注 |
-| --------------- | ---------- | ---- | -------- | -------- |
-| Bilibili 港澳台 | 不支持     | —    | —        | —        |
-| Bahamut Anime   | WAF 拦截   | —    | —        | —        |
-| Viu             | 不支持     | —    | —        | —        |
-| myTV SUPER      | 不支持     | —    | —        | —        |
-| HOY TV          | 不支持     | —    | —        | —        |
-| KKTV            | 不支持     | —    | —        | —        |
-| LiTV            | 结果未确定 | —    | —        | HTTP 503 |
-| MyVideo         | 不支持     | —    | —        | —        |
-| LINE TV         | 不支持     | —    | —        | —        |
-| friDay Video    | 不支持     | —    | —        | —        |
-| CATCHPLAY+      | 不支持     | —    | —        | —        |
-| Hami Video      | 不支持     | —    | —        | —        |
-| Abema           | 不支持     | —    | —        | —        |
-| DMM TV          | 不支持     | —    | —        | —        |
-| TVer            | 不支持     | —    | —        | —        |
-| Niconico        | 不支持     | —    | —        | —        |
-| U-NEXT          | 不支持     | —    | —        | —        |
-| Lemino          | 不支持     | —    | —        | —        |
-| NHK+            | 不支持     | —    | —        | —        |
-| radiko          | 不支持     | —    | —        | —        |
-| Wavve           | 不支持     | —    | —        | —        |
-| TVING           | 不支持     | —    | —        | —        |
-| Coupang Play    | 不支持     | —    | —        | —        |
-| mewatch         | 不支持     | —    | —        | —        |
+| 服务            | 状态     | 区域 | 解锁方式 | 检测备注 |
+| --------------- | -------- | ---- | -------- | -------- |
+| Bilibili 港澳台 | 不支持   | —    | —        | —        |
+| iQIYI           | 可用     | PK   | 原生     | —        |
+| Bahamut Anime   | WAF 拦截 | —    | —        | —        |
+| Viu             | 不支持   | —    | —        | —        |
+| myTV SUPER      | 不支持   | —    | —        | —        |
+| HOY TV          | 不支持   | —    | —        | —        |
+| KKTV            | 不支持   | —    | —        | —        |
+| LiTV            | 不支持   | —    | —        | —        |
+| MyVideo         | 不支持   | —    | —        | —        |
+| LINE TV         | 不支持   | —    | —        | —        |
+| friDay Video    | 不支持   | —    | —        | —        |
+| CATCHPLAY+      | 不支持   | —    | —        | —        |
+| Hami Video      | 不支持   | —    | —        | —        |
+| Abema           | 不支持   | —    | —        | —        |
+| DMM TV          | 不支持   | —    | —        | —        |
+| TVer            | 不支持   | —    | —        | —        |
+| Niconico        | 不支持   | —    | —        | —        |
+| U-NEXT          | 不支持   | —    | —        | —        |
+| Lemino          | 不支持   | —    | —        | —        |
+| NHK+            | 不支持   | —    | —        | —        |
+| radiko          | 不支持   | —    | —        | —        |
+| Wavve           | 不支持   | —    | —        | —        |
+| TVING           | 不支持   | —    | —        | —        |
+| Coupang Play    | 不支持   | —    | —        | —        |
+| mewatch         | 不支持   | —    | —        | —        |
 
 #### 欧洲平台
 
@@ -409,7 +450,7 @@ DNSBL 黑名单共查询 21 家：命中 0 家（无命中），另有 3 家拒�
 | Paramount+ | 不支持 | —    | —        | ProxyDetected |
 | Starz      | 不支持 | —    | —        | —             |
 | ESPN+      | 不支持 | —    | —        | —             |
-| Sling TV   | 不支持 | —    | —        | —             |
+| Sling TV   | 超时   | —    | —        | —             |
 | Pluto TV   | 不支持 | —    | —        | —             |
 | Crave      | 不支持 | —    | —        | —             |
 | CBC Gem    | 不支持 | —    | —        | —             |
@@ -427,19 +468,37 @@ DNSBL 黑名单共查询 21 家：命中 0 家（无命中），另有 3 家拒�
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | PK   | 原生     | —        |
+| Claude        | 可用     | PK   | 原生     | —        |
+| Google Gemini | 可用     | PK   | 原生     | —        |
+| Grok          | 可用     | PK   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态 | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---- | ---- | -------- | -------- |
+| Google Search | 可用 | —    | 原生     | —        |
+| Reddit        | 可用 | —    | 原生     | —        |
+| Wikipedia     | 可用 | PK   | 原生     | —        |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps）                                   | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ---------------------------------------------- | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 368.02                                         | 328.18       | 64003    | 264.21         |
-| US · New York    | Leaseweb  | 错误（control socket has closed unexpectedly） | 375.74       | —        | —              |
-| US · Ashburn     | Clouvider | 248.46                                         | 1.78         | 15491    | 279.13         |
-| JP · Tokyo       | Leaseweb  | 435.70                                         | 268.83       | 47011    | 169.85         |
-| DE · Frankfurt   | Leaseweb  | 417.37                                         | 344.44       | 67675    | 197.91         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 364.34       | 374.85       | 64615 / 10774       | 267.42         |
+| US · New York    | Leaseweb  | 327.68       | 节点繁忙     | 70999 / —           | 254.49         |
+| US · Ashburn     | Clouvider | 269.62       | 405.46       | 26483 / 130         | 258.09         |
+| JP · Tokyo       | Leaseweb  | 444.48       | 395.81       | 57788 / 10677       | 162.26         |
+| DE · Frankfurt   | Leaseweb  | 418.17       | 420.67       | 82964 / 14324       | 192.38         |
 
 ### 泰尔国内运营商测速
 

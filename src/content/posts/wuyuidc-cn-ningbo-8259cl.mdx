@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.5'
+benchVersion: '0.1.10'
 reviewType: 'dedicated'
 draft: false
 permalink: '/reviews/物语云-中国宁波电信-8259cl-独立服务器测试记录-20261129/'
@@ -9,6 +9,7 @@ title: '物语云 中国宁波电信 通用实例B3 独立服务器测试记录'
 description: '物语云中国宁波电信通用实例 B3 独立服务器实测（双路 Xeon 8259CL 48C96T / 128GB ECC / 1TB 企业级 NVMe 零损耗 / 500M 下行·50M 上行）：江浙沪三网延迟 6.8–25.8ms，适合国内合规大规模建站。'
 author: 'jam'
 publishedAt: '2026-11-29'
+updatedAt: '2027-01-01'
 testedAt: '2026-11-29 17:10 CST'
 vendor: '物语云'
 country: 'CN'
@@ -113,22 +114,24 @@ B3 标称 960 GB SSD，实测直通挂载一块未组阵列的 1 TB（1000.2 GB�
 
 lowendaff-bench 0.1.5 完成 16 个测试组，用时 68 分 47 秒。系统未检测到虚拟化（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                            |
-| -------------------------------- | --------------------------------------------------------------- |
-| 机型 / 主板                      | Inspur i24 / Inspur YZMB-00977-103（NS5162M5）                  |
-| 架构 / 处理器                    | x86_64 / Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz         |
-| 插槽 / 核心 / 逻辑 CPU           | 2 / 48 / 96（进程可用 96，AES 可用，虚拟化 intel_vt_x）         |
-| 报告频率                         | 3500 MHz                                                        |
-| CPU 缓存                         | L1d 32 KiB、L1i 32 KiB、L2 1024 KiB、L3 36608 KiB               |
-| 物理内存 / 系统可见              | 125.52 GiB（4 条 DDR4 @ 2133 MT/s）（采样已用 7409.99 MiB）     |
-| ECC 与内存纠错                   | 单比特纠错 ECC（SECDED）（EDAC 已纠正 CE 0 次，未纠正 UE 0 次） |
-| 系统采样时的 swap                | 65536 MiB（已用 51.6641 MiB）                                   |
-| 固件                             | American Megatrends Inc. 4.1.12（12/15/2020）                   |
-| 带外管理（BMC）                  | Inspur · 固件 4.2 · IPMI 2.0                                    |
-| 系统 / 内核 / C 库               | Ubuntu 24.04.1 LTS / 6.8.0-41-generic / glibc 2.39              |
-| 系统运行时间                     | 17 天 12 小时 24 分                                             |
-| 采样时系统负载（1 / 5 / 15 min） | 0.00 / 0.00 / 0.00                                              |
-| 拥塞控制 / 队列                  | bbr / fq                                                        |
+| 项目                                  | 结果                                                            |
+| ------------------------------------- | --------------------------------------------------------------- |
+| 机型 / 主板                           | Inspur i24 / Inspur YZMB-00977-103（NS5162M5）                  |
+| 架构 / 处理器                         | x86_64 / Intel(R) Xeon(R) Platinum 8259CL CPU @ 2.50GHz         |
+| 插槽 / 核心 / 逻辑 CPU                | 2 / 48 / 96（进程可用 96，AES 可用，虚拟化 intel_vt_x）         |
+| 报告频率                              | 3500 MHz                                                        |
+| CPU 缓存                              | L1d 32 KiB、L1i 32 KiB、L2 1024 KiB、L3 36608 KiB               |
+| 物理内存 / 系统可见                   | 125.52 GiB（4 条 DDR4 @ 2133 MT/s）（采样已用 7409.99 MiB）     |
+| ECC 与内存纠错                        | 单比特纠错 ECC（SECDED）（EDAC 已纠正 CE 0 次，未纠正 UE 0 次） |
+| 系统采样时的 swap                     | 65536 MiB（已用 51.6641 MiB）                                   |
+| 固件                                  | American Megatrends Inc. 4.1.12（12/15/2020）                   |
+| 带外管理（BMC）                       | Inspur · 固件 4.2 · IPMI 2.0                                    |
+| 系统 / 内核 / C 库                    | Ubuntu 24.04.1 LTS / 6.8.0-41-generic / glibc 2.39              |
+| 系统运行时间                          | 17 天 12 小时 24 分                                             |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.00 / 0.00 / 0.00                                              |
+| 拥塞控制 / 队列                       | bbr / fq                                                        |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 128 MiB                                        |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 128 MiB                                       |
 
 ### 内存插槽（SMBIOS）
 
@@ -306,11 +309,30 @@ CPU Mark 为 45619.82，单线程子项为 1834.13。各子项不相加。
 
 公网 IPv4（`110.42.*.*`）可达；本次采样本机无可用 IPv6 路由。网口的协商速率不等于公网吞吐。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                  | 结果                      |
+| --------------------- | ------------------------- |
+| NAT 拓扑类型          | UDP 被阻断（UDP Blocked） |
+| 映射行为（Mapping）   | 未知                      |
+| 过滤行为（Filtering） | 未知                      |
+| 源端口保持            | 未知                      |
+| NAT 回流（Hairpin）   | 未知                      |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                                          | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                    |
 | --------------- | ------------------------------------------------- | ----- | ---------- | ------------ | ----------------------------------- |
-| 110.42.\*.\*/18 | AS136188（NINGBO, ZHEJIANG Province, P.R.China.） | valid | 253        | 331          | AS4134 ChinaNet 163（331 个对等体） |
+| 110.42.\*.\*/18 | AS136188（NINGBO, ZHEJIANG Province, P.R.China.） | valid | 246        | 321          | AS4134 ChinaNet 163（321 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS136188）
+
+| 项目                 | 结果                                                                                                                                                                                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 1 个（上游 1 / 对等 0 / 下游 0）                                                                                                                                                                                                                         |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                                               |
+| 中转可达 Tier-1 骨干 | AS1299 Arelion、AS2914 NTT、AS174 Cogent、AS3356 Lumen、AS3320 DTAG、AS6461 Zayo、AS3257 GTT、AS6453 Tata、AS6762 Sparkle、AS701 Verizon、AS3491 PCCW、AS6830 Liberty Global、AS6939 Hurricane、AS5511 Orange、AS7018 AT&T、AS7473 Singtel、AS12956 Telxius |
+| PeeringDB 档案       | 未在 PeeringDB 登记                                                                                                                                                                                                                                         |
 
 ## BGP 透视
 
@@ -322,18 +344,28 @@ CPU Mark 为 45619.82，单线程子项为 1834.13。各子项不相加。
 
 ### IPv4 基础属性与归属
 
-| 项目                      | 检测结果             |
-| ------------------------- | -------------------- |
-| 检测地址（脱敏）          | 110.42.\*.\*         |
-| 路由宣告 ASN              | AS136188             |
-| RIR 网段登记标识（org）   | nbgaofang            |
-| 区域互联网注册机构（RIR） | APNIC                |
-| 注册国家 / GeoIP 投票     | CN / CN（4/4）       |
-| 原生 / 广播判定           | 原生 IP（CN）        |
-| 所在城市                  | Ningbo, Zhejiang     |
-| 时区                      | Asia/Shanghai        |
-| ASN 类型                  | 商业网络（Business） |
-| 机构类型                  | 未知                 |
+| 项目                      | 检测结果                                                    |
+| ------------------------- | ----------------------------------------------------------- |
+| 检测地址（脱敏）          | 110.42.\*.\*                                                |
+| 路由宣告 ASN              | AS136188                                                    |
+| RIR 网段登记标识（org）   | Networks Of IDC, Chinatelecom ZHEJIANG Province, P.R.China. |
+| 区域互联网注册机构（RIR） | APNIC                                                       |
+| 注册国家 / GeoIP 投票     | CN / CN（4/4）                                              |
+| 原生 / 广播判定           | 原生 IP（CN）                                               |
+| 所在城市                  | Ningbo, Zhejiang                                            |
+| 时区                      | Asia/Shanghai                                               |
+| ASN 类型                  | 数据中心（Hosting）（ProxyCheck: 商业网络（Business））     |
+| 机构类型                  | 数据中心（Hosting）                                         |
+
+### 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域                    | 时区          |
+| ---------- | ----------- | ------------------------------ | ------------- |
+| IPinfo     | CN          | Ningbo, Zhejiang               | Asia/Shanghai |
+| Cloudflare | 超时        | —                              | —             |
+| IPWHOIS    | CN          | Ningbo, Zhejiang Sheng         | Asia/Shanghai |
+| DB-IP      | CN          | Ningbo (Feng Hua Qu), Zhejiang | —             |
+| ipapi.is   | CN          | Qiu’ai, Zhejiang               | Asia/Shanghai |
 
 ### 风险评分与安全情报
 
@@ -356,7 +388,7 @@ CPU Mark 为 45619.82，单线程子项为 1834.13。各子项不相加。
 | 自动化爬虫（Robot）      | 1        | 未命中              |
 | 保留/未分配地址（Bogon） | 1        | 未命中              |
 
-DNSBL 黑名单共查询 22 家：命中 2 家（Spamhaus ZEN、SPFBL），另有 2 家拒绝查询。
+DNSBL 黑名单共查询 19 家：命中 2 家（Spamhaus ZEN、SPFBL），另有 5 家拒绝查询。
 
 ### 邮局 25 端口连通性
 
@@ -368,6 +400,8 @@ DNSBL 黑名单共查询 22 家：命中 2 家（Spamhaus ZEN、SPFBL），另�
 | iCloud      | 可达（SMTP 220） |
 | Proton Mail | 可达（SMTP 220） |
 | Fastmail    | 可达（SMTP 220） |
+| Mail.ru     | 可达（SMTP 220） |
+| GMX         | 25 端口封锁      |
 | QQ Mail     | 可达（SMTP 220） |
 | 163 Mail    | 可达（SMTP 220） |
 
@@ -377,32 +411,33 @@ DNSBL 黑名单共查询 22 家：命中 2 家（Spamhaus ZEN、SPFBL），另�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                        |
-| --------------- | ---------- | ---- | -------- | ----------------------------------------------- |
-| Netflix         | 不支持     | —    | —        | —                                               |
-| YouTube Premium | 超时       | —    | —        | —                                               |
-| Disney+         | 不支持     | —    | —        | —                                               |
-| Prime Video     | 可用       | CN   | 原生     | —                                               |
-| Apple TV+       | 不支持     | —    | —        | —                                               |
-| TikTok          | 超时       | —    | —        | —                                               |
-| Spotify         | 超时       | —    | —        | —                                               |
-| DAZN            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
-| Crunchyroll     | WAF 拦截   | —    | —        | —                                               |
-| Twitch          | 超时       | —    | —        | —                                               |
-| Rakuten TV      | 不支持     | —    | —        | —                                               |
-| MUBI            | 超时       | —    | —        | —                                               |
+| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                                                               |
+| --------------- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------- |
+| Netflix         | 不支持     | —    | —        | —                                                                                      |
+| YouTube Premium | 超时       | —    | —        | —                                                                                      |
+| Disney+         | 不支持     | —    | —        | —                                                                                      |
+| Prime Video     | 可用       | CN   | 原生     | —                                                                                      |
+| Apple TV+       | 不支持     | —    | —        | —                                                                                      |
+| TikTok          | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
+| Spotify         | 超时       | —    | —        | —                                                                                      |
+| DAZN            | 不支持     | —    | —        | —                                                                                      |
+| Crunchyroll     | WAF 拦截   | —    | —        | —                                                                                      |
+| Twitch          | 结果未确定 | —    | —        | failed to lookup address information: Try again                                        |
+| Rakuten TV      | 不支持     | —    | —        | —                                                                                      |
+| MUBI            | 结果未确定 | —    | —        | failed to lookup address information: Try again                                        |
 
 #### 亚洲平台
 
 | 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                                                               |
 | --------------- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------- |
 | Bilibili 港澳台 | 不支持     | —    | —        | —                                                                                      |
+| iQIYI           | 不支持     | —    | —        | ChinaMainland                                                                          |
 | Bahamut Anime   | 超时       | —    | —        | —                                                                                      |
 | Viu             | 不支持     | —    | —        | —                                                                                      |
 | myTV SUPER      | 不支持     | —    | —        | —                                                                                      |
 | HOY TV          | 超时       | —    | —        | —                                                                                      |
 | KKTV            | 不支持     | —    | —        | —                                                                                      |
-| LiTV            | 不支持     | —    | —        | —                                                                                      |
+| LiTV            | WAF 拦截   | —    | —        | —                                                                                      |
 | MyVideo         | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
 | LINE TV         | 不支持     | —    | —        | —                                                                                      |
 | friDay Video    | 超时       | —    | —        | —                                                                                      |
@@ -414,44 +449,44 @@ DNSBL 黑名单共查询 22 家：命中 2 家（Spamhaus ZEN、SPFBL），另�
 | Niconico        | 超时       | —    | —        | —                                                                                      |
 | U-NEXT          | 不支持     | —    | —        | —                                                                                      |
 | Lemino          | 不支持     | —    | —        | —                                                                                      |
-| NHK+            | 不支持     | —    | —        | —                                                                                      |
+| NHK+            | 超时       | —    | —        | —                                                                                      |
 | radiko          | 不支持     | —    | —        | —                                                                                      |
-| Wavve           | 不支持     | —    | —        | —                                                                                      |
+| Wavve           | 超时       | —    | —        | —                                                                                      |
 | TVING           | 不支持     | —    | —        | —                                                                                      |
 | Coupang Play    | 不支持     | —    | —        | —                                                                                      |
 | mewatch         | 不支持     | —    | —        | —                                                                                      |
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注      |
-| -------------- | ---------- | ---- | -------- | ------------- |
-| BBC iPlayer    | 超时       | —    | —        | —             |
-| Channel 4      | 不支持     | —    | —        | —             |
-| ITVX           | 不支持     | —    | —        | —             |
-| Sky Go         | 不支持     | —    | —        | —             |
-| ZDF            | 超时       | —    | —        | —             |
-| Joyn           | 不支持     | —    | —        | —             |
-| RTL+           | 结果未确定 | —    | —        | OIDC HTTP 403 |
-| Canal+         | 不支持     | —    | —        | —             |
-| Molotov        | 不支持     | —    | —        | —             |
-| france.tv      | 不支持     | —    | —        | —             |
-| RaiPlay        | 不支持     | —    | —        | —             |
-| Movistar Plus+ | 不支持     | —    | —        | —             |
-| NLZIET         | 不支持     | —    | —        | —             |
-| Viaplay        | 不支持     | —    | —        | —             |
+| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                                                                               |
+| -------------- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------- |
+| BBC iPlayer    | 结果未确定 | —    | —        | failed to lookup address information: Try again                                        |
+| Channel 4      | 不支持     | —    | —        | —                                                                                      |
+| ITVX           | 不支持     | —    | —        | —                                                                                      |
+| Sky Go         | 不支持     | —    | —        | —                                                                                      |
+| ZDF            | 超时       | —    | —        | —                                                                                      |
+| Joyn           | 不支持     | —    | —        | —                                                                                      |
+| RTL+           | 结果未确定 | —    | —        | OIDC HTTP 403                                                                          |
+| Canal+         | 结果未确定 | —    | —        | failed to lookup address information: Try again                                        |
+| Molotov        | 不支持     | —    | —        | —                                                                                      |
+| france.tv      | 不支持     | —    | —        | —                                                                                      |
+| RaiPlay        | 不支持     | —    | —        | —                                                                                      |
+| Movistar Plus+ | 不支持     | —    | —        | —                                                                                      |
+| NLZIET         | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
+| Viaplay        | 不支持     | —    | —        | —                                                                                      |
 
 #### 美洲平台
 
 | 服务       | 状态       | 区域 | 解锁方式 | 检测备注                                        |
 | ---------- | ---------- | ---- | -------- | ----------------------------------------------- |
 | Hulu       | 不支持     | —    | —        | —                                               |
-| Max        | 可用       | CN   | —        | —                                               |
-| Peacock    | 不支持     | —    | —        | —                                               |
-| Paramount+ | 不支持     | —    | —        | —                                               |
-| Starz      | 不支持     | —    | —        | —                                               |
+| Max        | 可用       | CN   | 原生     | —                                               |
+| Peacock    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Paramount+ | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Starz      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 | ESPN+      | 不支持     | —    | —        | —                                               |
-| Sling TV   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
-| Pluto TV   | 超时       | —    | —        | —                                               |
+| Sling TV   | 超时       | —    | —        | —                                               |
+| Pluto TV   | 不支持     | —    | —        | —                                               |
 | Crave      | 不支持     | —    | —        | —                                               |
 | CBC Gem    | 超时       | —    | —        | —                                               |
 
@@ -468,19 +503,37 @@ DNSBL 黑名单共查询 22 家：命中 2 家（Spamhaus ZEN、SPFBL），另�
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                                                                            |
+| ------------- | ---------- | ---- | -------- | --------------------------------------------------------------------------------------------------- |
+| ChatGPT       | 超时       | —    | —        | —                                                                                                   |
+| Claude        | 不支持     | —    | —        | ChinaMainland                                                                                       |
+| Google Gemini | 超时       | —    | —        | —                                                                                                   |
+| Grok          | 结果未确定 | —    | —        | error sending request: client error (Connect): tcp connect error: Connection refused (os error 111) |
+| Meta AI       | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104)              |
+
+#### 搜索与社区
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                                                               |
+| ------------- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------- |
+| Google Search | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
+| Reddit        | 结果未确定 | —    | —        | error sending request: client error (Connect): Connection reset by peer (os error 104) |
+| Wikipedia     | 超时       | —    | —        | —                                                                                      |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps）                                   | 下载（Mbps）                                         | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ---------------------------------------------- | ---------------------------------------------------- | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 39.98                                          | 0.94                                                 | 9535     | 159.36         |
-| US · New York    | Leaseweb  | 41.40                                          | 0.84                                                 | 9733     | 208.44         |
-| US · Ashburn     | Clouvider | 35.15                                          | 0.73                                                 | 9855     | 237.90         |
-| JP · Tokyo       | Leaseweb  | 错误（control socket has closed unexpectedly） | 错误（unable to connect stream: Connection refused） | —        | —              |
-| DE · Frankfurt   | Leaseweb  | 40.27                                          | 1.05                                                 | 10514    | 205.51         |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 42.87        | 执行异常     | 10808 / —           | 138.93         |
+| US · New York    | Leaseweb  | 37.02        | 执行异常     | 10456 / —           | 250.77         |
+| US · Ashburn     | Clouvider | 执行异常     | 130.43       | — / 4060            | —              |
+| JP · Tokyo       | Leaseweb  | 39.34        | 执行异常     | 6878 / —            | 171.94         |
+| DE · Frankfurt   | Leaseweb  | 42.11        | 260.12       | 9902 / 24391        | 188.15         |
 
 ### 泰尔国内运营商测速
 

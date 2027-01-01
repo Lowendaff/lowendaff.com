@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.5'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 permalink: '/reviews/nnc-美国洛杉矶-lite-vps-测试记录-20261128/'
@@ -9,7 +9,7 @@ title: 'NNC 美国洛杉矶 LAX LITE VPS 测试记录'
 description: 'NNC 美国洛杉矶 LAX LITE 入门款实测（$3/月免初装，EPYC 7R43，1TB 单向）：%st 仅 0.014%，4K 6.5k IOPS，万兆口突发 9.26Gbps，澳籍广播 IPv4 + 美国原生 IPv6 解美区流媒体。'
 author: 'jam'
 publishedAt: '2026-11-28'
-updatedAt: '2026-12-01'
+updatedAt: '2027-01-01'
 testedAt: '2026-11-28 02:56 CST'
 vendor: 'NNC'
 country: 'US'
@@ -113,20 +113,22 @@ IPv6 全程未受影响，对华延迟上海电信 133.7–138.2 ms、广州电�
 
 lowendaff-bench 0.1.5 完成 11 个测试组，用时 56 分 7 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 amd_v）                                                              |
-| 架构 / 处理器（系统可见）        | x86_64 / AMD EPYC 7R43 64-Core Processor                                                 |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
-| 报告频率                         | 2245.780 MHz                                                                             |
-| CPU 缓存                         | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
-| 系统可见内存 / 采样时已用        | 0.95 GiB / 281.45 MiB                                                                    |
-| 系统采样时的 swap                | 0 MiB                                                                                    |
-| 虚拟磁盘 / 根文件系统            | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 1.69 GB，可用 8.20 GB） |
-| 系统 / 内核 / C 库               | Debian GNU/Linux 13 (trixie) / 6.12.90+deb13.1-cloud-amd64 / glibc 2.41                  |
-| 系统运行时间                     | 1 小时 52 分                                                                             |
-| 采样时系统负载（1 / 5 / 15 min） | 0.00 / 0.00 / 0.00                                                                       |
-| 拥塞控制 / 队列                  | cubic / fq_codel                                                                         |
+| 项目                                  | 结果                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 amd_v）                                                              |
+| 架构 / 处理器（系统可见）             | x86_64 / AMD EPYC 7R43 64-Core Processor                                                 |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
+| 报告频率                              | 2245.780 MHz                                                                             |
+| CPU 缓存                              | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
+| 系统可见内存 / 采样时已用             | 0.95 GiB / 281.45 MiB                                                                    |
+| 系统采样时的 swap                     | 0 MiB                                                                                    |
+| 虚拟磁盘 / 根文件系统                 | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 1.69 GB，可用 8.20 GB） |
+| 系统 / 内核 / C 库                    | Debian GNU/Linux 13 (trixie) / 6.12.90+deb13.1-cloud-amd64 / glibc 2.41                  |
+| 系统运行时间                          | 1 小时 52 分                                                                             |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.00 / 0.00 / 0.00                                                                       |
+| 拥塞控制 / 队列                       | cubic / fq_codel                                                                         |
+| TCP 接收缓冲区（min / default / max） | 4 KiB / 128 KiB / 6 MiB                                                                  |
+| TCP 发送缓冲区（min / default / max） | 4 KiB / 16 KiB / 4 MiB                                                                   |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -277,17 +279,40 @@ CPU Mark 为 2210.53，单线程子项为 2192.37。各子项不相加。
 
 公网 IPv4（`5.34.*.*`）可达；公网 IPv6（`2602:fbf1:*`）可达。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                  | 结果                      |
+| --------------------- | ------------------------- |
+| NAT 拓扑类型          | UDP 被阻断（UDP Blocked） |
+| 映射行为（Mapping）   | 未知                      |
+| 过滤行为（Filtering） | 未知                      |
+| 源端口保持            | 未知                      |
+| NAT 回流（Hairpin）   | 未知                      |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀      | 起源 ASN                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                     |
 | ------------- | ------------------------- | ----- | ---------- | ------------ | ------------------------------------ |
-| 5.34.\*.\*/24 | AS38136（Akari Networks） | valid | 268        | 376          | AS983 Akari Networks（376 个对等体） |
+| 5.34.\*.\*/24 | AS38136（Akari Networks） | valid | 258        | 363          | AS983 Akari Networks（363 个对等体） |
 
 ### IPv6 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                     |
 | --------------- | ------------------------- | ----- | ---------- | ------------ | ------------------------------------ |
-| 2602:fbf1:\*/36 | AS38136（Akari Networks） | valid | 240        | 353          | AS983 Akari Networks（353 个对等体） |
+| 2602:fbf1:\*/36 | AS38136（Akari Networks） | valid | 234        | 344          | AS983 Akari Networks（344 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS38136）
+
+| 项目                 | 结果                                                                                                                                                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| BGP 互联邻居规模     | 共 14 个（上游 7 / 对等 4 / 下游 3）                                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                  |
+| 中转可达 Tier-1 骨干 | AS6939 Hurricane、AS1299 Arelion、AS3257 GTT、AS2914 NTT、AS6461 Zayo、AS6762 Sparkle、AS6453 Tata、AS3320 DTAG、AS3491 PCCW、AS6830 Liberty Global、AS174 Cogent、AS3356 Lumen、AS7018 AT&T、AS12956 Telxius、AS1273 Vodafone |
+| PeeringDB 档案       | Cable/DSL/ISP · 共址机房 8 处 · 接入 IXP 1 处                                                                                                                                                                                  |
+
+| 交换中心（IXP）       | 接入总带宽 | 接入协议栈  |
+| --------------------- | ---------- | ----------- |
+| SIX Seattle: MTU 1500 | 1 Gbps     | IPv4 + IPv6 |
 
 ## BGP 透视
 
@@ -306,108 +331,132 @@ CPU Mark 为 2210.53，单线程子项为 2192.37。各子项不相加。
 | 项目                      | 检测结果                      |
 | ------------------------- | ----------------------------- |
 | 检测地址（脱敏）          | 5.34.\*.\*                    |
-| 路由宣告 ASN              | AS38136                       |
-| RIR 网段登记标识（org）   | AKARI-US-LAX1-02              |
+| 路由宣告 ASN              | —                             |
+| RIR 网段登记标识（org）   | —                             |
 | 区域互联网注册机构（RIR） | RIPE                          |
-| 注册国家 / GeoIP 投票     | AU / US（4/4）                |
+| 注册国家 / GeoIP 投票     | AU / —                        |
 | 原生 / 广播判定           | 广播 IP（注册地 AU，定位 US） |
-| 所在城市                  | Los Angeles, California       |
-| 时区                      | America/Los_Angeles           |
+| 所在城市                  | 未知                          |
+| 时区                      | 未知                          |
 | ASN 类型                  | 未知                          |
 | 机构类型                  | 未知                          |
 
+### IPv4 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域 | 时区 |
+| ---------- | ----------- | ----------- | ---- |
+| IPinfo     | 结果未确定  | —           | —    |
+| Cloudflare | 超时        | —           | —    |
+| IPWHOIS    | 结果未确定  | —           | —    |
+| DB-IP      | 结果未确定  | —           | —    |
+| ipapi.is   | 结果未确定  | —           | —    |
+
 ### IPv4 风险评分与安全情报
 
-| 数据源      | 评估结果                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Scamalytics | 5 / 100（低风险）                                                                                               |
-| ProxyCheck  | 66 / 100（高风险）                                                                                              |
-| ipapi.is    | 返回异常（error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)） |
-| GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）                                                                             |
-| Shodan      | 开放端口 0，已知漏洞 0（未标记风险）                                                                            |
+| 数据源      | 评估结果                                                    |
+| ----------- | ----------------------------------------------------------- |
+| Scamalytics | 返回异常（failed to lookup address information: Try again） |
+| ProxyCheck  | 返回异常（failed to lookup address information: Try again） |
+| ipapi.is    | 返回异常（failed to lookup address information: Try again） |
+| GreyNoise   | 返回异常（failed to lookup address information: Try again） |
+| Shodan      | 返回异常（failed to lookup address information: Try again） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况            |
-| ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 命中（Scamalytics） |
-| VPN                      | 2        | 命中（ProxyCheck）  |
-| Tor 出口                 | 2        | 未命中              |
-| 机房属性（Datacenter）   | 1        | 未命中              |
-| 滥用记录（Abuser）       | 1        | 未命中              |
-| 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 0        | 未命中              |
+| 风险维度                 | 核验源数 | 标记情况 |
+| ------------------------ | -------- | -------- |
+| 代理（Proxy）            | 0        | 未命中   |
+| VPN                      | 0        | 未命中   |
+| Tor 出口                 | 0        | 未命中   |
+| 机房属性（Datacenter）   | 0        | 未命中   |
+| 滥用记录（Abuser）       | 0        | 未命中   |
+| 自动化爬虫（Robot）      | 0        | 未命中   |
+| 保留/未分配地址（Bogon） | 0        | 未命中   |
 
-DNSBL 黑名单共查询 18 家：命中 1 家（SPFBL），另有 6 家拒绝查询。
+DNSBL 黑名单共查询 0 家：命中 0 家（无命中），另有 24 家拒绝查询。
 
 ### IPv4 邮局 25 端口连通性
 
-| 邮件服务商  | 连通状态         |
-| ----------- | ---------------- |
-| Gmail       | 可达（SMTP 220） |
-| Outlook     | 可达（SMTP 220） |
-| Yahoo       | 可达（SMTP 220） |
-| iCloud      | 可达（SMTP 220） |
-| Proton Mail | 可达（SMTP 220） |
-| Fastmail    | 可达（SMTP 220） |
-| QQ Mail     | 可达（SMTP 220） |
-| 163 Mail    | 可达（SMTP 220） |
+| 邮件服务商  | 连通状态    |
+| ----------- | ----------- |
+| Gmail       | 25 端口封锁 |
+| Outlook     | 25 端口封锁 |
+| Yahoo       | 25 端口封锁 |
+| iCloud      | 25 端口封锁 |
+| Proton Mail | 25 端口封锁 |
+| Fastmail    | 25 端口封锁 |
+| Mail.ru     | 25 端口封锁 |
+| GMX         | 25 端口封锁 |
+| QQ Mail     | 25 端口封锁 |
+| 163 Mail    | 25 端口封锁 |
 
-数据源备注：ipapi.is：error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)。
+数据源备注：Scamalytics：failed to lookup address information: Try again；ProxyCheck：failed to lookup address information: Try again；ipapi.is：failed to lookup address information: Try again；GreyNoise：failed to lookup address information: Try again；Shodan：failed to lookup address information: Try again；RIPEstat：failed to lookup address information: Try again；IPinfo：failed to lookup address information: Try again；DB-IP：failed to lookup address information: Try again；IPWHOIS：failed to lookup address information: Try again。
 
 ### IPv6 基础属性与归属
 
-| 项目                      | 检测结果                |
-| ------------------------- | ----------------------- |
-| 检测地址（脱敏）          | 2602:fbf1:\*            |
-| 路由宣告 ASN              | AS38136                 |
-| RIR 网段登记标识（org）   | Akari Networks          |
-| 区域互联网注册机构（RIR） | ARIN                    |
-| 注册国家 / GeoIP 投票     | US / US（4/4）          |
-| 原生 / 广播判定           | 原生 IP（US）           |
-| 所在城市                  | Los Angeles, California |
-| 时区                      | America/Los_Angeles     |
-| ASN 类型                  | 未知                    |
-| 机构类型                  | 未知                    |
+| 项目                      | 检测结果      |
+| ------------------------- | ------------- |
+| 检测地址（脱敏）          | 2602:fbf1:\*  |
+| 路由宣告 ASN              | —             |
+| RIR 网段登记标识（org）   | —             |
+| 区域互联网注册机构（RIR） | ARIN          |
+| 注册国家 / GeoIP 投票     | US / —        |
+| 原生 / 广播判定           | 原生 IP（US） |
+| 所在城市                  | 未知          |
+| 时区                      | 未知          |
+| ASN 类型                  | 未知          |
+| 机构类型                  | 未知          |
+
+### IPv6 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域 | 时区 |
+| ---------- | ----------- | ----------- | ---- |
+| IPinfo     | 结果未确定  | —           | —    |
+| Cloudflare | —           | —           | —    |
+| IPWHOIS    | 结果未确定  | —           | —    |
+| DB-IP      | 结果未确定  | —           | —    |
+| ipapi.is   | 结果未确定  | —           | —    |
 
 ### IPv6 风险评分与安全情报
 
-| 数据源      | 评估结果                                                                                                        |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| Scamalytics | 0 / 100（低风险）                                                                                               |
-| ProxyCheck  | 66 / 100（高风险）                                                                                              |
-| ipapi.is    | 返回异常（error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)） |
-| GreyNoise   | 无地址                                                                                                          |
-| Shodan      | 无地址                                                                                                          |
+| 数据源      | 评估结果                                                    |
+| ----------- | ----------------------------------------------------------- |
+| Scamalytics | 返回异常（failed to lookup address information: Try again） |
+| ProxyCheck  | 返回异常（failed to lookup address information: Try again） |
+| ipapi.is    | 返回异常（failed to lookup address information: Try again） |
+| GreyNoise   | 无地址                                                      |
+| Shodan      | 无地址                                                      |
 
 ### IPv6 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况                        |
-| ------------------------ | -------- | ------------------------------- |
-| 代理（Proxy）            | 2        | 未命中                          |
-| VPN                      | 2        | 命中（Scamalytics、ProxyCheck） |
-| Tor 出口                 | 2        | 未命中                          |
-| 机房属性（Datacenter）   | 1        | 未命中                          |
-| 滥用记录（Abuser）       | 0        | 未命中                          |
-| 自动化爬虫（Robot）      | 1        | 未命中                          |
-| 保留/未分配地址（Bogon） | 0        | 未命中                          |
+| 风险维度                 | 核验源数 | 标记情况 |
+| ------------------------ | -------- | -------- |
+| 代理（Proxy）            | 0        | 未命中   |
+| VPN                      | 0        | 未命中   |
+| Tor 出口                 | 0        | 未命中   |
+| 机房属性（Datacenter）   | 0        | 未命中   |
+| 滥用记录（Abuser）       | 0        | 未命中   |
+| 自动化爬虫（Robot）      | 0        | 未命中   |
+| 保留/未分配地址（Bogon） | 0        | 未命中   |
 
-DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒绝查询。
+DNSBL 黑名单共查询 0 家：命中 0 家（无命中），另有 9 家拒绝查询。
 
 ### IPv6 邮局 25 端口连通性
 
-| 邮件服务商  | 连通状态         |
-| ----------- | ---------------- |
-| Gmail       | 可达（SMTP 220） |
-| Outlook     | 无可用地址       |
-| Yahoo       | 无可用地址       |
-| iCloud      | 无可用地址       |
-| Proton Mail | 无可用地址       |
-| Fastmail    | 无可用地址       |
-| QQ Mail     | 可达（SMTP 220） |
-| 163 Mail    | 无可用地址       |
+| 邮件服务商  | 连通状态    |
+| ----------- | ----------- |
+| Gmail       | 25 端口封锁 |
+| Outlook     | 25 端口封锁 |
+| Yahoo       | 25 端口封锁 |
+| iCloud      | 25 端口封锁 |
+| Proton Mail | 25 端口封锁 |
+| Fastmail    | 25 端口封锁 |
+| Mail.ru     | 25 端口封锁 |
+| GMX         | 25 端口封锁 |
+| QQ Mail     | 25 端口封锁 |
+| 163 Mail    | 25 端口封锁 |
 
-数据源备注：ipapi.is：error sending request: client error (Connect): tcp connect error: Connection refused (os error 111)。
+数据源备注：Scamalytics：failed to lookup address information: Try again；ProxyCheck：failed to lookup address information: Try again；ipapi.is：failed to lookup address information: Try again；RIPEstat：failed to lookup address information: Try again；IPinfo：failed to lookup address information: Try again；DB-IP：failed to lookup address information: Try again；IPWHOIS：failed to lookup address information: Try again。
 
 ## 服务解锁测试
 
@@ -415,191 +464,229 @@ DNSBL 黑名单共查询 7 家：命中 0 家（无命中），另有 2 家拒�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                 |
-| --------------- | ---------- | ---- | -------- | ------------------------ |
-| Netflix         | 可用       | —    | 原生     | —                        |
-| YouTube Premium | 可用       | US   | 原生     | —                        |
-| Disney+         | 可用       | US   | 原生     | —                        |
-| Prime Video     | 结果未确定 | —    | —        | missing currentTerritory |
-| Apple TV+       | 可用       | US   | 原生     | —                        |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region    |
-| Spotify         | 可用       | US   | 原生     | —                        |
-| DAZN            | 可用       | US   | 原生     | —                        |
-| Crunchyroll     | 可用       | US   | 原生     | —                        |
-| Twitch          | 可用       | US   | 原生     | —                        |
-| Rakuten TV      | 不支持     | —    | —        | —                        |
-| MUBI            | 可用       | US   | 原生     | —                        |
+| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| --------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Netflix         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| YouTube Premium | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Disney+         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Prime Video     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Apple TV+       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TikTok          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Spotify         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| DAZN            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Crunchyroll     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Twitch          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Rakuten TV      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| MUBI            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 亚洲平台
 
-| 服务            | 状态     | 区域 | 解锁方式 | 检测备注 |
-| --------------- | -------- | ---- | -------- | -------- |
-| Bilibili 港澳台 | 不支持   | —    | —        | —        |
-| Bahamut Anime   | WAF 拦截 | —    | —        | —        |
-| Viu             | 不支持   | —    | —        | —        |
-| myTV SUPER      | 不支持   | —    | —        | —        |
-| HOY TV          | 不支持   | —    | —        | —        |
-| KKTV            | 不支持   | —    | —        | —        |
-| LiTV            | 不支持   | —    | —        | —        |
-| MyVideo         | 不支持   | —    | —        | —        |
-| LINE TV         | 不支持   | —    | —        | —        |
-| friDay Video    | 不支持   | —    | —        | —        |
-| CATCHPLAY+      | 不支持   | —    | —        | —        |
-| Hami Video      | 不支持   | —    | —        | —        |
-| Abema           | 不支持   | —    | —        | —        |
-| DMM TV          | 不支持   | —    | —        | —        |
-| TVer            | 不支持   | —    | —        | —        |
-| Niconico        | 不支持   | —    | —        | —        |
-| U-NEXT          | 不支持   | —    | —        | —        |
-| Lemino          | 不支持   | —    | —        | —        |
-| NHK+            | 不支持   | —    | —        | —        |
-| radiko          | 不支持   | —    | —        | —        |
-| Wavve           | 不支持   | —    | —        | —        |
-| TVING           | 不支持   | —    | —        | —        |
-| Coupang Play    | 可用     | KR   | 原生     | —        |
-| mewatch         | 不支持   | —    | —        | —        |
+| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| --------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Bilibili 港澳台 | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| iQIYI           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Bahamut Anime   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Viu             | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| myTV SUPER      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| HOY TV          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| KKTV            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| LiTV            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| MyVideo         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| LINE TV         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| friDay Video    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| CATCHPLAY+      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Hami Video      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Abema           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| DMM TV          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVer            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Niconico        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| U-NEXT          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Lemino          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| NHK+            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| radiko          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Wavve           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVING           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Coupang Play    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| mewatch         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| -------------- | ---------- | ---- | -------- | -------------------------- |
-| BBC iPlayer    | 不支持     | —    | —        | —                          |
-| Channel 4      | 不支持     | —    | —        | —                          |
-| ITVX           | 不支持     | —    | —        | —                          |
-| Sky Go         | 结果未确定 | —    | —        | endpoint reports no region |
-| ZDF            | 不支持     | —    | —        | —                          |
-| Joyn           | 不支持     | —    | —        | —                          |
-| RTL+           | 不支持     | —    | —        | —                          |
-| Canal+         | 不支持     | —    | —        | —                          |
-| Molotov        | 结果未确定 | —    | —        | HTTP 502                   |
-| france.tv      | 不支持     | —    | —        | —                          |
-| RaiPlay        | 不支持     | —    | —        | —                          |
-| Movistar Plus+ | 不支持     | —    | —        | —                          |
-| NLZIET         | 不支持     | —    | —        | —                          |
-| Viaplay        | 可用       | US   | 原生     | —                          |
+| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| -------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| BBC iPlayer    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Channel 4      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ITVX           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Sky Go         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ZDF            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Joyn           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| RTL+           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Canal+         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Molotov        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| france.tv      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| RaiPlay        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Movistar Plus+ | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| NLZIET         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Viaplay        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 美洲平台
 
-| 服务       | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| ---------- | ---------- | ---- | -------- | -------------------------- |
-| Hulu       | 结果未确定 | —    | —        | endpoint reports no region |
-| Max        | 可用       | US   | 原生     | —                          |
-| Peacock    | 结果未确定 | —    | —        | endpoint reports no region |
-| Paramount+ | 不支持     | —    | —        | ProxyDetected              |
-| Starz      | 可用       | US   | 原生     | —                          |
-| ESPN+      | 不支持     | —    | —        | —                          |
-| Sling TV   | 可用       | US   | 原生     | —                          |
-| Pluto TV   | 可用       | US   | 原生     | —                          |
-| Crave      | 不支持     | —    | —        | —                          |
-| CBC Gem    | 不支持     | —    | —        | —                          |
+| 服务       | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ---------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Hulu       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Max        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Peacock    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Paramount+ | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Starz      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ESPN+      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Sling TV   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Pluto TV   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Crave      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| CBC Gem    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 大洋洲平台
 
-| 服务        | 状态   | 区域 | 解锁方式 | 检测备注 |
-| ----------- | ------ | ---- | -------- | -------- |
-| Stan        | 可用   | AU   | 原生     | —        |
-| Binge       | 可用   | AU   | 原生     | —        |
-| Kayo Sports | 可用   | AU   | 原生     | —        |
-| 9Now        | 不支持 | —    | —        | —        |
-| 7plus       | 不支持 | —    | —        | —        |
-| ABC iview   | 不支持 | —    | —        | —        |
-| TVNZ+       | 不支持 | —    | —        | —        |
-| ThreeNow    | 不支持 | —    | —        | —        |
+| 服务        | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ----------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Stan        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Binge       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Kayo Sports | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| 9Now        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| 7plus       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ABC iview   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVNZ+       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ThreeNow    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+
+#### AI 服务
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| ChatGPT       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Claude        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Google Gemini | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Grok          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Meta AI       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+
+#### 搜索与社区
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Google Search | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Reddit        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Wikipedia     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 ### IPv6
 
 #### Multination
 
-| 服务            | 状态   | 区域 | 解锁方式 | 检测备注 |
-| --------------- | ------ | ---- | -------- | -------- |
-| Netflix         | 可用   | —    | 原生     | —        |
-| YouTube Premium | 可用   | US   | 原生     | —        |
-| Disney+         | 可用   | US   | 原生     | —        |
-| Prime Video     | 无地址 | —    | —        | —        |
-| Apple TV+       | 可用   | US   | 原生     | —        |
-| TikTok          | 无地址 | —    | —        | —        |
-| Spotify         | 可用   | US   | 原生     | —        |
-| DAZN            | 无地址 | —    | —        | —        |
-| Crunchyroll     | 可用   | US   | 原生     | —        |
-| Twitch          | 无地址 | —    | —        | —        |
-| Rakuten TV      | 无地址 | —    | —        | —        |
-| MUBI            | 无地址 | —    | —        | —        |
+| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| --------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Netflix         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| YouTube Premium | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Disney+         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Prime Video     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Apple TV+       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TikTok          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Spotify         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| DAZN            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Crunchyroll     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Twitch          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Rakuten TV      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| MUBI            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 亚洲平台
 
-| 服务            | 状态   | 区域 | 解锁方式 | 检测备注 |
-| --------------- | ------ | ---- | -------- | -------- |
-| Bilibili 港澳台 | 无地址 | —    | —        | —        |
-| Bahamut Anime   | 无地址 | —    | —        | —        |
-| Viu             | 无地址 | —    | —        | —        |
-| myTV SUPER      | 无地址 | —    | —        | —        |
-| HOY TV          | 不支持 | —    | —        | —        |
-| KKTV            | 无地址 | —    | —        | —        |
-| LiTV            | 无地址 | —    | —        | —        |
-| MyVideo         | 无地址 | —    | —        | —        |
-| LINE TV         | 无地址 | —    | —        | —        |
-| friDay Video    | 无地址 | —    | —        | —        |
-| CATCHPLAY+      | 无地址 | —    | —        | —        |
-| Hami Video      | 无地址 | —    | —        | —        |
-| Abema           | 无地址 | —    | —        | —        |
-| DMM TV          | 不支持 | —    | —        | —        |
-| TVer            | 无地址 | —    | —        | —        |
-| Niconico        | 无地址 | —    | —        | —        |
-| U-NEXT          | 不支持 | —    | —        | —        |
-| Lemino          | 不支持 | —    | —        | —        |
-| NHK+            | 不支持 | —    | —        | —        |
-| radiko          | 无地址 | —    | —        | —        |
-| Wavve           | 无地址 | —    | —        | —        |
-| TVING           | 无地址 | —    | —        | —        |
-| Coupang Play    | 无地址 | —    | —        | —        |
-| mewatch         | 无地址 | —    | —        | —        |
+| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| --------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Bilibili 港澳台 | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| iQIYI           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Bahamut Anime   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Viu             | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| myTV SUPER      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| HOY TV          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| KKTV            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| LiTV            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| MyVideo         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| LINE TV         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| friDay Video    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| CATCHPLAY+      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Hami Video      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Abema           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| DMM TV          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVer            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Niconico        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| U-NEXT          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Lemino          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| NHK+            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| radiko          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Wavve           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVING           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Coupang Play    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| mewatch         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注 |
-| -------------- | ---------- | ---- | -------- | -------- |
-| BBC iPlayer    | 无地址     | —    | —        | —        |
-| Channel 4      | 无地址     | —    | —        | —        |
-| ITVX           | 无地址     | —    | —        | —        |
-| Sky Go         | 无地址     | —    | —        | —        |
-| ZDF            | 不支持     | —    | —        | —        |
-| Joyn           | 无地址     | —    | —        | —        |
-| RTL+           | 无地址     | —    | —        | —        |
-| Canal+         | 无地址     | —    | —        | —        |
-| Molotov        | 结果未确定 | —    | —        | HTTP 502 |
-| france.tv      | 不支持     | —    | —        | —        |
-| RaiPlay        | 无地址     | —    | —        | —        |
-| Movistar Plus+ | 无地址     | —    | —        | —        |
-| NLZIET         | 无地址     | —    | —        | —        |
-| Viaplay        | 无地址     | —    | —        | —        |
+| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| -------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| BBC iPlayer    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Channel 4      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ITVX           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Sky Go         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ZDF            | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Joyn           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| RTL+           | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Canal+         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Molotov        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| france.tv      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| RaiPlay        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Movistar Plus+ | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| NLZIET         | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Viaplay        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 美洲平台
 
-| 服务       | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| ---------- | ---------- | ---- | -------- | -------------------------- |
-| Hulu       | 无地址     | —    | —        | —                          |
-| Max        | 可用       | US   | 原生     | —                          |
-| Peacock    | 结果未确定 | —    | —        | endpoint reports no region |
-| Paramount+ | 不支持     | —    | —        | ProxyDetected              |
-| Starz      | 无地址     | —    | —        | —                          |
-| ESPN+      | 可用       | US   | 原生     | —                          |
-| Sling TV   | 无地址     | —    | —        | —                          |
-| Pluto TV   | 可用       | US   | 原生     | —                          |
-| Crave      | 无地址     | —    | —        | —                          |
-| CBC Gem    | 无地址     | —    | —        | —                          |
+| 服务       | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ---------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Hulu       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Max        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Peacock    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Paramount+ | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Starz      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ESPN+      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Sling TV   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Pluto TV   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Crave      | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| CBC Gem    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 #### 大洋洲平台
 
-| 服务        | 状态   | 区域 | 解锁方式 | 检测备注 |
-| ----------- | ------ | ---- | -------- | -------- |
-| Stan        | 无地址 | —    | —        | —        |
-| Binge       | 可用   | AU   | 原生     | —        |
-| Kayo Sports | 可用   | AU   | 原生     | —        |
-| 9Now        | 不支持 | —    | —        | —        |
-| 7plus       | 不支持 | —    | —        | —        |
-| ABC iview   | 无地址 | —    | —        | —        |
-| TVNZ+       | 无地址 | —    | —        | —        |
-| ThreeNow    | 不支持 | —    | —        | —        |
+| 服务        | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ----------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Stan        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Binge       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Kayo Sports | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| 9Now        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| 7plus       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ABC iview   | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| TVNZ+       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| ThreeNow    | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+
+#### AI 服务
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| ChatGPT       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Claude        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Google Gemini | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Grok          | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Meta AI       | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+
+#### 搜索与社区
+
+| 服务          | 状态       | 区域 | 解锁方式 | 检测备注                                        |
+| ------------- | ---------- | ---- | -------- | ----------------------------------------------- |
+| Google Search | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Reddit        | 结果未确定 | —    | —        | failed to lookup address information: Try again |
+| Wikipedia     | 结果未确定 | —    | —        | failed to lookup address information: Try again |
 
 ## 网络带宽测试
 
@@ -609,7 +696,7 @@ iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参
 
 | IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
 | ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 9256.32      | 执行异常     | 1592     | 2.72           |
+| US · Los Angeles | Leaseweb  | 9289.76      | 执行异常     | 1824     | 2.81           |
 | US · New York    | Leaseweb  | 不可达       | 跳过         | —        | —              |
 | US · Ashburn     | Clouvider | 不可达       | 跳过         | —        | —              |
 | JP · Tokyo       | Leaseweb  | 不可达       | 跳过         | —        | —              |

@@ -1,7 +1,7 @@
 ---
 kind: 'review'
 format: 'review-markdown'
-benchVersion: '0.1.5'
+benchVersion: '0.1.10'
 reviewType: 'vps'
 draft: false
 permalink: '/reviews/heartbeat-it-瑞典斯德哥尔摩-vps-测试记录-20261127/'
@@ -9,7 +9,7 @@ title: 'heartbeat IT 瑞典斯德哥尔摩 Black Friday VPS 测试记录'
 description: 'heartbeat IT 瑞典斯德哥尔摩黑五款实测（€6.66/年，常规 €9.99/月）：EPYC 7402，4K 6.2 万 IOPS，2.5G 口超 2Gbps，RIPE 广播双栈 IP 解瑞区流媒体，北京电信直连回程 146ms。'
 author: 'jam'
 publishedAt: '2026-11-27'
-updatedAt: '2026-12-01'
+updatedAt: '2027-01-01'
 testedAt: '2026-11-27 22:13 CST'
 vendor: 'heartbeat IT'
 country: 'SE'
@@ -106,20 +106,22 @@ heartbeat IT 隶属德国注册公司 Hollander & Jacobsen UG，瑞典节点托�
 
 lowendaff-bench 0.1.5 完成 14 个测试组，用时 40 分 34 秒。运行环境为 KVM virtual machine（x86_64）。以下均为本机本轮读数。
 
-| 项目                             | 结果                                                                                     |
-| -------------------------------- | ---------------------------------------------------------------------------------------- |
-| 虚拟化环境                       | KVM（CPU 虚拟化特征 amd_v）                                                              |
-| 架构 / 处理器（系统可见）        | x86_64 / AMD EPYC 7402 24-Core Processor                                                 |
-| 分配的 vCPU / 进程可用           | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
-| 报告频率                         | 2794.750 MHz                                                                             |
-| CPU 缓存                         | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
-| 系统可见内存 / 采样时已用        | 0.87 GiB / 252.79 MiB                                                                    |
-| 系统采样时的 swap                | 0 MiB                                                                                    |
-| 虚拟磁盘 / 根文件系统            | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 4.46 GB，可用 5.35 GB） |
-| 系统 / 内核 / C 库               | Ubuntu 24.04.3 LTS / 7.0.0-38-generic / glibc 2.39                                       |
-| 系统运行时间                     | 38 天 20 小时 34 分                                                                      |
-| 采样时系统负载（1 / 5 / 15 min） | 0.12 / 0.07 / 0.08                                                                       |
-| 拥塞控制 / 队列                  | bbr / fq                                                                                 |
+| 项目                                  | 结果                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 虚拟化环境                            | KVM（CPU 虚拟化特征 amd_v）                                                              |
+| 架构 / 处理器（系统可见）             | x86_64 / AMD EPYC 7402 24-Core Processor                                                 |
+| 分配的 vCPU / 进程可用                | 1 / 1（配额无额外限制，AES 指令集可用）                                                  |
+| 报告频率                              | 2794.750 MHz                                                                             |
+| CPU 缓存                              | L1d 64 KiB、L1i 64 KiB、L2 512 KiB、L3 16384 KiB                                         |
+| 系统可见内存 / 采样时已用             | 0.87 GiB / 252.79 MiB                                                                    |
+| 系统采样时的 swap                     | 0 MiB                                                                                    |
+| 虚拟磁盘 / 根文件系统                 | sda（QEMU HARDDISK，SCSI，10.74 GB） / ext4（总计 10.36 GB，已用 4.46 GB，可用 5.35 GB） |
+| 系统 / 内核 / C 库                    | Ubuntu 24.04.3 LTS / 7.0.0-38-generic / glibc 2.39                                       |
+| 系统运行时间                          | 38 天 20 小时 34 分                                                                      |
+| 采样时系统负载（1 / 5 / 15 min）      | 0.12 / 0.07 / 0.08                                                                       |
+| 拥塞控制 / 队列                       | bbr / fq                                                                                 |
+| TCP 接收缓冲区（min / default / max） | 8 KiB / 64 KiB / 16 MiB                                                                  |
+| TCP 发送缓冲区（min / default / max） | 8 KiB / 128 KiB / 16 MiB                                                                 |
 
 ### 虚拟化 CPU 抢占与软中断采样
 
@@ -264,17 +266,38 @@ CPU Mark 为 1975.43，单线程子项为 1919.95。各子项不相加。
 
 公网 IPv4（`195.72.*.*`）可达；公网 IPv6（`2a07:e043:*`）可达。Virtio 等虚拟网卡不报告物理链路协商速率。
 
+### NAT 行为探测（RFC 5780 STUN）
+
+| 项目                    | 结果                                    |
+| ----------------------- | --------------------------------------- |
+| NAT 拓扑类型            | 公网直连（Open Internet）               |
+| 映射行为（Mapping）     | 无地址转换（Direct）                    |
+| 过滤行为（Filtering）   | 端点无关过滤（Endpoint-Independent）    |
+| 源端口保持              | 直连无转换（Direct）                    |
+| NAT 回流（Hairpin）     | 不适用（公网直连）                      |
+| 本机 / 映射端点（脱敏） | 195.72.\*.\*:18898 → 195.72.\*.\*:18898 |
+| 测试节点与握手 RTT      | stun.1und1.de:3478 · 23.64 ms           |
+
 ### IPv4 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                                                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                                                       |
 | --------------- | --------------------------------------------------------- | ----- | ---------- | ------------ | ---------------------------------------------------------------------- |
-| 195.72.\*.\*/24 | AS215960（Hollander & Jacobsen UG (haftungsbeschraenkt)） | valid | 262        | 331          | AS206075 Hollander & Jacobsen UG (haftungsbeschraenkt)（331 个对等体） |
+| 195.72.\*.\*/24 | AS215960（Hollander & Jacobsen UG (haftungsbeschraenkt)） | valid | 257        | 323          | AS206075 Hollander & Jacobsen UG (haftungsbeschraenkt)（323 个对等体） |
 
 ### IPv6 BGP 路径观测
 
 | 宣告前缀        | 起源 ASN                                                  | RPKI  | 不同路径数 | 观测对等体数 | 观测到的直接上游                                                       |
 | --------------- | --------------------------------------------------------- | ----- | ---------- | ------------ | ---------------------------------------------------------------------- |
-| 2a07:e043:\*/32 | AS215960（Hollander & Jacobsen UG (haftungsbeschraenkt)） | valid | 248        | 330          | AS206075 Hollander & Jacobsen UG (haftungsbeschraenkt)（330 个对等体） |
+| 2a07:e043:\*/32 | AS215960（Hollander & Jacobsen UG (haftungsbeschraenkt)） | valid | 241        | 321          | AS206075 Hollander & Jacobsen UG (haftungsbeschraenkt)（321 个对等体） |
+
+### BGP 互联生态与 IXP 交换中心（AS215960）
+
+| 项目                 | 结果                                                                                                                                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| BGP 互联邻居规模     | 共 1 个（上游 1 / 对等 0 / 下游 0）                                                                                                                                                                                                                           |
+| 直连 Tier-1 骨干     | 无直连 Tier-1                                                                                                                                                                                                                                                 |
+| 中转可达 Tier-1 骨干 | AS1299 Arelion、AS3257 GTT、AS6453 Tata、AS6461 Zayo、AS6939 Hurricane、AS174 Cogent、AS2914 NTT、AS3320 DTAG、AS6762 Sparkle、AS3356 Lumen、AS3491 PCCW、AS6830 Liberty Global、AS5511 Orange、AS7018 AT&T、AS7473 Singtel、AS12956 Telxius、AS1273 Vodafone |
+| PeeringDB 档案       | 已登记 · 共址机房 0 处 · 接入 IXP 0 处                                                                                                                                                                                                                        |
 
 ## BGP 透视
 
@@ -290,39 +313,49 @@ CPU Mark 为 1975.43，单线程子项为 1919.95。各子项不相加。
 
 ### IPv4 基础属性与归属
 
-| 项目                      | 检测结果                       |
-| ------------------------- | ------------------------------ |
-| 检测地址（脱敏）          | 195.72.\*.\*                   |
-| 路由宣告 ASN              | AS215960                       |
-| RIR 网段登记标识（org）   | DE-HOLLANDER-JACOBSEN-20251122 |
-| 区域互联网注册机构（RIR） | RIPE                           |
-| 注册国家 / GeoIP 投票     | DE / SE（4/4）                 |
-| 原生 / 广播判定           | 广播 IP（注册地 DE，定位 SE）  |
-| 所在城市                  | Stockholm                      |
-| 时区                      | Europe/Stockholm               |
-| ASN 类型                  | 未知                           |
-| 机构类型                  | 未知                           |
+| 项目                      | 检测结果                                      |
+| ------------------------- | --------------------------------------------- |
+| 检测地址（脱敏）          | 195.72.\*.\*                                  |
+| 路由宣告 ASN              | AS215960                                      |
+| RIR 网段登记标识（org）   | Hollander & Jacobsen UG (haftungsbeschraenkt) |
+| 区域互联网注册机构（RIR） | RIPE                                          |
+| 注册国家 / GeoIP 投票     | DE / SE（5/5）                                |
+| 原生 / 广播判定           | 广播 IP（注册地 DE，定位 SE）                 |
+| 所在城市                  | Stockholm                                     |
+| 时区                      | Europe/Stockholm                              |
+| ASN 类型                  | 数据中心（Hosting）                           |
+| 机构类型                  | 数据中心（Hosting）                           |
+
+### IPv4 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域                 | 时区             |
+| ---------- | ----------- | --------------------------- | ---------------- |
+| IPinfo     | SE          | Stockholm                   | Europe/Stockholm |
+| Cloudflare | SE          | —                           | —                |
+| IPWHOIS    | SE          | Stockholm, Stockholm County | Europe/Stockholm |
+| DB-IP      | SE          | Stockholm                   | —                |
+| ipapi.is   | SE          | Stockholm                   | Europe/Berlin    |
 
 ### IPv4 风险评分与安全情报
 
 | 数据源      | 评估结果                             |
 | ----------- | ------------------------------------ |
 | Scamalytics | 0 / 100（低风险）                    |
-| ProxyCheck  | 66 / 100（高风险）                   |
+| ProxyCheck  | 33 / 100（中风险）                   |
 | GreyNoise   | 未见扫描记录（Noise: 否，RIOT: 否）  |
 | Shodan      | 开放端口 1，已知漏洞 0（未标记风险） |
 
 ### IPv4 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况            |
-| ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
-| VPN                      | 2        | 命中（ProxyCheck）  |
-| Tor 出口                 | 2        | 未命中              |
-| 机房属性（Datacenter）   | 1        | 命中（Scamalytics） |
-| 滥用记录（Abuser）       | 1        | 未命中              |
-| 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 1        | 未命中              |
+| 风险维度                 | 核验源数 | 标记情况                        |
+| ------------------------ | -------- | ------------------------------- |
+| 代理（Proxy）            | 2        | 命中（Scamalytics）             |
+| VPN                      | 2        | 未命中                          |
+| Tor 出口                 | 2        | 未命中                          |
+| 机房属性（Datacenter）   | 2        | 命中（Scamalytics、ProxyCheck） |
+| 滥用记录（Abuser）       | 1        | 未命中                          |
+| 自动化爬虫（Robot）      | 1        | 未命中                          |
+| 保留/未分配地址（Bogon） | 1        | 未命中                          |
 
 DNSBL 黑名单共查询 18 家：命中 1 家（SPFBL），另有 6 家拒绝查询。
 
@@ -336,44 +369,56 @@ DNSBL 黑名单共查询 18 家：命中 1 家（SPFBL），另有 6 家拒绝�
 | iCloud      | 25 端口封锁 |
 | Proton Mail | 25 端口封锁 |
 | Fastmail    | 25 端口封锁 |
+| Mail.ru     | 25 端口封锁 |
+| GMX         | 25 端口封锁 |
 | QQ Mail     | 25 端口封锁 |
 | 163 Mail    | 25 端口封锁 |
 
 ### IPv6 基础属性与归属
 
-| 项目                      | 检测结果                       |
-| ------------------------- | ------------------------------ |
-| 检测地址（脱敏）          | 2a07:e043:\*                   |
-| 路由宣告 ASN              | AS215960                       |
-| RIR 网段登记标识（org）   | DE-HOLLANDER-JACOBSEN-20231209 |
-| 区域互联网注册机构（RIR） | RIPE                           |
-| 注册国家 / GeoIP 投票     | DE / SE（4/4）                 |
-| 原生 / 广播判定           | 广播 IP（注册地 DE，定位 SE）  |
-| 所在城市                  | Stockholm                      |
-| 时区                      | Europe/Stockholm               |
-| ASN 类型                  | 未知                           |
-| 机构类型                  | 未知                           |
+| 项目                      | 检测结果                                      |
+| ------------------------- | --------------------------------------------- |
+| 检测地址（脱敏）          | 2a07:e043:\*                                  |
+| 路由宣告 ASN              | AS215960                                      |
+| RIR 网段登记标识（org）   | Hollander & Jacobsen UG (haftungsbeschraenkt) |
+| 区域互联网注册机构（RIR） | RIPE                                          |
+| 注册国家 / GeoIP 投票     | DE / SE（5/5）                                |
+| 原生 / 广播判定           | 广播 IP（注册地 DE，定位 SE）                 |
+| 所在城市                  | Stockholm                                     |
+| 时区                      | Europe/Stockholm                              |
+| ASN 类型                  | 数据中心（Hosting）                           |
+| 机构类型                  | 数据中心（Hosting）                           |
+
+### IPv6 地理位置数据源
+
+| 数据源     | 国家 / 地区 | 城市 / 区域                 | 时区             |
+| ---------- | ----------- | --------------------------- | ---------------- |
+| IPinfo     | SE          | Stockholm                   | Europe/Stockholm |
+| Cloudflare | SE          | —                           | —                |
+| IPWHOIS    | SE          | Stockholm, Stockholm County | Europe/Stockholm |
+| DB-IP      | SE          | Stockholm                   | —                |
+| ipapi.is   | SE          | Stockholm                   | Europe/Berlin    |
 
 ### IPv6 风险评分与安全情报
 
 | 数据源      | 评估结果           |
 | ----------- | ------------------ |
 | Scamalytics | 0 / 100（低风险）  |
-| ProxyCheck  | 66 / 100（高风险） |
+| ProxyCheck  | 33 / 100（中风险） |
 | GreyNoise   | 无地址             |
 | Shodan      | 无地址             |
 
 ### IPv6 风险特征与 DNSBL 黑名单
 
-| 风险维度                 | 核验源数 | 标记情况            |
-| ------------------------ | -------- | ------------------- |
-| 代理（Proxy）            | 2        | 未命中              |
-| VPN                      | 2        | 命中（ProxyCheck）  |
-| Tor 出口                 | 2        | 未命中              |
-| 机房属性（Datacenter）   | 1        | 命中（Scamalytics） |
-| 滥用记录（Abuser）       | 0        | 未命中              |
-| 自动化爬虫（Robot）      | 1        | 未命中              |
-| 保留/未分配地址（Bogon） | 1        | 未命中              |
+| 风险维度                 | 核验源数 | 标记情况                        |
+| ------------------------ | -------- | ------------------------------- |
+| 代理（Proxy）            | 2        | 未命中                          |
+| VPN                      | 2        | 未命中                          |
+| Tor 出口                 | 2        | 未命中                          |
+| 机房属性（Datacenter）   | 2        | 命中（Scamalytics、ProxyCheck） |
+| 滥用记录（Abuser）       | 0        | 未命中                          |
+| 自动化爬虫（Robot）      | 1        | 未命中                          |
+| 保留/未分配地址（Bogon） | 1        | 未命中                          |
 
 DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒绝查询。
 
@@ -387,6 +432,8 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | iCloud      | 无可用地址  |
 | Proton Mail | 无可用地址  |
 | Fastmail    | 无可用地址  |
+| Mail.ru     | 无可用地址  |
+| GMX         | 无可用地址  |
 | QQ Mail     | 25 端口封锁 |
 | 163 Mail    | 无可用地址  |
 
@@ -396,68 +443,69 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 
 #### Multination
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注              |
-| --------------- | ---------- | ---- | -------- | --------------------- |
-| Netflix         | 可用       | SE   | 原生     | —                     |
-| YouTube Premium | 可用       | SE   | 原生     | —                     |
-| Disney+         | 可用       | SE   | 原生     | —                     |
-| Prime Video     | 可用       | SE   | 原生     | —                     |
-| Apple TV+       | 可用       | SE   | 原生     | —                     |
-| TikTok          | 结果未确定 | —    | —        | missing TikTok region |
-| Spotify         | 可用       | SE   | 原生     | —                     |
-| DAZN            | 可用       | SE   | 原生     | —                     |
-| Crunchyroll     | 可用       | SE   | 原生     | —                     |
-| Twitch          | 可用       | SE   | 原生     | —                     |
-| Rakuten TV      | 结果未确定 | —    | —        | HTTP 400              |
-| MUBI            | 可用       | SE   | 原生     | —                     |
+| 服务            | 状态 | 区域 | 解锁方式 | 检测备注 |
+| --------------- | ---- | ---- | -------- | -------- |
+| Netflix         | 可用 | SE   | 原生     | —        |
+| YouTube Premium | 可用 | SE   | 原生     | —        |
+| Disney+         | 可用 | SE   | 原生     | —        |
+| Prime Video     | 可用 | SE   | 原生     | —        |
+| Apple TV+       | 可用 | SE   | 原生     | —        |
+| TikTok          | 可用 | SE   | 原生     | —        |
+| Spotify         | 可用 | SE   | 原生     | —        |
+| DAZN            | 可用 | SE   | 原生     | —        |
+| Crunchyroll     | 可用 | SE   | 原生     | —        |
+| Twitch          | 可用 | SE   | 原生     | —        |
+| Rakuten TV      | 可用 | —    | 原生     | —        |
+| MUBI            | 可用 | SE   | 原生     | —        |
 
 #### 亚洲平台
 
-| 服务            | 状态       | 区域 | 解锁方式 | 检测备注                                                                                            |
-| --------------- | ---------- | ---- | -------- | --------------------------------------------------------------------------------------------------- |
-| Bilibili 港澳台 | 不支持     | —    | —        | —                                                                                                   |
-| Bahamut Anime   | WAF 拦截   | —    | —        | —                                                                                                   |
-| Viu             | 不支持     | —    | —        | —                                                                                                   |
-| myTV SUPER      | 不支持     | —    | —        | —                                                                                                   |
-| HOY TV          | 不支持     | —    | —        | —                                                                                                   |
-| KKTV            | 不支持     | —    | —        | —                                                                                                   |
-| LiTV            | 不支持     | —    | —        | —                                                                                                   |
-| MyVideo         | 不支持     | —    | —        | —                                                                                                   |
-| LINE TV         | 不支持     | —    | —        | —                                                                                                   |
-| friDay Video    | 结果未确定 | —    | —        | error sending request: client error (Connect): tcp connect error: Connection refused (os error 111) |
-| CATCHPLAY+      | 不支持     | —    | —        | —                                                                                                   |
-| Hami Video      | 不支持     | —    | —        | —                                                                                                   |
-| Abema           | 不支持     | —    | —        | —                                                                                                   |
-| DMM TV          | 不支持     | —    | —        | —                                                                                                   |
-| TVer            | 不支持     | —    | —        | —                                                                                                   |
-| Niconico        | 不支持     | —    | —        | —                                                                                                   |
-| U-NEXT          | 不支持     | —    | —        | —                                                                                                   |
-| Lemino          | 不支持     | —    | —        | —                                                                                                   |
-| NHK+            | 不支持     | —    | —        | —                                                                                                   |
-| radiko          | 不支持     | —    | —        | —                                                                                                   |
-| Wavve           | 不支持     | —    | —        | —                                                                                                   |
-| TVING           | 不支持     | —    | —        | —                                                                                                   |
-| Coupang Play    | 不支持     | —    | —        | —                                                                                                   |
-| mewatch         | 不支持     | —    | —        | —                                                                                                   |
+| 服务            | 状态     | 区域 | 解锁方式 | 检测备注 |
+| --------------- | -------- | ---- | -------- | -------- |
+| Bilibili 港澳台 | 不支持   | —    | —        | —        |
+| iQIYI           | 可用     | SE   | 原生     | —        |
+| Bahamut Anime   | WAF 拦截 | —    | —        | —        |
+| Viu             | 不支持   | —    | —        | —        |
+| myTV SUPER      | 不支持   | —    | —        | —        |
+| HOY TV          | 不支持   | —    | —        | —        |
+| KKTV            | 不支持   | —    | —        | —        |
+| LiTV            | 不支持   | —    | —        | —        |
+| MyVideo         | 不支持   | —    | —        | —        |
+| LINE TV         | 不支持   | —    | —        | —        |
+| friDay Video    | 不支持   | —    | —        | —        |
+| CATCHPLAY+      | 不支持   | —    | —        | —        |
+| Hami Video      | 不支持   | —    | —        | —        |
+| Abema           | 不支持   | —    | —        | —        |
+| DMM TV          | 不支持   | —    | —        | —        |
+| TVer            | 不支持   | —    | —        | —        |
+| Niconico        | 不支持   | —    | —        | —        |
+| U-NEXT          | 不支持   | —    | —        | —        |
+| Lemino          | 不支持   | —    | —        | —        |
+| NHK+            | 不支持   | —    | —        | —        |
+| radiko          | 不支持   | —    | —        | —        |
+| Wavve           | 不支持   | —    | —        | —        |
+| TVING           | 不支持   | —    | —        | —        |
+| Coupang Play    | 不支持   | —    | —        | —        |
+| mewatch         | 不支持   | —    | —        | —        |
 
 #### 欧洲平台
 
-| 服务           | 状态       | 区域 | 解锁方式 | 检测备注                   |
-| -------------- | ---------- | ---- | -------- | -------------------------- |
-| BBC iPlayer    | 不支持     | —    | —        | —                          |
-| Channel 4      | 不支持     | —    | —        | —                          |
-| ITVX           | 不支持     | —    | —        | —                          |
-| Sky Go         | 结果未确定 | —    | —        | endpoint reports no region |
-| ZDF            | 不支持     | —    | —        | —                          |
-| Joyn           | 不支持     | —    | —        | —                          |
-| RTL+           | 不支持     | —    | —        | —                          |
-| Canal+         | 不支持     | —    | —        | —                          |
-| Molotov        | 不支持     | —    | —        | —                          |
-| france.tv      | 不支持     | —    | —        | —                          |
-| RaiPlay        | 不支持     | —    | —        | —                          |
-| Movistar Plus+ | 可用       | ES   | 原生     | —                          |
-| NLZIET         | 可用       | SE   | 原生     | —                          |
-| Viaplay        | 可用       | SE   | 原生     | —                          |
+| 服务           | 状态   | 区域 | 解锁方式 | 检测备注 |
+| -------------- | ------ | ---- | -------- | -------- |
+| BBC iPlayer    | 不支持 | —    | —        | —        |
+| Channel 4      | 不支持 | —    | —        | —        |
+| ITVX           | 不支持 | —    | —        | —        |
+| Sky Go         | 可用   | GB   | 原生     | —        |
+| ZDF            | 不支持 | —    | —        | —        |
+| Joyn           | 不支持 | —    | —        | —        |
+| RTL+           | 不支持 | —    | —        | —        |
+| Canal+         | 不支持 | —    | —        | —        |
+| Molotov        | 不支持 | —    | —        | —        |
+| france.tv      | 不支持 | —    | —        | —        |
+| RaiPlay        | 不支持 | —    | —        | —        |
+| Movistar Plus+ | 可用   | ES   | 原生     | —        |
+| NLZIET         | 可用   | SE   | 原生     | —        |
+| Viaplay        | 可用   | SE   | 原生     | —        |
 
 #### 美洲平台
 
@@ -487,6 +535,24 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | TVNZ+       | 不支持 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | SE   | 原生     | —        |
+| Claude        | 可用     | SE   | 原生     | —        |
+| Google Gemini | 可用     | SE   | 原生     | —        |
+| Grok          | 可用     | SE   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态 | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ---- | ---- | -------- | -------- |
+| Google Search | 可用 | —    | 原生     | —        |
+| Reddit        | 可用 | —    | 原生     | —        |
+| Wikipedia     | 可用 | SE   | 原生     | —        |
+
 ### IPv6
 
 #### Multination
@@ -511,6 +577,7 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | 服务            | 状态   | 区域 | 解锁方式 | 检测备注 |
 | --------------- | ------ | ---- | -------- | -------- |
 | Bilibili 港澳台 | 无地址 | —    | —        | —        |
+| iQIYI           | 无地址 | —    | —        | —        |
 | Bahamut Anime   | 无地址 | —    | —        | —        |
 | Viu             | 无地址 | —    | —        | —        |
 | myTV SUPER      | 无地址 | —    | —        | —        |
@@ -542,7 +609,7 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | BBC iPlayer    | 无地址 | —    | —        | —        |
 | Channel 4      | 无地址 | —    | —        | —        |
 | ITVX           | 无地址 | —    | —        | —        |
-| Sky Go         | 无地址 | —    | —        | —        |
+| Sky Go         | 可用   | GB   | 原生     | —        |
 | ZDF            | 不支持 | —    | —        | —        |
 | Joyn           | 无地址 | —    | —        | —        |
 | RTL+           | 无地址 | —    | —        | —        |
@@ -582,27 +649,45 @@ DNSBL 黑名单共查询 8 家：命中 0 家（无命中），另有 1 家拒�
 | TVNZ+       | 无地址 | —    | —        | —        |
 | ThreeNow    | 不支持 | —    | —        | —        |
 
+#### AI 服务
+
+| 服务          | 状态     | 区域 | 解锁方式 | 检测备注 |
+| ------------- | -------- | ---- | -------- | -------- |
+| ChatGPT       | 可用     | SE   | 原生     | —        |
+| Claude        | 可用     | SE   | 原生     | —        |
+| Google Gemini | 可用     | SE   | 原生     | —        |
+| Grok          | 可用     | SE   | 原生     | —        |
+| Meta AI       | WAF 拦截 | —    | —        | —        |
+
+#### 搜索与社区
+
+| 服务          | 状态   | 区域 | 解锁方式 | 检测备注 |
+| ------------- | ------ | ---- | -------- | -------- |
+| Google Search | 可用   | —    | 原生     | —        |
+| Reddit        | 无地址 | —    | —        | —        |
+| Wikipedia     | 可用   | SE   | 原生     | —        |
+
 ## 网络带宽测试
 
 ### iperf3 国际节点
 
 iperf3 3.22，8 条并发流，每次 10 秒。上传和下载均以本机为参照。
 
-| IPv4 节点        | 服务商    | 上传（Mbps）                                   | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ---------------------------------------------- | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 1876.15                                        | 1041.34      | 238827   | 148.99         |
-| US · New York    | Leaseweb  | 2233.42                                        | 1258.07      | 298878   | 92.06          |
-| US · Ashburn     | Clouvider | 1919.71                                        | 604.14       | 7221     | 90.19          |
-| JP · Tokyo       | Leaseweb  | 错误（control socket has closed unexpectedly） | 1369.20      | —        | —              |
-| DE · Frankfurt   | Leaseweb  | 2482.11                                        | 1931.94      | 287608   | 24.20          |
+| IPv4 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 1832.73      | 1322.47      | 167332 / 16362      | 148.81         |
+| US · New York    | Leaseweb  | 2252.48      | 1613.66      | 231728 / 10414      | 92.33          |
+| US · Ashburn     | Clouvider | 2025.25      | 893.97       | 7 / 2362            | 90.15          |
+| JP · Tokyo       | Leaseweb  | 1191.80      | 1055.01      | 100310 / 10487      | 253.63         |
+| DE · Frankfurt   | Leaseweb  | 2482.50      | 1990.80      | 270035 / 6532       | 24.03          |
 
-| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 上传重传 | 上传 RTT（ms） |
-| ---------------- | --------- | ------------ | ------------ | -------- | -------------- |
-| US · Los Angeles | Leaseweb  | 1862.43      | 959.52       | 103541   | 148.88         |
-| US · New York    | Leaseweb  | 2196.82      | 1341.00      | 264140   | 92.21          |
-| US · Ashburn     | Clouvider | 1993.12      | 638.62       | 1108     | 90.13          |
-| JP · Tokyo       | Leaseweb  | 1212.34      | 1231.95      | 86845    | 253.92         |
-| DE · Frankfurt   | Leaseweb  | 2439.88      | 1887.16      | 265448   | 24.13          |
+| IPv6 节点        | 服务商    | 上传（Mbps） | 下载（Mbps） | 重传（上行 / 下行） | 上传 RTT（ms） |
+| ---------------- | --------- | ------------ | ------------ | ------------------- | -------------- |
+| US · Los Angeles | Leaseweb  | 1889.64      | 1379.68      | 223848 / 25529      | 148.86         |
+| US · New York    | Leaseweb  | 2216.64      | 1608.60      | 272514 / 12660      | 92.33          |
+| US · Ashburn     | Clouvider | 1958.35      | 906.92       | 90 / 5008           | 90.13          |
+| JP · Tokyo       | Leaseweb  | 1205.72      | 621.86       | 104909 / 3689       | 250.29         |
+| DE · Frankfurt   | Leaseweb  | 2447.99      | 1930.62      | 278106 / 9720       | 24.03          |
 
 ### 泰尔国内运营商测速
 
